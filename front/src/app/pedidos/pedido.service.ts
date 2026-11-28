@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { PageResponse } from '../shared/page-response.model';
+import { API_BASE_URL } from '../auth/auth.service';
 
 export type StatusPedido = 'PENDENTE' | 'ENVIADO';
 export type TipoEntrega = 'NORMAL' | 'RAPIDA';
@@ -14,7 +15,7 @@ export interface Pedido {
 @Injectable({ providedIn: 'root' })
 export class PedidoService {
   private readonly http = inject(HttpClient);
-  private readonly url = 'http://localhost:8080/pedidos';
+  private readonly url = `${API_BASE_URL}/pedidos`;
   criar(tipoEntrega: TipoEntrega, itens: { produtoId: number; quantidade: number }[]) {
     return this.http.post<Pedido>(this.url, { tipoEntrega, itens });
   }

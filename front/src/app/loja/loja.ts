@@ -8,7 +8,7 @@ import { catchError, expand, EMPTY, finalize, map, reduce, timeout } from 'rxjs'
 import { ProdutoService } from '../produtos/produto.service';
 import { flavor, LojaState, ShopProduct, weight } from './loja-state';
 import { PageResponse } from '../shared/page-response.model';
-import { AuthService } from '../auth/auth.service';
+import { API_BASE_URL, AuthService } from '../auth/auth.service';
 import { Pedido, PedidoService, TipoEntrega } from '../pedidos/pedido.service';
 
 @Component({
@@ -239,7 +239,7 @@ export class Loja {
     this.cepBusy.set(true);
     this.http
       .get<{ logradouro: string; bairro: string; municipio: string; uf: string }>(
-        'http://localhost:8080/clientes/cep/' + cep,
+        `${API_BASE_URL}/clientes/cep/${cep}`,
       )
       .pipe(timeout(15000), takeUntilDestroyed(this.destroyRef))
       .subscribe({
