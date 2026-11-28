@@ -39,6 +39,8 @@ Os scripts definem identificadores e credenciais locais no `.env`; `configurar-k
 
 Se o log do Quarkus mostrar uma violação da constraint `usuario_perfis_perfil_check` ao salvar um usuário com perfil `ADMIN`, o banco pode ainda ter a regra CHECK da versão antiga do enum. O Hibernate atualiza tabelas existentes, mas não substitui essa constraint automaticamente.
 
+Na inicialização, a aplicação agora verifica essa tabela no schema ativo, converte `ADMINISTRADOR` para `ADMIN`, remove perfis sem suporte e garante a constraint atual. Essa rotina é idempotente; em bancos novos ou sem a tabela, não há alteração. O SQL manual abaixo fica como alternativa para corrigir o banco antes de subir a aplicação ou para uma intervenção administrativa.
+
 Para corrigir manualmente, conecte-se ao banco `topicos2db` como `topicos2` e execute o SQL abaixo, nesta ordem. A constraint antiga precisa ser removida antes de converter os valores; perfis antigos `ATENDENTE` são descartados porque esse perfil não existe mais no modelo.
 
 ```sql
