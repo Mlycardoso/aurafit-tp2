@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
+import { API_BASE_URL } from '../auth/auth.service';
 
 import { PageResponse } from '../shared/page-response.model';
 import { Produto, ProdutoPayload } from './produto.model';
@@ -8,7 +9,7 @@ import { Produto, ProdutoPayload } from './produto.model';
 @Injectable({ providedIn: 'root' })
 export class ProdutoService {
   private readonly http = inject(HttpClient);
-  private readonly url = 'http://localhost:8080/produtos';
+  private readonly url = `${API_BASE_URL}/produtos`;
 
   findAll(nome = '', page = 0, pageSize = 5): Observable<PageResponse<Produto>> {
     const endpoint = nome.trim() ? `${this.url}/nome/${encodeURIComponent(nome.trim())}` : this.url;

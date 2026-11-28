@@ -85,6 +85,7 @@ Subida local no Windows/PowerShell, nesta ordem:
 5. Em `front/`, `npm start -- --host 127.0.0.1`.
 
 Para configurar storage e seus limites de upload, veja [TRABALHO-05-S3.md](TRABALHO-05-S3.md).
+Se o login de uma instalação antiga falhar ao salvar o perfil `ADMIN`, consulte [Banco antigo: erro ao salvar o perfil ADMIN](KEYCLOAK.md#banco-antigo-erro-ao-salvar-o-perfil-admin).
 
 | Área | Endereço |
 | --- | --- |

@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { PageResponse } from '../shared/page-response.model';
 import { Cliente } from '../clientes/cliente.service';
+import { API_BASE_URL } from '../auth/auth.service';
 
 export type Perfil = 'ADMIN' | 'CLIENTE';
 export const perfis: {id: Perfil; nome: string}[] = [
@@ -17,7 +18,7 @@ export interface Usuario extends UsuarioPayload { id: number; keycloakId: string
 @Injectable({providedIn: 'root'})
 export class UsuarioService {
   private http = inject(HttpClient);
-  private url = 'http://localhost:8080/usuarios';
+  private url = `${API_BASE_URL}/usuarios`;
   listar(nome = '', page = 0) {
     const url = nome.trim() ? this.url + '/nome/' + encodeURIComponent(nome.trim()) : this.url;
     return this.http.get<PageResponse<Usuario>>(url, {params: {page, pageSize: 10}});

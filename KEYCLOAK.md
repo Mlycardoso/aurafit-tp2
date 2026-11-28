@@ -35,6 +35,29 @@ Os scripts definem identificadores e credenciais locais no `.env`; `configurar-k
 | `KEYCLOAK_ADMIN_CLIENT_SECRET` | Secret exibido na console do client `aurafit-admin` |
 | `DB_USERNAME` / `DB_PASSWORD` / `DB_URL` | Usuário, senha e URL do PostgreSQL; padrões locais em `application.properties` |
 
+## Banco antigo: erro ao salvar o perfil ADMIN
+
+Se o log do Quarkus mostrar uma violação da constraint `usuario_perfis_perfil_check` ao salvar um usuário com perfil `ADMIN`, o banco pode ainda ter a regra CHECK da versão antiga do enum. O Hibernate atualiza tabelas existentes, mas não substitui essa constraint automaticamente.
+
+Na inicialização, a aplicação agora verifica essa tabela no schema ativo, converte `ADMINISTRADOR` para `ADMIN`, remove perfis sem suporte e garante a constraint atual. Essa rotina é idempotente; em bancos novos ou sem a tabela, não há alteração. O SQL manual abaixo fica como alternativa para corrigir o banco antes de subir a aplicação ou para uma intervenção administrativa.
+
+Para corrigir manualmente, conecte-se ao banco `topicos2db` como `topicos2` e execute o SQL abaixo, nesta ordem. A constraint antiga precisa ser removida antes de converter os valores; perfis antigos `ATENDENTE` são descartados porque esse perfil não existe mais no modelo.
+
+```sql
+ALTER TABLE usuario_perfis DROP CONSTRAINT IF EXISTS usuario_perfis_perfil_check;
+UPDATE usuario_perfis SET perfil = 'ADMIN' WHERE perfil = 'ADMINISTRADOR';
+DELETE FROM usuario_perfis WHERE perfil NOT IN ('ADMIN', 'CLIENTE');
+ALTER TABLE usuario_perfis ADD CONSTRAINT usuario_perfis_perfil_check CHECK (perfil IN ('ADMIN', 'CLIENTE'));
+```
+
+No Windows PowerShell, substitua `<versão>` pelo número da pasta PostgreSQL instalada e rode:
+
+```powershell
+& "C:\Program Files\PostgreSQL\<versão>\bin\psql.exe" -U topicos2 -d topicos2db
+```
+
+Informe a senha do usuário do banco quando solicitado, cole o SQL no prompt `psql` e execute. No pgAdmin, selecione o banco `topicos2db`, abra **Tools → Query Tool**, cole o mesmo SQL e execute-o.
+
 Quarkus roda como OIDC service, valida bearer JWT e lê roles em `realm_access/roles`. O OIDC dev service permanece desativado porque o Docker é iniciado pelos scripts do repositório. O client `aurafit-api` é confidential e tem Direct Access Grants habilitado. O client `aurafit-admin` usa service account, sem fluxo de login de usuário. A service account recebe apenas `manage-users`, `view-users`, `query-users` e `view-realm` de `realm-management`. Não existe client público para o Angular.
 
 ## Sessão e credenciais

@@ -1,13 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { API_BASE_URL } from '../auth/auth.service';
 
 import { Marca, MarcaPayload } from './marca.model';
 
 @Injectable({ providedIn: 'root' })
 export class MarcaService {
   private readonly http = inject(HttpClient);
-  private readonly url = 'http://localhost:8080/marcas';
+  private readonly url = `${API_BASE_URL}/marcas`;
 
   findAll(nome = ''): Observable<Marca[]> {
     const endpoint = nome.trim() ? `${this.url}/nome/${encodeURIComponent(nome.trim())}` : this.url;

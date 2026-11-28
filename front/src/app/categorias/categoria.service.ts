@@ -1,13 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { API_BASE_URL } from '../auth/auth.service';
 
 import { Categoria, CategoriaPayload } from './categoria.model';
 
 @Injectable({ providedIn: 'root' })
 export class CategoriaService {
   private readonly http = inject(HttpClient);
-  private readonly url = 'http://localhost:8080/categorias';
+  private readonly url = `${API_BASE_URL}/categorias`;
 
   findAll(nome = ''): Observable<Categoria[]> {
     const endpoint = nome.trim() ? `${this.url}/nome/${encodeURIComponent(nome.trim())}` : this.url;
