@@ -57,6 +57,11 @@ public class MarcaServiceImpl implements MarcaService {
     }
 
     @Override
+    public List<Marca> opcoes() {
+        return repository.findAll().list();
+    }
+
+    @Override
     public List<Marca> findAll(int page, int pageSize) {
         return repository.findAll().page(page, pageSize).list();
     }

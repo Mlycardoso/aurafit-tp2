@@ -74,7 +74,8 @@ public class ConstraintViolationExceptionMapper implements ExceptionMapper<Const
         String last = null;
         for (Path.Node node : path) {
             ElementKind kind = node.getKind();
-            if (kind == ElementKind.PROPERTY || kind == ElementKind.CONTAINER_ELEMENT) {
+            // PARAMETER: parametros de query/path validados no resource (ex.: page, pageSize).
+            if (kind == ElementKind.PROPERTY || kind == ElementKind.CONTAINER_ELEMENT || kind == ElementKind.PARAMETER) {
                 last = node.getName();
             }
         }

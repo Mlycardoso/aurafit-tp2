@@ -7,6 +7,8 @@ import br.unitins.tp2.dto.MarcaResponseDTO;
 import br.unitins.tp2.service.MarcaService;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -32,8 +34,9 @@ public class MarcaResource {
     @GET
     @jakarta.annotation.security.PermitAll
     public List<MarcaResponseDTO> findAll(
-            @QueryParam("page") @DefaultValue("0") int page,
-            @QueryParam("pageSize") @DefaultValue("100") int pageSize) {
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("100")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
         return service.findAll(page, pageSize).stream().map(MarcaResponseDTO::valueOf).toList();
     }
 
@@ -42,9 +45,17 @@ public class MarcaResource {
     @Path("/nome/{nome}")
     public List<MarcaResponseDTO> findByNome(
             @PathParam("nome") String nome,
-            @QueryParam("page") @DefaultValue("0") int page,
-            @QueryParam("pageSize") @DefaultValue("100") int pageSize) {
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("100")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
         return service.findByNome(nome, page, pageSize).stream().map(MarcaResponseDTO::valueOf).toList();
+    }
+
+    // Todas as marcas, inclusive inativas, para o cadastro de produto (somente ADMIN).
+    @GET
+    @Path("/opcoes")
+    public List<MarcaResponseDTO> opcoes() {
+        return service.opcoes().stream().map(MarcaResponseDTO::valueOf).toList();
     }
 
     @GET

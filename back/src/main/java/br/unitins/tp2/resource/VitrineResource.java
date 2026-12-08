@@ -51,10 +51,10 @@ public class VitrineResource {
             @QueryParam("precoMax") @DecimalMin(value = "0", message = "Preço máximo inválido.") BigDecimal precoMax,
             @QueryParam("ordenar") String ordenar,
             @QueryParam("ids") String ids,
-            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = "A página deve ser 0 ou maior.") int page,
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
             @QueryParam("pageSize") @DefaultValue("12")
-            @Min(value = 1, message = "O tamanho da página deve ser de 1 a 100.")
-            @Max(value = 100, message = "O tamanho da página deve ser de 1 a 100.") int pageSize) {
+            @Min(value = 1, message = Paginacao.TAMANHO)
+            @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
         var consulta = new VitrineService.Consulta(q, categoria, marca, sabor, peso, precoMax,
                 VitrineService.Ordem.of(ordenar), ids(ids));
         return service.listar(consulta, page, pageSize);

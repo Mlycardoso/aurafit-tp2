@@ -13,6 +13,8 @@ public interface MarcaService {
     void delete(long id);
     Marca findById(long id);
     List<Marca> findAll(int page, int pageSize);
+    /** Lista completa ordenada pelo nome, inclusive inativos (selects do cadastro de produto). */
+    List<Marca> opcoes();
     List<Marca> findByNome(String nome, int page, int pageSize);
     long count();
     long count(String nome);

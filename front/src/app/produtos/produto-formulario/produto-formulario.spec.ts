@@ -21,9 +21,9 @@ describe('Marca do produto', () => {
             findById: () => of({ sku: 'WHEY-900', sabor: 'Chocolate', pesoGramas: 900, nome: 'Whey exemplo', preco: 99, estoque: 2, ativo: true, categoria: { id: 1 }, marca }),
             update,
           } },
-          { provide: MarcaService, useValue: { findAll: () => of(marca ? [marca] : []) } },
+          { provide: MarcaService, useValue: { opcoes: () => of(marca ? [marca] : []) } },
           { provide: FornecedorService, useValue: { listarOpcoes: () => of([{ id: 5, nome: 'Fornecedor exemplo', ativo: true }]) } },
-          { provide: CategoriaService, useValue: { findAll: () => of([{ id: 1, nome: 'Concentrado', ativo: true }]) } },
+          { provide: CategoriaService, useValue: { opcoes: () => of([{ id: 1, nome: 'Concentrado', ativo: true }]) } },
         ],
       });
       vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);

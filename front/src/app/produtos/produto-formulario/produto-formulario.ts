@@ -52,8 +52,8 @@ export class ProdutoFormulario {
 
   constructor() {
     forkJoin({
-      categorias: this.categoriaService.findAll(),
-      marcas: this.marcaService.findAll(),
+      categorias: this.categoriaService.opcoes(),
+      marcas: this.marcaService.opcoes(),
       fornecedores: this.fornecedorService.listarOpcoes(),
       produto: this.id ? this.service.findById(this.id) : of(null)
     }).subscribe({

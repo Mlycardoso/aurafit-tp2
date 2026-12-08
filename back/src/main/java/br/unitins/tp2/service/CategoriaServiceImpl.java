@@ -59,6 +59,11 @@ public class CategoriaServiceImpl implements CategoriaService {
     }
 
     @Override
+    public List<Categoria> opcoes() {
+        return repository.findAll().list();
+    }
+
+    @Override
     public List<Categoria> findAll(int page, int pageSize) {
         return repository.findAll().page(page, pageSize).list();
     }

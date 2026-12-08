@@ -40,9 +40,10 @@ public class PedidoResource {
 
     @GET @RolesAllowed("ADMIN")
     public PageResponse<PedidoDTOs.Response> list(@QueryParam("status") StatusPedido status,
-            @QueryParam("nome") String name, @QueryParam("page") @DefaultValue("0") @Min(0) int page,
-            @QueryParam("pageSize") @DefaultValue("10") @Min(1) @Max(100) int size) {
-        return service.list(status, name, page, size);
+            @QueryParam("nome") String name, @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("10")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
+        return service.list(status, name, page, pageSize);
     }
 
     @GET @Path("/{id}") @RolesAllowed({"ADMIN", "CLIENTE"})

@@ -9,6 +9,8 @@ import br.unitins.tp2.model.Produto;
 import br.unitins.tp2.service.ProdutoService;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -35,8 +37,9 @@ public class ProdutoResource {
     @GET
     public PageResponse<ProdutoResponseDTO> findAll(
             @QueryParam("situacao") String situacao,
-            @QueryParam("page") @DefaultValue("0") int page,
-            @QueryParam("pageSize") @DefaultValue("5") int pageSize) {
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("5")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
         return listar(null, situacao, page, pageSize);
     }
 
@@ -45,8 +48,9 @@ public class ProdutoResource {
     public PageResponse<ProdutoResponseDTO> findByNome(
             @PathParam("nome") String nome,
             @QueryParam("situacao") String situacao,
-            @QueryParam("page") @DefaultValue("0") int page,
-            @QueryParam("pageSize") @DefaultValue("5") int pageSize) {
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("5")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
         return listar(nome, situacao, page, pageSize);
     }
 

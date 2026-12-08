@@ -10,6 +10,11 @@ export class MarcaService {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_BASE_URL}/marcas`;
 
+  /** Todas as marcas, inclusive inativas (somente ADMIN), para o cadastro de produto. */
+  opcoes(): Observable<Marca[]> {
+    return this.http.get<Marca[]>(`${this.url}/opcoes`);
+  }
+
   findAll(nome = ''): Observable<Marca[]> {
     const endpoint = nome.trim() ? `${this.url}/nome/${encodeURIComponent(nome.trim())}` : this.url;
     return this.http.get<Marca[]>(endpoint);
