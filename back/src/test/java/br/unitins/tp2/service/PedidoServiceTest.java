@@ -14,7 +14,9 @@ import org.junit.jupiter.api.Test;
 
 import br.unitins.tp2.dto.PedidoDTOs;
 import br.unitins.tp2.dto.ClienteRequestDTO;
+import br.unitins.tp2.model.Categoria;
 import br.unitins.tp2.model.Cliente;
+import br.unitins.tp2.model.Marca;
 import br.unitins.tp2.model.ItemPedido;
 import br.unitins.tp2.model.Pedido;
 import br.unitins.tp2.model.Perfil;
@@ -65,6 +67,68 @@ class PedidoServiceTest {
         assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> service.create(
                 new PedidoDTOs.CreateRequest(TipoEntrega.NORMAL,
                         List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 2))), context(fixture.subject)));
+    }
+
+    @Test @TestTransaction
+    void mensagemDeEstoqueInsuficienteNaoRevelaQuantidade() {
+        Fixture fixture = fixture(3);
+        var erro = assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> comprar(fixture, 5));
+        String detalhe = String.valueOf(erro.getResponse().getEntity());
+        assertTrue(detalhe.startsWith("Estoque insuficiente"), detalhe);
+        assertFalse(detalhe.replace(fixture.produto.getNome(), "").matches("(?s).*\\d.*"), detalhe);
+        assertEquals(3, fixture.produto.getEstoque());
+    }
+
+    @Test @TestTransaction
+    void produtoDeCategoriaInativaNaoPodeSerComprado() {
+        Fixture fixture = fixture(10);
+        Categoria categoria = new Categoria();
+        categoria.setNome("Categoria inativa " + fixture.subject.substring(0, 8));
+        categoria.setAtivo(false);
+        em.persist(categoria);
+        fixture.produto.setCategoria(categoria);
+        em.flush();
+        assertFalse(fixture.produto.estaAVenda());
+        assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> comprar(fixture, 1));
+        assertEquals(10, fixture.produto.getEstoque());
+    }
+
+    @Test @TestTransaction
+    void produtoDeMarcaInativaNaoPodeSerCompradoEMarcaAtivaPode() {
+        Fixture fixture = fixture(10);
+        Marca marca = new Marca();
+        marca.setNome("Marca teste " + fixture.subject.substring(0, 8));
+        marca.setAtivo(false);
+        em.persist(marca);
+        fixture.produto.setMarca(marca);
+        em.flush();
+        assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> comprar(fixture, 1));
+        marca.setAtivo(true);
+        em.flush();
+        assertTrue(fixture.produto.estaAVenda());
+        assertEquals(1, comprar(fixture, 1).itens().size());
+    }
+
+    @Test @TestTransaction
+    void consultaAVendaSegueAMesmaRegraDaEntidade() {
+        Fixture fixture = fixture(10);
+        Marca marca = new Marca();
+        marca.setNome("Marca consulta " + fixture.subject.substring(0, 8));
+        marca.setAtivo(false);
+        em.persist(marca);
+        em.flush();
+        String jpql = "select p.id " + ProdutoRepository.ORIGEM_A_VENDA + " where p.id = :id and "
+                + ProdutoRepository.CONDICAO_A_VENDA;
+        assertEquals(1, em.createQuery(jpql, Long.class).setParameter("id", fixture.produto.getId()).getResultList().size(),
+                "produto sem marca continua a venda");
+        fixture.produto.setMarca(marca);
+        em.flush();
+        assertTrue(em.createQuery(jpql, Long.class).setParameter("id", fixture.produto.getId()).getResultList().isEmpty());
+    }
+
+    private PedidoDTOs.Response comprar(Fixture fixture, int quantidade) {
+        return service.create(new PedidoDTOs.CreateRequest(TipoEntrega.NORMAL,
+                List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), quantidade))), context(fixture.subject));
     }
 
     @Test

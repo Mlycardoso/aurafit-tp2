@@ -116,4 +116,14 @@ public class Produto extends DefaultEntity {
     public void setCategoria(Categoria categoria) {
         this.categoria = categoria;
     }
+
+    /**
+     * Regra unica de produto a venda: produto ativo, categoria ativa e marca ativa (ou sem marca).
+     * Mantenha igual a {@code ProdutoRepository.CONDICAO_A_VENDA}.
+     */
+    public boolean estaAVenda() {
+        return Boolean.TRUE.equals(ativo)
+                && categoria != null && Boolean.TRUE.equals(categoria.getAtivo())
+                && (marca == null || Boolean.TRUE.equals(marca.getAtivo()));
+    }
 }

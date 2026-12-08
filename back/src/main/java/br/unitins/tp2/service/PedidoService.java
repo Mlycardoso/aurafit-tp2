@@ -64,10 +64,10 @@ public class PedidoService {
         BigDecimal subtotal = BigDecimal.ZERO;
         for (PedidoDTOs.ItemRequest requestItem : request.itens()) {
             Produto produto = entityManager.find(Produto.class, requestItem.produtoId(), LockModeType.PESSIMISTIC_WRITE);
-            if (produto == null || !Boolean.TRUE.equals(produto.getAtivo()))
+            if (produto == null || !produto.estaAVenda())
                 throw new UnprocessableException("Um ou mais produtos não estão disponíveis para compra.");
             if (requestItem.quantidade() > produto.getEstoque())
-                throw new UnprocessableException("Estoque insuficiente para " + produto.getNome() + ". Disponível: " + produto.getEstoque() + ".");
+                throw new UnprocessableException("Estoque insuficiente para " + produto.getNome() + ". Diminua a quantidade e tente novamente.");
             produto.setEstoque(produto.getEstoque() - requestItem.quantidade());
             ItemPedido item = new ItemPedido();
             item.pedido = pedido;
