@@ -11,11 +11,15 @@ import jakarta.validation.constraints.Size;
 public final class AuthDTOs {
     private AuthDTOs() {}
 
-    public record LoginRequest(@NotBlank @Email String email, @NotBlank String senha) {}
-    public record RefreshRequest(@NotBlank String refreshToken) {}
-    public record LogoutRequest(@NotBlank String refreshToken) {}
-    public record RegistroRequest(@NotBlank @Size(min = 15, max = 128) String senha,
-            @NotNull @Valid ClienteRequestDTO cliente) {}
+    public record LoginRequest(
+            @NotBlank(message = "Informe o e-mail.") @Email(message = "Informe um e-mail válido.") String email,
+            @NotBlank(message = "Informe a senha.") String senha) {}
+    public record RefreshRequest(@NotBlank(message = "Sessão inválida. Entre novamente.") String refreshToken) {}
+    public record LogoutRequest(@NotBlank(message = "Sessão inválida. Entre novamente.") String refreshToken) {}
+    public record RegistroRequest(
+            @NotBlank(message = "Informe a senha.")
+            @Size(min = 15, max = 128, message = "A senha deve ter entre 15 e 128 caracteres.") String senha,
+            @NotNull(message = "Informe os dados do cliente.") @Valid ClienteRequestDTO cliente) {}
     public record UsuarioAuth(Long id, String nome, String email, List<String> roles, ClienteResponseDTO cliente) {}
     public record TokenResponse(String accessToken, String refreshToken, long expiresIn, UsuarioAuth usuario) {}
 }

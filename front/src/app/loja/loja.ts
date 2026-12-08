@@ -7,7 +7,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, distinctUntilChanged, EMPTY, finalize, of, switchMap, tap, timeout } from 'rxjs';
 import { flavor, LojaState, MAX_QUANTIDADE, podeComprar, ShopProduct, weight } from './loja-state';
 import { API_BASE_URL, AuthService } from '../auth/auth.service';
-import { Pedido, PedidoService, TipoEntrega } from '../pedidos/pedido.service';
+import { OpcaoEntrega, Pedido, PedidoService, TipoEntrega } from '../pedidos/pedido.service';
 import { CarrinhoValidado, ConsultaVitrine, FiltrosVitrine, ItemValidado, Ordem, VitrineService } from './vitrine.service';
 
 export const PAGE_SIZE = 12;
@@ -83,7 +83,10 @@ export class Loja {
   readonly finalizando = signal(false);
   readonly pedidoError = signal('');
   readonly pedidoCriado = signal<Pedido | null>(null);
-  readonly frete = computed(() => this.tipoEntrega() === 'RAPIDA' ? 29.9 : 14.9);
+  /** Frete e prazo vêm da API (GET /pedidos/opcoes-entrega); sem eles o pedido não é finalizado. */
+  readonly opcoesEntrega = signal<OpcaoEntrega[]>([]);
+  readonly opcoesEntregaErro = signal('');
+  readonly frete = computed(() => this.opcoesEntrega().find((o) => o.tipo === this.tipoEntrega())?.frete ?? 0);
   readonly totalComFrete = computed(() => this.total() + this.frete());
   readonly enderecoEntrega = computed(() => {
     const c = this.auth.usuario()?.cliente;
@@ -167,6 +170,7 @@ export class Loja {
       this.productId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
       this.quantity.set(1);
       if (!['catalog', 'favorites', 'detail'].includes(this.view())) this.loading.set(false);
+      if (this.view() === 'checkout' && !this.opcoesEntrega().length) this.carregarOpcoesEntrega();
       window.scrollTo?.({ top: 0, behavior: 'instant' });
     });
 
@@ -286,7 +290,7 @@ export class Loja {
 
   protected sair(): void { this.auth.logout().subscribe(() => this.router.navigate(['/loja'])); }
   protected finalizarPedido(): void {
-    if (this.finalizando() || this.cartInvalid()) return;
+    if (this.finalizando() || this.cartInvalid() || !this.opcoesEntrega().length) return;
     this.finalizando.set(true); this.pedidoError.set('');
     this.pedidos.criar(this.tipoEntrega(), this.state.cart().map(item => ({ produtoId: item.id, quantidade: item.quantity })))
       .pipe(finalize(() => this.finalizando.set(false)))
@@ -301,6 +305,13 @@ export class Loja {
 
   load(): void {
     this.reload.update((n) => n + 1);
+  }
+  carregarOpcoesEntrega(): void {
+    this.opcoesEntregaErro.set('');
+    this.pedidos.opcoesEntrega().pipe(timeout(15000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (opcoes) => this.opcoesEntrega.set(opcoes),
+      error: () => this.opcoesEntregaErro.set('Não conseguimos carregar as opções de entrega. Tente novamente.'),
+    });
   }
   search(value: string): void {
     this.searchText.set(value);

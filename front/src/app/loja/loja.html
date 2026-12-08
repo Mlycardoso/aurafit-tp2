@@ -440,8 +440,15 @@
                   <a routerLink="/loja/conta">Conferir dados da conta</a>
                   <h2>Escolha a entrega</h2>
                   <div class="delivery-options">
-                    <label [class.selected]="tipoEntrega() === 'NORMAL'"><input type="radio" name="delivery" [checked]="tipoEntrega() === 'NORMAL'" (change)="tipoEntrega.set('NORMAL')" /><span><strong>Normal</strong><small>Até 7 dias úteis</small></span><b>R$ 14,90</b></label>
-                    <label [class.selected]="tipoEntrega() === 'RAPIDA'"><input type="radio" name="delivery" [checked]="tipoEntrega() === 'RAPIDA'" (change)="tipoEntrega.set('RAPIDA')" /><span><strong>Rápida</strong><small>Até 2 dias úteis</small></span><b>R$ 29,90</b></label>
+                    @for (opcao of opcoesEntrega(); track opcao.tipo) {
+                      <label [class.selected]="tipoEntrega() === opcao.tipo"><input type="radio" name="delivery" [checked]="tipoEntrega() === opcao.tipo" (change)="tipoEntrega.set(opcao.tipo)" /><span><strong>{{ opcao.nome }}</strong><small>Até {{ opcao.diasUteis }} dias úteis · previsão {{ opcao.prazoEstimado | date: 'dd/MM' }}</small></span><b>{{ opcao.frete | currency: 'BRL' }}</b></label>
+                    } @empty {
+                      @if (opcoesEntregaErro()) {
+                        <p class="error-text" role="alert">{{ opcoesEntregaErro() }} <button type="button" class="text-action" (click)="carregarOpcoesEntrega()">Tentar novamente</button></p>
+                      } @else {
+                        <p class="muted">Carregando opções de entrega...</p>
+                      }
+                    }
                   </div>
                   <p class="payment-note">Pagamento fora da aplicação. Nenhuma cobrança será realizada nesta etapa.</p>
                   @if (pedidoError()) { <p class="error-text" role="alert">{{pedidoError()}}</p> }
@@ -460,7 +467,7 @@
                   Revisar compra<img src="/icons/arrow-up-right.svg" alt="" />
                 </button>
               } @else {
-                <button class="primary" [disabled]="cartInvalid() || finalizando() || !enderecoEntrega()" (click)="finalizarPedido()">{{finalizando() ? 'Enviando pedido...' : 'Finalizar pedido'}}</button>
+                <button class="primary" [disabled]="cartInvalid() || finalizando() || !enderecoEntrega() || !opcoesEntrega().length" (click)="finalizarPedido()">{{finalizando() ? 'Enviando pedido...' : 'Finalizar pedido'}}</button>
               }
               @if (carrinhoErro()) { <p class="error-text" role="alert">{{ carrinhoErro() }}</p> }
               <small>Carrinho salvo neste navegador. Disponibilidade sujeita à confirmação.</small>

@@ -1,7 +1,6 @@
 package br.unitins.tp2.service;
 
 import java.math.BigDecimal;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -34,8 +33,6 @@ import jakarta.ws.rs.core.SecurityContext;
 
 @ApplicationScoped
 public class PedidoService {
-    private static final BigDecimal FRETE_NORMAL = new BigDecimal("14.90");
-    private static final BigDecimal FRETE_RAPIDO = new BigDecimal("29.90");
     @Inject PedidoRepository pedidos;
     @Inject ProdutoRepository produtos;
     @Inject UsuarioRepository usuarios;
@@ -51,8 +48,8 @@ public class PedidoService {
         pedido.dataHora = OffsetDateTime.now();
         pedido.status = StatusPedido.PENDENTE;
         pedido.tipoEntrega = request.tipoEntrega();
-        pedido.frete = request.tipoEntrega() == TipoEntrega.RAPIDA ? FRETE_RAPIDO : FRETE_NORMAL;
-        pedido.prazoEntrega = prazo(LocalDate.now(), request.tipoEntrega() == TipoEntrega.RAPIDA ? 2 : 7);
+        pedido.frete = request.tipoEntrega().getFrete();
+        pedido.prazoEntrega = request.tipoEntrega().prazoAPartirDe(LocalDate.now());
         pedido.nomeCliente = cliente.nome;
         pedido.cep = cliente.cep;
         pedido.logradouro = cliente.logradouro;
@@ -125,14 +122,12 @@ public class PedidoService {
         return usuarios.find("keycloakId", subject).firstResultOptional().orElseThrow(() -> new NotFoundException("Usuário AuraFit não encontrado."));
     }
 
-    private static LocalDate prazo(LocalDate start, int workingDays) {
-        LocalDate date = start;
-        int days = 0;
-        while (days < workingDays) {
-            date = date.plusDays(1);
-            if (date.getDayOfWeek() != DayOfWeek.SATURDAY && date.getDayOfWeek() != DayOfWeek.SUNDAY) days++;
-        }
-        return date;
+    /** Opcoes de entrega para o checkout, com o prazo estimado a partir de hoje. */
+    public List<PedidoDTOs.OpcaoEntrega> opcoesEntrega() {
+        LocalDate hoje = LocalDate.now();
+        return java.util.Arrays.stream(TipoEntrega.values())
+                .map(t -> new PedidoDTOs.OpcaoEntrega(t, t.getNome(), t.getFrete(), t.getDiasUteis(), t.prazoAPartirDe(hoje)))
+                .toList();
     }
 
     private static PedidoDTOs.Response response(Pedido pedido) {

@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { Loja, PAGE_SIZE } from './loja';
 import { ProdutoVitrine, VitrineService } from './vitrine.service';
 import { LojaState } from './loja-state';
+import { PedidoService } from '../pedidos/pedido.service';
 
 const produto = (id: number, extra: Partial<ProdutoVitrine> = {}): ProdutoVitrine => ({
   id,
@@ -30,6 +31,7 @@ describe('Loja', () => {
     filtros: vi.fn(),
     validarCarrinho: vi.fn(),
   };
+  const pedidos = { opcoesEntrega: vi.fn(), criar: vi.fn() };
   let harness: RouterTestingHarness;
 
   async function abrir(url: string): Promise<Loja> {
@@ -55,10 +57,12 @@ describe('Loja', () => {
           { path: 'loja', component: Loja },
           { path: 'loja/favoritos', component: Loja },
           { path: 'loja/carrinho', component: Loja },
+          { path: 'loja/checkout', component: Loja },
           { path: 'loja/produto/:id', component: Loja },
         ]),
         provideHttpClient(),
         { provide: VitrineService, useValue: vitrine },
+        { provide: PedidoService, useValue: pedidos },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -181,5 +185,32 @@ describe('Loja', () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
     await harness.fixture.whenStable();
     expect(loja.cartInvalid()).toBe(false);
+  });
+
+  it('usa frete e prazo vindos da API no checkout', async () => {
+    pedidos.opcoesEntrega.mockReturnValue(of([
+      { tipo: 'NORMAL', nome: 'Normal', frete: 14.9, diasUteis: 7, prazoEstimado: '2026-12-17' },
+      { tipo: 'RAPIDA', nome: 'Rápida', frete: 31.5, diasUteis: 2, prazoEstimado: '2026-12-10' },
+    ]));
+    TestBed.inject(LojaState).cart.set([{ id: 1, quantity: 1 }]);
+    vitrine.validarCarrinho.mockReturnValue(of({
+      valido: true, subtotal: 80,
+      itens: [{ produtoId: 1, quantidade: 1, produto: produto(1), atende: true, mensagem: null }],
+    }));
+    const loja = await abrir('/loja/checkout');
+    expect(pedidos.opcoesEntrega).toHaveBeenCalledTimes(1);
+    loja.tipoEntrega.set('RAPIDA');
+    expect(loja.frete()).toBe(31.5);
+    harness.detectChanges();
+    expect(texto()).toContain('Até 2 dias úteis');
+  });
+
+  it('nao finaliza o pedido sem as opcoes de entrega', async () => {
+    pedidos.opcoesEntrega.mockReturnValue(throwError(() => new Error('offline')));
+    const loja = await abrir('/loja/checkout');
+    expect(loja.opcoesEntregaErro()).toBeTruthy();
+    expect(loja.frete()).toBe(0);
+    (loja as unknown as { finalizarPedido(): void }).finalizarPedido();
+    expect(pedidos.criar).not.toHaveBeenCalled();
   });
 });

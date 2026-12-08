@@ -15,11 +15,14 @@ import jakarta.validation.constraints.Positive;
 
 public final class PedidoDTOs {
     private PedidoDTOs() {}
-    public record ItemRequest(@Positive long produtoId, @Min(1) int quantidade) {}
-    public record CreateRequest(@NotNull TipoEntrega tipoEntrega, @NotEmpty List<@NotNull @Valid ItemRequest> itens) {}
+    public record ItemRequest(@Positive(message = "Produto inválido.") long produtoId,
+            @Min(value = 1, message = "A quantidade mínima é 1.") int quantidade) {}
+    public record CreateRequest(@NotNull(message = "Escolha o tipo de entrega.") TipoEntrega tipoEntrega,
+            @NotEmpty(message = "O pedido precisa de pelo menos um item.") List<@NotNull(message = "Item inválido.") @Valid ItemRequest> itens) {}
     public record ItemResponse(Long produtoId, String nomeProduto, String sku, int quantidade, BigDecimal precoUnitario) {}
     public record Response(Long id, OffsetDateTime dataHora, StatusPedido status, TipoEntrega tipoEntrega,
             BigDecimal frete, LocalDate prazoEntrega, String nomeCliente, String cep, String logradouro,
             String numero, String complemento, String bairro, String municipio, String estado,
             BigDecimal total, List<ItemResponse> itens) {}
+    public record OpcaoEntrega(TipoEntrega tipo, String nome, BigDecimal frete, int diasUteis, LocalDate prazoEstimado) {}
 }

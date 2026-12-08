@@ -35,6 +35,10 @@ public class PedidoResource {
         return Response.status(Response.Status.CREATED).entity(service.create(request, context)).build();
     }
 
+    // Frete e prazo publicos (vitrine e checkout); valores fixos definidos em TipoEntrega.
+    @GET @Path("/opcoes-entrega") @jakarta.annotation.security.PermitAll
+    public java.util.List<PedidoDTOs.OpcaoEntrega> opcoesEntrega() { return service.opcoesEntrega(); }
+
     @GET @Path("/meus") @RolesAllowed("CLIENTE")
     public java.util.List<PedidoDTOs.Response> mine(@Context SecurityContext context) { return service.mine(context); }
 

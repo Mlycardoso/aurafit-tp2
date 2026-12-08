@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../auth/auth.service';
 
 export type StatusPedido = 'PENDENTE' | 'ENVIADO';
 export type TipoEntrega = 'NORMAL' | 'RAPIDA';
+export interface OpcaoEntrega { tipo: TipoEntrega; nome: string; frete: number; diasUteis: number; prazoEstimado: string; }
 export interface PedidoItem { produtoId: number | null; nomeProduto: string; sku: string | null; quantidade: number; precoUnitario: number; }
 export interface Pedido {
   id: number; dataHora: string; status: StatusPedido; tipoEntrega: TipoEntrega; frete: number; prazoEntrega: string;
@@ -20,6 +21,8 @@ export class PedidoService {
     return this.http.post<Pedido>(this.url, { tipoEntrega, itens });
   }
   meus() { return this.http.get<Pedido[]>(this.url + '/meus'); }
+  /** Frete e prazo definidos no back-end (fonte única). */
+  opcoesEntrega() { return this.http.get<OpcaoEntrega[]>(this.url + '/opcoes-entrega'); }
   listar(page: number, pageSize: number, status?: StatusPedido | '', nome?: string) {
     const params: Record<string, string | number> = { page, pageSize };
     if (status) params['status'] = status;
