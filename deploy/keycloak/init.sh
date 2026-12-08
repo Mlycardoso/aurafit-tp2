@@ -38,6 +38,13 @@ for pair in "aurafit-api:KEYCLOAK_API_CLIENT_SECRET" "aurafit-admin:KEYCLOAK_ADM
   echo "[keycloak-init] secret do client $name alinhado com o .env"
 done
 
+# Proteção contra força bruta: o import só vale para realm novo, então aplica também aos existentes.
+"$KC" update "realms/${REALM}" "${CFG[@]}" \
+  -s bruteForceProtected=true -s permanentLockout=false -s failureFactor=5 \
+  -s waitIncrementSeconds=60 -s maxFailureWaitSeconds=900 -s minimumQuickLoginWaitSeconds=60 \
+  -s quickLoginCheckMilliSeconds=1000 -s maxDeltaTimeSeconds=43200
+echo "[keycloak-init] proteção contra força bruta do realm ${REALM} aplicada."
+
 uid="$("$KC" get users "${CFG[@]}" -r "$REALM" -q "username=${ADMIN_EMAIL}" -q exact=true \
         --fields id --format csv --noquotes | head -n1)"
 [ -n "$uid" ] || { echo "[keycloak-init] ERRO: usuário ${ADMIN_EMAIL} ausente no realm." >&2; exit 1; }

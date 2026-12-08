@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthService } from './auth.service';
+import { AuthService, MUITAS_TENTATIVAS } from './auth.service';
 
 @Component({ standalone: true, imports: [ReactiveFormsModule, RouterLink], templateUrl: './registro.html', styleUrl: './auth-page.scss' })
 export class Registro {
@@ -30,7 +30,7 @@ export class Registro {
       complemento: value.complemento || null, telefones: [value.telefone], ativo: true } };
     this.auth.registrar(payload).pipe(finalize(() => this.busy.set(false))).subscribe({
       next: () => void this.router.navigate(['/loja']),
-      error: error => this.error.set(error.status === 409 ? 'Este e-mail já possui uma conta.' : error.status === 0 ? 'Não foi possível conectar à loja. Tente novamente.' : 'Confira os dados informados e tente novamente.'),
+      error: error => this.error.set(error.status === 409 ? 'Este e-mail já possui uma conta.' : error.status === 429 ? MUITAS_TENTATIVAS : error.status === 0 ? 'Não foi possível conectar à loja. Tente novamente.' : 'Confira os dados informados e tente novamente.'),
     });
   }
 }

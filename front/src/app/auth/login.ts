@@ -2,7 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { AuthService } from './auth.service';
+import { AuthService, MUITAS_TENTATIVAS } from './auth.service';
 
 @Component({
   standalone: true,
@@ -31,7 +31,7 @@ export class Login {
         const safeTarget = target?.startsWith('/') && !target.startsWith('//') ? target : null;
         void this.router.navigateByUrl(safeTarget ?? (user.roles.includes('ADMIN') ? '/admin' : '/loja'));
       },
-      error: error => this.error.set(error.status === 401 ? 'E-mail ou senha inválidos.' : error.status === 0 ? 'Não foi possível conectar à loja. Confira sua conexão e tente novamente.' : 'Não foi possível entrar agora. Tente novamente.'),
+      error: error => this.error.set(error.status === 401 ? 'E-mail ou senha inválidos.' : error.status === 429 ? MUITAS_TENTATIVAS : error.status === 0 ? 'Não foi possível conectar à loja. Confira sua conexão e tente novamente.' : 'Não foi possível entrar agora. Tente novamente.'),
     });
   }
 }

@@ -19,6 +19,8 @@ export interface AuthResponse {
 }
 
 export const API_BASE_URL = environment.apiBaseUrl;
+/** Resposta 429 do Nginx (limite de tentativas de login e cadastro por IP). */
+export const MUITAS_TENTATIVAS = 'Muitas tentativas. Aguarde um minuto e tente novamente.';
 const REFRESH_KEY = 'aurafit.refresh';
 
 @Injectable({ providedIn: 'root' })
