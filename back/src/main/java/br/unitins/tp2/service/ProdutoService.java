@@ -12,8 +12,7 @@ public interface ProdutoService {
     Produto update(long id, @Valid ProdutoDTO dto);
     void delete(long id);
     Produto findById(long id);
-    List<Produto> findAll(int page, int pageSize);
-    List<Produto> findByNome(String nome, int page, int pageSize);
-    long count();
-    long count(String nome);
+    /** {@code nome} null lista todos; {@code ativo} null traz ativos e inativos. */
+    List<Produto> findAll(String nome, Boolean ativo, int page, int pageSize);
+    long count(String nome, Boolean ativo);
 }

@@ -31,28 +31,40 @@ public class ProdutoResource {
     @Inject
     ProdutoService service;
 
+    // Cadastro completo (estoque e fornecedores): somente ADMIN. A loja usa /vitrine.
     @GET
-    @jakarta.annotation.security.PermitAll
     public PageResponse<ProdutoResponseDTO> findAll(
+            @QueryParam("situacao") String situacao,
             @QueryParam("page") @DefaultValue("0") int page,
             @QueryParam("pageSize") @DefaultValue("5") int pageSize) {
-        List<Produto> produtos = service.findAll(page, pageSize);
-        return PageResponse.of(produtos, page, pageSize, service.count(), ProdutoResponseDTO::valueOf);
+        return listar(null, situacao, page, pageSize);
     }
 
     @GET
-    @jakarta.annotation.security.PermitAll
     @Path("/nome/{nome}")
     public PageResponse<ProdutoResponseDTO> findByNome(
             @PathParam("nome") String nome,
+            @QueryParam("situacao") String situacao,
             @QueryParam("page") @DefaultValue("0") int page,
             @QueryParam("pageSize") @DefaultValue("5") int pageSize) {
-        List<Produto> produtos = service.findByNome(nome, page, pageSize);
-        return PageResponse.of(produtos, page, pageSize, service.count(nome), ProdutoResponseDTO::valueOf);
+        return listar(nome, situacao, page, pageSize);
+    }
+
+    private PageResponse<ProdutoResponseDTO> listar(String nome, String situacao, int page, int pageSize) {
+        Boolean ativo = ativo(situacao);
+        List<Produto> produtos = service.findAll(nome, ativo, page, pageSize);
+        return PageResponse.of(produtos, page, pageSize, service.count(nome, ativo), ProdutoResponseDTO::valueOf);
+    }
+
+    /** situacao: ativos, inativos ou todos (padrao). */
+    private static Boolean ativo(String situacao) {
+        if (situacao == null || situacao.isBlank() || situacao.equalsIgnoreCase("todos")) return null;
+        if (situacao.equalsIgnoreCase("ativos")) return Boolean.TRUE;
+        if (situacao.equalsIgnoreCase("inativos")) return Boolean.FALSE;
+        throw br.unitins.tp2.exception.ValidationException.of("situacao", "Use ativos, inativos ou todos.");
     }
 
     @GET
-    @jakarta.annotation.security.PermitAll
     @Path("/{id}")
     public ProdutoResponseDTO findById(@PathParam("id") long id) {
         return ProdutoResponseDTO.valueOf(service.findById(id));

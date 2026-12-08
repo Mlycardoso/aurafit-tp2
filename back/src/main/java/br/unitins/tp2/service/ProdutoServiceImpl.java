@@ -60,23 +60,13 @@ public class ProdutoServiceImpl implements ProdutoService {
     }
 
     @Override
-    public List<Produto> findAll(int page, int pageSize) {
-        return repository.findAll().page(page, pageSize).list();
+    public List<Produto> findAll(String nome, Boolean ativo, int page, int pageSize) {
+        return repository.buscar(nome, ativo).page(page, pageSize).list();
     }
 
     @Override
-    public List<Produto> findByNome(String nome, int page, int pageSize) {
-        return repository.searchByNome(nome).page(page, pageSize).list();
-    }
-
-    @Override
-    public long count() {
-        return repository.count();
-    }
-
-    @Override
-    public long count(String nome) {
-        return repository.searchByNome(nome).count();
+    public long count(String nome, Boolean ativo) {
+        return repository.buscar(nome, ativo).count();
     }
 
     private void validate(ProdutoDTO dto, Long id) {

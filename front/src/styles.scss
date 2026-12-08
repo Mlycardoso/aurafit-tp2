@@ -552,3 +552,20 @@ tbody tr:hover {
     padding-right: 10px;
   }
 }
+
+.toolbar-filter {
+  align-items: center;
+  color: #4b5563;
+  display: flex;
+  font-size: 14px;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.toolbar-filter select {
+  background: #fff;
+  border: 1px solid #d9dde4;
+  border-radius: 6px;
+  height: 42px;
+  padding: 0 12px;
+}

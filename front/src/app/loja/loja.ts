@@ -1,15 +1,30 @@
 import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, expand, EMPTY, finalize, map, reduce, timeout } from 'rxjs';
-import { ProdutoService } from '../produtos/produto.service';
-import { flavor, LojaState, ShopProduct, weight } from './loja-state';
-import { PageResponse } from '../shared/page-response.model';
+import { ActivatedRoute, ParamMap, Params, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Subject, catchError, debounceTime, distinctUntilChanged, EMPTY, finalize, of, switchMap, tap, timeout } from 'rxjs';
+import { flavor, LojaState, MAX_QUANTIDADE, podeComprar, ShopProduct, weight } from './loja-state';
 import { API_BASE_URL, AuthService } from '../auth/auth.service';
 import { Pedido, PedidoService, TipoEntrega } from '../pedidos/pedido.service';
+import { CarrinhoValidado, ConsultaVitrine, FiltrosVitrine, ItemValidado, Ordem, VitrineService } from './vitrine.service';
+
+export const PAGE_SIZE = 12;
+const ORDENS: Ordem[] = ['nome', 'menor-preco', 'maior-preco'];
+
+export interface CartRow {
+  id: number;
+  quantity: number;
+  product?: ShopProduct;
+  /** Resultado da última validação no servidor para esta quantidade (undefined enquanto confere). */
+  item?: ItemValidado;
+}
+
+function idPositivo(valor: string | null): number | null {
+  const numero = Number(valor);
+  return valor && Number.isSafeInteger(numero) && numero > 0 ? numero : null;
+}
 
 @Component({
   selector: 'app-loja',
@@ -21,23 +36,38 @@ export class Loja {
   readonly state = inject(LojaState);
   readonly auth = inject(AuthService);
   private readonly pedidos = inject(PedidoService);
-  private readonly api = inject(ProdutoService);
+  private readonly vitrine = inject(VitrineService);
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+
+  // Dados vindos da API
   readonly products = signal<ShopProduct[]>([]);
+  readonly totalItems = signal(0);
+  readonly pages = signal(1);
+  readonly filtros = signal<FiltrosVitrine | null>(null);
+  readonly selected = signal<ShopProduct | null>(null);
+  readonly variantOptions = signal<ShopProduct[]>([]);
+  readonly carrinho = signal<CarrinhoValidado | null>(null);
+  readonly validandoCarrinho = signal(false);
+  readonly carrinhoErro = signal('');
   readonly loading = signal(true);
   readonly error = signal('');
   readonly imagensIndisponiveis = signal<number[]>([]);
+
+  // Estado da vitrine, lido da URL (?busca=&categoria=&marca=&sabor=&peso=&precoMax=&ordenar=&pagina=)
   readonly query = signal('');
-  readonly category = signal('');
-  readonly brand = signal('');
+  readonly searchText = signal('');
+  readonly category = signal<number | null>(null);
+  readonly brand = signal<number | null>(null);
   readonly taste = signal('');
-  readonly size = signal('');
-  readonly maxPrice = signal(1000);
-  readonly sort = signal('name');
+  readonly size = signal<number | null>(null);
+  readonly maxPrice = signal<number | null>(null);
+  readonly priceDraft = signal<number | null>(null);
+  readonly sort = signal<Ordem>('nome');
   readonly page = signal(1);
+
   readonly filtersOpen = signal(false);
   readonly quantity = signal(1);
   readonly cepBusy = signal(false);
@@ -46,9 +76,9 @@ export class Loja {
   cep = '';
   readonly flavor = flavor;
   readonly weight = weight;
+  readonly podeComprar = podeComprar;
   readonly view = signal('catalog');
   readonly productId = signal(0);
-  readonly selected = computed(() => this.products().find((p) => p.id === this.productId()));
   readonly tipoEntrega = signal<TipoEntrega>('NORMAL');
   readonly finalizando = signal(false);
   readonly pedidoError = signal('');
@@ -59,87 +89,66 @@ export class Loja {
     const c = this.auth.usuario()?.cliente;
     return c ? `${c.logradouro}, ${c.numero}${c.complemento ? ' · ' + c.complemento : ''} · ${c.bairro} · ${c.municipio.nome}/${c.municipio.estado.sigla} · CEP ${c.cep}` : '';
   });
-  protected sair(): void { this.auth.logout().subscribe(() => this.router.navigate(['/loja'])); }
-  protected finalizarPedido(): void {
-    if (this.finalizando() || this.cartInvalid()) return;
-    this.finalizando.set(true); this.pedidoError.set('');
-    this.pedidos.criar(this.tipoEntrega(), this.state.cart().map(item => ({ produtoId: item.id, quantidade: item.quantity })))
-      .pipe(finalize(() => this.finalizando.set(false)))
-      .subscribe({
-        next: order => { this.pedidoCriado.set(order); this.state.clearCart(); },
-        error: error => this.pedidoError.set(error.status === 422 ? 'O estoque mudou. Revise as quantidades do carrinho.' : 'Não foi possível finalizar o pedido. Tente novamente.'),
-      });
-  }
-  readonly types = computed(() => [...new Set(this.products().map((p) => p.categoria.nome))]);
-  readonly brands = computed(() => [
-    ...new Set(this.products().map((p) => p.marca?.nome || 'Não informada')),
-  ]);
-  readonly flavors = computed(() => [...new Set(this.products().map(flavor).filter(Boolean))]);
-  readonly sizes = computed(() => [...new Set(this.products().map(weight).filter(Boolean))]);
-  readonly ceiling = computed(() =>
-    Math.max(100, ...this.products().map((p) => Math.ceil(p.preco / 50) * 50)),
-  );
-  readonly filtered = computed(() => {
-    const normalize = (s: string) =>
-      s
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-    const q = normalize(this.query().trim());
-    return this.products()
-      .filter(
-        (p) =>
-          p.ativo &&
-          (this.view() !== 'favorites' || this.state.favorites().includes(p.id)) &&
-          normalize(p.nome + ' ' + p.categoria.nome).includes(q) &&
-          (!this.category() || p.categoria.nome === this.category()) &&
-          (!this.brand() || (p.marca?.nome || 'Não informada') === this.brand()) &&
-          (!this.taste() || flavor(p) === this.taste()) &&
-          (!this.size() || weight(p) === this.size()) &&
-          p.preco <= this.maxPrice(),
-      )
-      .sort((a, b) =>
-        this.sort() === 'low'
-          ? a.preco - b.preco
-          : this.sort() === 'high'
-            ? b.preco - a.preco
-            : a.nome.localeCompare(b.nome),
-      );
-  });
-  readonly pages = computed(() => Math.max(1, Math.ceil(this.filtered().length / 8)));
-  readonly currentPage = computed(() => Math.min(this.page(), this.pages()));
-  readonly visible = computed(() => this.filtered().slice((this.currentPage() - 1) * 8, this.currentPage() * 8));
-  readonly rows = computed(() =>
-    this.state.cart().map((row) => ({
-      ...row,
-      product: this.products().find((p) => p.id === row.id),
-    })),
-  );
-  readonly total = computed(() =>
-    this.rows().reduce((sum, row) => sum + (row.product?.preco || 0) * row.quantity, 0),
-  );
-  readonly cartInvalid = computed(
-    () =>
-      !this.rows().length ||
-      this.rows().some((row) => !row.product?.ativo || row.quantity > (row.product?.estoque || 0)),
-  );
+
+  readonly types = computed(() => this.filtros()?.categorias ?? []);
+  readonly brands = computed(() => this.filtros()?.marcas ?? []);
+  readonly flavors = computed(() => this.filtros()?.sabores ?? []);
+  readonly sizes = computed(() => this.filtros()?.pesos ?? []);
+  readonly ceiling = computed(() => Math.max(100, Math.ceil((this.filtros()?.precoMax ?? 0) / 50) * 50));
+  readonly priceShown = computed(() => this.priceDraft() ?? this.maxPrice() ?? this.ceiling());
+  readonly categoryName = computed(() => this.types().find((t) => t.id === this.category())?.nome ?? '');
   readonly variants = computed(() => {
     const p = this.selected();
-    return p
-      ? this.products().filter(
-          (item) =>
-            item.ativo &&
-            item.categoria.id === p.categoria.id &&
-            item.marca?.nome === p.marca?.nome,
-        )
-      : [];
+    if (!p) return [];
+    const opcoes = this.variantOptions().filter((v) => (v.marca?.id ?? null) === (p.marca?.id ?? null));
+    return opcoes.some((v) => v.id === p.id) ? opcoes : [p, ...opcoes];
   });
-  constructor() {
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      this.query.set(params.get('busca') || '');
-      this.category.set(params.get('tipo') || '');
-      this.page.set(1);
+
+  /** Linhas do carrinho com o resultado da validação no servidor (preço, disponibilidade, limite). */
+  readonly rows = computed<CartRow[]>(() => {
+    const validacao = this.carrinho();
+    return this.state.cart().map((row) => {
+      const item = validacao?.itens.find((i) => i.produtoId === row.id);
+      return {
+        ...row,
+        product: item?.produto ?? undefined,
+        item: item && item.quantidade === row.quantity ? item : undefined,
+      };
     });
+  });
+  readonly total = computed(() =>
+    this.rows().reduce((sum, row) => sum + (row.item?.atende && row.product ? row.product.preco * row.quantity : 0), 0),
+  );
+  readonly cartInvalid = computed(
+    () => !this.rows().length || this.validandoCarrinho() || this.rows().some((row) => !row.item?.atende),
+  );
+
+  private readonly reload = signal(0);
+  private readonly buscaDigitada = new Subject<string>();
+  private readonly consulta = computed<ConsultaVitrine | null>(() => {
+    this.reload();
+    const view = this.view();
+    if (view !== 'catalog' && view !== 'favorites') return null;
+    return {
+      q: this.query() || undefined,
+      categoria: this.category(),
+      marca: this.brand(),
+      sabor: this.taste() || undefined,
+      peso: this.size(),
+      precoMax: this.maxPrice(),
+      ordenar: this.sort(),
+      ids: view === 'favorites' ? this.state.favorites().slice(0, 100) : undefined,
+      page: this.page() - 1,
+      pageSize: PAGE_SIZE,
+    };
+  });
+  private readonly detalhe = computed(() => (this.reload(), this.view() === 'detail' ? this.productId() : 0));
+  private readonly carrinhoParaValidar = computed(() =>
+    this.view() === 'cart' || this.view() === 'checkout' ? this.state.cart() : null,
+  );
+
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => this.lerUrl(params));
     this.route.url.pipe(takeUntilDestroyed()).subscribe((segments) => {
       const path = segments.map((s) => s.path).join('/');
       this.view.set(
@@ -157,56 +166,177 @@ export class Loja {
       );
       this.productId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
       this.quantity.set(1);
-      window.scrollTo({ top: 0, behavior: 'instant' });
+      if (!['catalog', 'favorites', 'detail'].includes(this.view())) this.loading.set(false);
+      window.scrollTo?.({ top: 0, behavior: 'instant' });
     });
-    this.load();
-  }
-  load(): void {
-    this.loading.set(true);
-    this.error.set('');
-    this.api
-      .findAll('', 0, 100)
-      .pipe(
-        expand((page: PageResponse<ShopProduct>) =>
-          page.page + 1 < page.totalPages ? this.api.findAll('', page.page + 1, 100) : EMPTY,
-        ),
-        map((page) => page.items),
-        reduce((all: ShopProduct[], items) => [...all, ...items], []),
-        timeout(20000),
-        takeUntilDestroyed(this.destroyRef),
-        catchError(() => {
-          this.error.set('Não conseguimos carregar os produtos. Tente novamente.');
-          this.loading.set(false);
+
+    this.vitrine.filtros().pipe(timeout(20000), catchError(() => of(null)), takeUntilDestroyed())
+      .subscribe((filtros) => this.filtros.set(filtros));
+
+    this.buscaDigitada.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe((termo) => this.navegar({ busca: termo.trim() || null, pagina: null }));
+
+    toObservable(this.consulta).pipe(
+      switchMap((consulta) => {
+        if (!consulta) return EMPTY;
+        if (consulta.ids && !consulta.ids.length) {
+          this.mostrarPagina([], 0, 0);
           return EMPTY;
-        }),
-      )
-      .subscribe((products) => {
-        this.products.set(products);
-        this.maxPrice.set(this.ceiling());
-        this.loading.set(false);
+        }
+        this.loading.set(true);
+        this.error.set('');
+        return this.vitrine.listar(consulta).pipe(
+          timeout(20000),
+          tap((resposta) => {
+            if (!resposta.items.length && resposta.totalPages > 0 && consulta.page! >= resposta.totalPages) {
+              this.navegar({ pagina: resposta.totalPages > 1 ? resposta.totalPages : null });
+              return;
+            }
+            this.mostrarPagina(resposta.items, resposta.totalItems, resposta.totalPages);
+          }),
+          catchError(() => this.falhou('Não conseguimos carregar os produtos. Tente novamente.')),
+        );
+      }),
+      takeUntilDestroyed(),
+    ).subscribe();
+
+    toObservable(this.detalhe).pipe(
+      switchMap((id) => {
+        if (!id) return EMPTY;
+        this.loading.set(true);
+        this.error.set('');
+        this.selected.set(null);
+        this.variantOptions.set([]);
+        return this.vitrine.detalhar(id).pipe(
+          timeout(20000),
+          tap((produto) => { this.selected.set(produto); this.loading.set(false); }),
+          switchMap((produto) => this.vitrine.listar({ categoria: produto.categoria.id, marca: produto.marca?.id, pageSize: 100 })
+            .pipe(catchError(() => EMPTY))),
+          tap((pagina) => this.variantOptions.set(pagina.items)),
+          catchError((erro: unknown) => erro instanceof HttpErrorResponse && erro.status === 404
+            ? (this.loading.set(false), EMPTY)
+            : this.falhou('Não conseguimos carregar este produto. Tente novamente.')),
+        );
+      }),
+      takeUntilDestroyed(),
+    ).subscribe();
+
+    toObservable(this.carrinhoParaValidar).pipe(
+      debounceTime(150),
+      switchMap((cart) => {
+        this.carrinhoErro.set('');
+        if (!cart) return EMPTY;
+        if (!cart.length) {
+          this.carrinho.set({ itens: [], valido: false, subtotal: 0 });
+          return EMPTY;
+        }
+        this.validandoCarrinho.set(true);
+        return this.vitrine.validarCarrinho(cart.map((row) => ({ produtoId: row.id, quantidade: row.quantity }))).pipe(
+          timeout(20000),
+          tap((resultado) => this.carrinho.set(resultado)),
+          catchError(() => {
+            this.carrinhoErro.set('Não conseguimos conferir a disponibilidade do carrinho. Tente novamente.');
+            return EMPTY;
+          }),
+          finalize(() => this.validandoCarrinho.set(false)),
+        );
+      }),
+      takeUntilDestroyed(),
+    ).subscribe();
+  }
+
+  private lerUrl(params: ParamMap): void {
+    const busca = params.get('busca') || '';
+    this.query.set(busca);
+    this.searchText.set(busca);
+    this.category.set(idPositivo(params.get('categoria')));
+    this.brand.set(idPositivo(params.get('marca')));
+    this.taste.set(params.get('sabor') || '');
+    this.size.set(idPositivo(params.get('peso')));
+    this.maxPrice.set(idPositivo(params.get('precoMax')));
+    this.priceDraft.set(null);
+    const ordem = params.get('ordenar') as Ordem;
+    this.sort.set(ORDENS.includes(ordem) ? ordem : 'nome');
+    this.page.set(idPositivo(params.get('pagina')) ?? 1);
+  }
+
+  private mostrarPagina(items: ShopProduct[], totalItems: number, totalPages: number): void {
+    this.products.set(items);
+    this.totalItems.set(totalItems);
+    this.pages.set(Math.max(1, totalPages));
+    this.loading.set(false);
+  }
+
+  private falhou(mensagem: string) {
+    this.error.set(mensagem);
+    this.loading.set(false);
+    return EMPTY;
+  }
+
+  /** Atualiza a URL; fora da vitrine (produto, carrinho), volta para o catálogo com o filtro. */
+  private navegar(patch: Params): void {
+    const naVitrine = this.view() === 'catalog' || this.view() === 'favorites';
+    void this.router.navigate(naVitrine ? [] : ['/loja'], {
+      relativeTo: naVitrine ? this.route : undefined,
+      queryParams: patch,
+      queryParamsHandling: naVitrine ? 'merge' : undefined,
+      replaceUrl: naVitrine && 'busca' in patch,
+    });
+  }
+
+  protected sair(): void { this.auth.logout().subscribe(() => this.router.navigate(['/loja'])); }
+  protected finalizarPedido(): void {
+    if (this.finalizando() || this.cartInvalid()) return;
+    this.finalizando.set(true); this.pedidoError.set('');
+    this.pedidos.criar(this.tipoEntrega(), this.state.cart().map(item => ({ produtoId: item.id, quantidade: item.quantity })))
+      .pipe(finalize(() => this.finalizando.set(false)))
+      .subscribe({
+        next: order => { this.pedidoCriado.set(order); this.state.clearCart(); },
+        error: error => {
+          this.pedidoError.set(error.status === 422 ? 'A disponibilidade mudou. Revise as quantidades do carrinho.' : 'Não foi possível finalizar o pedido. Tente novamente.');
+          if (error.status === 422) this.reload.update((n) => n + 1);
+        },
       });
   }
-  search(value: string): void {
-    this.query.set(value);
-    this.page.set(1);
-    if (!['catalog', 'favorites'].includes(this.view()))
-      void this.router.navigate(['/loja'], { queryParams: { busca: value } });
+
+  load(): void {
+    this.reload.update((n) => n + 1);
   }
-  chooseCategory(value: string): void {
-    this.category.set(value);
-    this.page.set(1);
-    if (!['catalog', 'favorites'].includes(this.view()))
-      void this.router.navigate(['/loja'], { queryParams: { tipo: value } });
+  search(value: string): void {
+    this.searchText.set(value);
+    this.buscaDigitada.next(value);
+  }
+  setFilter(patch: Params): void {
+    this.navegar({ ...patch, pagina: null });
+  }
+  chooseCategory(id: number | null): void {
+    this.navegar({ categoria: id, pagina: null });
+    document.getElementById('catalogo')?.scrollIntoView({ behavior: 'auto' });
+  }
+  applyPrice(): void {
+    const valor = this.priceDraft();
+    if (valor === null) return;
+    this.setFilter({ precoMax: valor >= this.ceiling() ? null : Math.max(1, Math.round(valor)) });
+  }
+  goToPage(page: number): void {
+    if (page < 1 || page > this.pages()) return;
+    this.navegar({ pagina: page > 1 ? page : null });
     document.getElementById('catalogo')?.scrollIntoView({ behavior: 'auto' });
   }
   clear(): void {
-    this.query.set('');
-    this.category.set('');
-    this.brand.set('');
-    this.taste.set('');
-    this.size.set('');
-    this.maxPrice.set(this.ceiling());
-    this.page.set(1);
+    this.searchText.set('');
+    this.navegar({ busca: null, categoria: null, marca: null, sabor: null, peso: null, precoMax: null, pagina: null });
+  }
+  disponibilidade(p: ShopProduct): string {
+    switch (p.disponibilidade) {
+      case 'DISPONIVEL': return 'Em estoque';
+      case 'ULTIMAS_UNIDADES': return 'Últimas unidades';
+      case 'ESGOTADO': return 'Esgotado';
+      default: return 'Indisponível';
+    }
+  }
+  limite(p: ShopProduct): number {
+    return Math.min(p.limiteCompra, MAX_QUANTIDADE);
   }
   image(p: ShopProduct): string {
     return this.temImagem(p) ? p.imagemUrl! : '/whey-pouch.png';

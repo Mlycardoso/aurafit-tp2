@@ -11,8 +11,9 @@
       ><img src="/icons/search.svg" alt="" /><input
         aria-label="Buscar whey"
         placeholder="Qual whey combina com você?"
-        [ngModel]="query()"
+        [ngModel]="searchText()"
         (ngModelChange)="search($event)"
+        maxlength="80"
         type="search"
     /></label>
     <div class="header-actions">
@@ -37,10 +38,10 @@
     </div>
   </header>
   <nav class="types" aria-label="Tipos de whey">
-    <button [class.chosen]="!category()" (click)="chooseCategory('')">Todos os wheys</button>
-    @for (type of types(); track type) {
-      <button [class.chosen]="category() === type" (click)="chooseCategory(type)">
-        {{ type }}
+    <button [class.chosen]="!category()" (click)="chooseCategory(null)">Todos os wheys</button>
+    @for (type of types(); track type.id) {
+      <button [class.chosen]="category() === type.id" (click)="chooseCategory(type.id)">
+        {{ type.nome }}
       </button>
     }
   </nav>
@@ -81,7 +82,7 @@
             }}</span>
             <h2>{{ view() === 'favorites' ? 'Seus favoritos' : 'Whey para a sua rotina' }}</h2>
           </div>
-          <span class="muted">{{ filtered().length }} produtos</span>
+          <span class="muted">{{ totalItems() }} {{ totalItems() === 1 ? 'produto' : 'produtos' }}</span>
         </div>
         @if (view() === 'favorites') {
           <p class="muted">Sua seleção fica salva neste navegador.</p>
@@ -95,17 +96,17 @@
           >
             <img src="/icons/sliders-horizontal.svg" alt="" />Filtros
           </button>
-          <span class="muted desktop-label">{{ category() || 'Todos os tipos de whey' }}</span>
+          <span class="muted desktop-label">{{ categoryName() || 'Todos os tipos de whey' }}</span>
           <label class="sort"
             >Ordenar por
             <select
               aria-label="Ordenar produtos"
               [ngModel]="sort()"
-              (ngModelChange)="sort.set($event); page.set(1)"
+              (ngModelChange)="setFilter({ ordenar: $event === 'nome' ? null : $event })"
             >
-              <option value="name">Nome</option>
-              <option value="low">Menor preço</option>
-              <option value="high">Maior preço</option>
+              <option value="nome">Nome</option>
+              <option value="menor-preco">Menor preço</option>
+              <option value="maior-preco">Maior preço</option>
             </select></label
           >
         </div>
@@ -123,24 +124,24 @@
             <label
               >Tipo de whey<select
                 [ngModel]="category()"
-                (ngModelChange)="category.set($event); page.set(1)"
+                (ngModelChange)="setFilter({ categoria: $event })"
               >
-                <option value="">Todos</option>
-                @for (type of types(); track type) {
-                  <option [value]="type">{{ type }}</option>
+                <option [ngValue]="null">Todos</option>
+                @for (type of types(); track type.id) {
+                  <option [ngValue]="type.id">{{ type.nome }}</option>
                 }
               </select></label
             >
             <label
-              >Marca<select [ngModel]="brand()" (ngModelChange)="brand.set($event); page.set(1)">
-                <option value="">Todas</option>
-                @for (item of brands(); track item) {
-                  <option [value]="item">{{ item }}</option>
+              >Marca<select [ngModel]="brand()" (ngModelChange)="setFilter({ marca: $event })">
+                <option [ngValue]="null">Todas</option>
+                @for (item of brands(); track item.id) {
+                  <option [ngValue]="item.id">{{ item.nome }}</option>
                 }
               </select></label
             >
             <label
-              >Sabor<select [ngModel]="taste()" (ngModelChange)="taste.set($event); page.set(1)">
+              >Sabor<select [ngModel]="taste()" (ngModelChange)="setFilter({ sabor: $event || null })">
                 <option value="">Todos</option>
                 @for (item of flavors(); track item) {
                   <option [value]="item">{{ item | titlecase }}</option>
@@ -148,27 +149,28 @@
               </select></label
             >
             <label
-              >Peso<select [ngModel]="size()" (ngModelChange)="size.set($event); page.set(1)">
-                <option value="">Todos</option>
+              >Peso<select [ngModel]="size()" (ngModelChange)="setFilter({ peso: $event })">
+                <option [ngValue]="null">Todos</option>
                 @for (item of sizes(); track item) {
-                  <option [value]="item">{{ item }}</option>
+                  <option [ngValue]="item">{{ item }} g</option>
                 }
               </select></label
             >
             <label
-              >Até {{ maxPrice() | currency: 'BRL'
+              >Até {{ priceShown() | currency: 'BRL'
               }}<input
                 type="range"
                 min="0"
                 [max]="ceiling()"
                 step="1"
-                [ngModel]="maxPrice()"
-                (ngModelChange)="maxPrice.set(+$event); page.set(1)"
+                [ngModel]="priceShown()"
+                (ngModelChange)="priceDraft.set(+$event)"
+                (change)="applyPrice()"
             /></label>
             <p class="filter-note">O whey certo começa pela sua escolha.</p>
           </aside>
           <div class="results">
-            @if (!visible().length) {
+            @if (!products().length) {
               <div class="status">
                 <img src="/icons/search.svg" alt="" width="32" />
                 <h2>
@@ -183,7 +185,7 @@
               </div>
             }
             <div class="product-grid">
-              @for (p of visible(); track p.id) {
+              @for (p of products(); track p.id) {
                 <article class="product">
                   <div class="product-photo">
                     <a [routerLink]="['/loja/produto', p.id]" [attr.aria-label]="'Ver ' + p.nome"
@@ -217,11 +219,13 @@
                       >{{ (flavor(p) | titlecase) || 'Sabor não informado' }} ·
                       {{ weight(p) || 'Peso não informado' }}</span
                     ><small class="muted">Marca: {{ p.marca?.nome || 'não informada' }}</small
-                    ><strong class="price">{{ p.preco | currency: 'BRL' }}</strong
+                    >@if (p.disponibilidade === 'ULTIMAS_UNIDADES') {
+                      <small class="muted"><strong>Últimas unidades</strong></small>
+                    }<strong class="price">{{ p.preco | currency: 'BRL' }}</strong
                     ><a class="variant-link" [routerLink]="['/loja/produto', p.id]"
                       >Ver opções <span aria-hidden="true">→</span></a
-                    ><button class="buy" [disabled]="p.estoque < 1" (click)="state.add(p)">
-                      {{ p.estoque < 1 ? 'Indisponível' : 'Adicionar'
+                    ><button class="buy" [disabled]="!podeComprar(p)" (click)="state.add(p)">
+                      {{ podeComprar(p) ? 'Adicionar' : disponibilidade(p)
                       }}<img src="/icons/plus.svg" alt="" />
                     </button>
                   </div>
@@ -232,16 +236,16 @@
               <button
                 class="icon"
                 aria-label="Página anterior"
-                [disabled]="currentPage() === 1"
-                (click)="page.set(currentPage() - 1)"
+                [disabled]="page() <= 1"
+                (click)="goToPage(page() - 1)"
               >
                 <img src="/icons/chevron-left.svg" alt="" /></button
-              ><span>{{ currentPage() }} de {{ pages() }}</span
+              ><span>{{ page() }} de {{ pages() }}</span
               ><button
                 class="icon"
                 aria-label="Próxima página"
-                [disabled]="currentPage() >= pages()"
-                (click)="page.set(currentPage() + 1)"
+                [disabled]="page() >= pages()"
+                (click)="goToPage(page() + 1)"
               >
                 <img src="/icons/chevron-right.svg" alt="" />
               </button>
@@ -274,9 +278,10 @@
               <p class="muted">Marca: {{ p.marca?.nome || 'não informada' }}</p>
               <p>{{ p.descricao }}</p>
               <strong class="detail-price">{{ p.preco | currency: 'BRL' }}</strong
-              ><span class="stock">{{
-                p.ativo && p.estoque > 0 ? 'Em estoque' : 'Indisponível'
-              }}</span>
+              ><span class="stock">{{ disponibilidade(p) }}</span>
+              @if (!p.vendavel) {
+                <p class="muted">Este produto não está à venda no momento.</p>
+              }
               <label class="option-label"
                 >Opções desta categoria<select
                   aria-label="Escolher opção da categoria"
@@ -296,12 +301,13 @@
                   >Quantidade<input
                     type="number"
                     min="1"
-                    [max]="p.estoque"
+                    [max]="limite(p)"
+                    [disabled]="!podeComprar(p)"
                     [ngModel]="quantity()"
                     (ngModelChange)="quantity.set(+$event)" /></label
                 ><button
                   class="primary"
-                  [disabled]="!p.ativo || p.estoque < 1 || quantity() < 1 || quantity() > p.estoque"
+                  [disabled]="!podeComprar(p) || quantity() < 1 || quantity() > limite(p)"
                   (click)="state.add(p, quantity())"
                 >
                   Adicionar ao carrinho<img src="/icons/shopping-bag.svg" alt="" /></button
@@ -388,9 +394,9 @@
                       <a [routerLink]="['/loja/produto', p.id]">{{ p.nome }}</a
                       ><small>{{ p.categoria.nome }}</small
                       ><strong>{{ p.preco | currency: 'BRL' }}</strong>
-                      @if (!p.ativo || row.quantity > p.estoque) {
+                      @if (row.item && !row.item.atende) {
                         <p class="error-text">
-                          Quantidade indisponível. Ajuste ou remova este item.
+                          {{ row.item.mensagem }} Ajuste ou remova este item.
                         </p>
                       }
                       <div class="stepper">
@@ -398,22 +404,24 @@
                           class="icon"
                           [attr.aria-label]="'Diminuir quantidade de ' + p.nome"
                           [disabled]="row.quantity <= 1"
-                          (click)="state.quantity(row.id, row.quantity - 1, p.estoque)"
+                          (click)="state.quantity(row.id, row.quantity - 1, limite(p))"
                         >
                           <img src="/icons/minus.svg" alt="" /></button
                         ><span>{{ row.quantity }}</span
                         ><button
                           class="icon"
                           [attr.aria-label]="'Aumentar quantidade de ' + p.nome"
-                          [disabled]="row.quantity >= p.estoque || row.quantity >= 99"
-                          (click)="state.quantity(row.id, row.quantity + 1, p.estoque)"
+                          [disabled]="row.quantity >= limite(p)"
+                          (click)="state.quantity(row.id, row.quantity + 1, limite(p))"
                         >
                           <img src="/icons/plus.svg" alt="" />
                         </button>
                       </div>
                     </div>
-                  } @else {
+                  } @else if (carrinho()?.itens?.length && !validandoCarrinho()) {
                     <p>Produto não está mais disponível.</p>
+                  } @else {
+                    <p class="muted">Conferindo disponibilidade...</p>
                   }
                   <button
                     class="icon"
@@ -454,6 +462,7 @@
               } @else {
                 <button class="primary" [disabled]="cartInvalid() || finalizando() || !enderecoEntrega()" (click)="finalizarPedido()">{{finalizando() ? 'Enviando pedido...' : 'Finalizar pedido'}}</button>
               }
+              @if (carrinhoErro()) { <p class="error-text" role="alert">{{ carrinhoErro() }}</p> }
               <small>Carrinho salvo neste navegador. Disponibilidade sujeita à confirmação.</small>
             </aside>
           </div>

@@ -1,0 +1,109 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { API_BASE_URL } from '../auth/auth.service';
+import { PageResponse } from '../shared/page-response.model';
+
+/** Contrato público da loja (`/vitrine`): sem estoque exato nem fornecedores. */
+export type Disponibilidade = 'DISPONIVEL' | 'ULTIMAS_UNIDADES' | 'ESGOTADO' | 'INDISPONIVEL';
+export type Ordem = 'nome' | 'menor-preco' | 'maior-preco';
+
+export interface Referencia {
+  id: number;
+  nome: string;
+}
+
+export interface ProdutoVitrine {
+  id: number;
+  nome: string;
+  descricao: string | null;
+  preco: number;
+  sku?: string | null;
+  sabor?: string | null;
+  pesoGramas?: number | null;
+  imagemUrl?: string | null;
+  categoria: Referencia;
+  marca?: Referencia | null;
+  disponibilidade: Disponibilidade;
+  vendavel: boolean;
+  limiteCompra: number;
+}
+
+export interface FiltrosVitrine {
+  categorias: Referencia[];
+  marcas: Referencia[];
+  sabores: string[];
+  pesos: number[];
+  precoMin: number | null;
+  precoMax: number | null;
+}
+
+export interface ConsultaVitrine {
+  q?: string;
+  categoria?: number | null;
+  marca?: number | null;
+  sabor?: string;
+  peso?: number | null;
+  precoMax?: number | null;
+  ordenar?: Ordem;
+  ids?: number[];
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ItemValidado {
+  produtoId: number;
+  quantidade: number;
+  produto: ProdutoVitrine | null;
+  atende: boolean;
+  mensagem: string | null;
+}
+
+export interface CarrinhoValidado {
+  itens: ItemValidado[];
+  valido: boolean;
+  subtotal: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class VitrineService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${API_BASE_URL}/vitrine`;
+
+  listar(consulta: ConsultaVitrine): Observable<PageResponse<ProdutoVitrine>> {
+    let params = new HttpParams();
+    const valores: Record<string, unknown> = { ...consulta, ids: consulta.ids?.join(',') };
+    for (const [chave, valor] of Object.entries(valores))
+      if (valor !== undefined && valor !== null && valor !== '') params = params.set(chave, String(valor));
+    return this.http.get<PageResponse<ProdutoVitrine>>(`${this.url}/produtos`, { params }).pipe(
+      map((page) => ({ ...page, items: page.items.map((p) => this.normalizar(p)) })),
+    );
+  }
+
+  detalhar(id: number): Observable<ProdutoVitrine> {
+    return this.http.get<ProdutoVitrine>(`${this.url}/produtos/${id}`).pipe(map((p) => this.normalizar(p)));
+  }
+
+  filtros(): Observable<FiltrosVitrine> {
+    return this.http.get<FiltrosVitrine>(`${this.url}/filtros`);
+  }
+
+  validarCarrinho(itens: { produtoId: number; quantidade: number }[]): Observable<CarrinhoValidado> {
+    return this.http.post<CarrinhoValidado>(`${this.url}/carrinho/validar`, { itens }).pipe(
+      map((resposta) => ({
+        ...resposta,
+        itens: resposta.itens.map((item) => ({
+          ...item,
+          produto: item.produto ? this.normalizar(item.produto) : null,
+        })),
+      })),
+    );
+  }
+
+  private normalizar(produto: ProdutoVitrine): ProdutoVitrine {
+    return {
+      ...produto,
+      imagemUrl: produto.imagemUrl ? new URL(`${API_BASE_URL}${produto.imagemUrl}`, document.baseURI).href : null,
+    };
+  }
+}

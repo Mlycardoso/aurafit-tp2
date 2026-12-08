@@ -32,6 +32,21 @@ public class ProdutoRepository implements PanacheRepository<Produto> {
         return find("LOWER(nome) LIKE LOWER(?1) ORDER BY nome", "%" + nome + "%");
     }
 
+    /** Lista administrativa: {@code nome} null ignora o filtro de nome; {@code ativo} null traz ativos e inativos. */
+    public PanacheQuery<Produto> buscar(String nome, Boolean ativo) {
+        StringBuilder where = new StringBuilder("1 = 1");
+        java.util.Map<String, Object> params = new java.util.HashMap<>();
+        if (nome != null) {
+            where.append(" and LOWER(nome) LIKE LOWER(:nome)");
+            params.put("nome", "%" + nome + "%");
+        }
+        if (ativo != null) {
+            where.append(" and ativo = :ativo");
+            params.put("ativo", ativo);
+        }
+        return find(where + " ORDER BY nome", params);
+    }
+
     @Override
     public PanacheQuery<Produto> findAll() {
         return find("ORDER BY nome");

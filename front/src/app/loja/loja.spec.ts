@@ -1,100 +1,185 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { provideHttpClient } from '@angular/common/http';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
-import { Loja } from './loja';
-import { ProdutoService } from '../produtos/produto.service';
+import { Loja, PAGE_SIZE } from './loja';
+import { ProdutoVitrine, VitrineService } from './vitrine.service';
+import { LojaState } from './loja-state';
+
+const produto = (id: number, extra: Partial<ProdutoVitrine> = {}): ProdutoVitrine => ({
+  id,
+  nome: `Whey ${id} 900g`,
+  descricao: null,
+  preco: 80,
+  categoria: { id: 1, nome: 'Concentrado' },
+  marca: { id: 7, nome: 'Marca X' },
+  disponibilidade: 'DISPONIVEL',
+  vendavel: true,
+  limiteCompra: 10,
+  ...extra,
+});
+const pagina = (items: ProdutoVitrine[], totalPages = 1) => ({
+  items, page: 0, pageSize: PAGE_SIZE, totalItems: items.length, totalPages,
+});
 
 describe('Loja', () => {
-  const products = [
-    {
-      id: 1,
-      nome: 'Whey Chocolate 900g',
-      preco: 80,
-      estoque: 2,
-      ativo: true,
-      categoria: { id: 1, nome: 'Concentrado' },
-    },
-    {
-      id: 2,
-      nome: 'Whey Baunilha 900g',
-      preco: 150,
-      estoque: 0,
-      ativo: true,
-      categoria: { id: 2, nome: 'Isolado' },
-    },
-    {
-      id: 3,
-      nome: 'Whey Inativo',
-      preco: 10,
-      estoque: 1,
-      ativo: false,
-      categoria: { id: 1, nome: 'Concentrado' },
-    },
-  ];
-  const service = { findAll: vi.fn() };
+  const vitrine = {
+    listar: vi.fn(),
+    detalhar: vi.fn(),
+    filtros: vi.fn(),
+    validarCarrinho: vi.fn(),
+  };
+  let harness: RouterTestingHarness;
+
+  async function abrir(url: string): Promise<Loja> {
+    const loja = await harness.navigateByUrl(url, Loja);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    return loja;
+  }
+  const ultimaConsulta = () => vitrine.listar.mock.calls.at(-1)?.[0];
+  const texto = () => (harness.routeNativeElement as HTMLElement).textContent ?? '';
+
   beforeEach(async () => {
-    service.findAll.mockReturnValue(of({ items: products, page: 0, totalPages: 1 }));
-    await TestBed.configureTestingModule({
-      imports: [Loja],
-      providers: [
-        provideRouter([]),
-        provideHttpClient(),
-        { provide: ProdutoService, useValue: service },
-      ],
-    }).compileComponents();
-  });
-  it('filtra durante a busca e nao exibe produtos inativos', () => {
-    const component = TestBed.createComponent(Loja).componentInstance;
-    expect(component.filtered().length).toBe(2);
-    component.search('choco');
-    expect(component.filtered().map((p) => p.id)).toEqual([1]);
-    component.search('inexistente');
-    expect(component.visible()).toEqual([]);
-  });
-  it('combina filtros e ordenacao', () => {
-    const component = TestBed.createComponent(Loja).componentInstance;
-    component.sort.set('high');
-    expect(component.filtered()[0].id).toBe(2);
-    component.maxPrice.set(100);
-    expect(component.filtered().map((p) => p.id)).toEqual([1]);
-    component.clear();
-    component.category.set('Isolado');
-    expect(component.filtered().map((p) => p.id)).toEqual([2]);
-  });
-  it('pagina os resultados e reinicia a pagina ao pesquisar', () => {
-    service.findAll.mockReturnValue(
-      of({
-        items: Array.from({ length: 17 }, (_, index) => ({ ...products[0], id: index + 1 })),
-        page: 0,
-        totalPages: 1,
-      }),
-    );
-    const component = TestBed.createComponent(Loja).componentInstance;
-    expect(component.pages()).toBe(3);
-    component.page.set(3);
-    expect(component.visible().length).toBe(1);
-    component.search('Whey');
-    expect(component.page()).toBe(1);
-  });
-  it('ajusta a pagina ao remover o ultimo favorito dela', () => {
-    service.findAll.mockReturnValue(of({
-      items: Array.from({ length: 9 }, (_, index) => ({ ...products[0], id: index + 1 })),
-      page: 0, totalPages: 1
+    localStorage.clear();
+    vi.clearAllMocks();
+    vitrine.listar.mockReturnValue(of(pagina([produto(1), produto(2, { disponibilidade: 'ESGOTADO', limiteCompra: 0 })])));
+    vitrine.filtros.mockReturnValue(of({
+      categorias: [{ id: 1, nome: 'Concentrado' }], marcas: [{ id: 7, nome: 'Marca X' }],
+      sabores: ['Chocolate'], pesos: [900], precoMin: 50, precoMax: 180,
     }));
-    const component = TestBed.createComponent(Loja).componentInstance;
-    component.view.set('favorites');
-    component.state.favorites.set(Array.from({ length: 9 }, (_, index) => index + 1));
-    component.page.set(2);
-    component.state.favorite(9);
-    expect(component.currentPage()).toBe(1);
-    expect(component.visible().length).toBe(8);
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          { path: 'loja', component: Loja },
+          { path: 'loja/favoritos', component: Loja },
+          { path: 'loja/carrinho', component: Loja },
+          { path: 'loja/produto/:id', component: Loja },
+        ]),
+        provideHttpClient(),
+        { provide: VitrineService, useValue: vitrine },
+      ],
+    });
+    harness = await RouterTestingHarness.create();
   });
-  it('exibe erro recuperavel sem inventar produtos', () => {
-    service.findAll.mockReturnValue(throwError(() => new Error('offline')));
-    const component = TestBed.createComponent(Loja).componentInstance;
-    expect(component.loading()).toBe(false);
-    expect(component.error()).toBeTruthy();
-    expect(component.products()).toEqual([]);
+
+  it('busca no servidor com os filtros, a ordem e a pagina da URL', async () => {
+    const loja = await abrir('/loja?busca=choco&categoria=1&marca=7&sabor=Chocolate&peso=900&precoMax=120&ordenar=menor-preco&pagina=2');
+    expect(ultimaConsulta()).toEqual(expect.objectContaining({
+      q: 'choco', categoria: 1, marca: 7, sabor: 'Chocolate', peso: 900, precoMax: 120,
+      ordenar: 'menor-preco', page: 1, pageSize: PAGE_SIZE,
+    }));
+    expect(ultimaConsulta().ids).toBeUndefined();
+    expect(loja.products().map((p) => p.id)).toEqual([1, 2]);
+    expect(loja.ceiling()).toBe(200);
+    expect(texto()).toContain('Esgotado');
+  });
+
+  it('ignora valores invalidos na URL', async () => {
+    await abrir('/loja?categoria=abc&ordenar=preco&pagina=-2&precoMax=x');
+    expect(ultimaConsulta()).toEqual(expect.objectContaining({
+      categoria: null, ordenar: 'nome', page: 0, precoMax: null,
+    }));
+  });
+
+  it('filtro novo volta para a primeira pagina e vai para a URL', async () => {
+    const loja = await abrir('/loja?pagina=3&busca=whey');
+    loja.setFilter({ marca: 7 });
+    await harness.fixture.whenStable();
+    const url = TestBed.inject(Router).url;
+    expect(url).toContain('marca=7');
+    expect(url).toContain('busca=whey');
+    expect(url).not.toContain('pagina');
+    expect(ultimaConsulta()).toEqual(expect.objectContaining({ marca: 7, page: 0, q: 'whey' }));
+  });
+
+  it('espera a digitacao terminar antes de buscar', async () => {
+    const loja = await abrir('/loja');
+    const chamadas = vitrine.listar.mock.calls.length;
+    loja.search('i');
+    loja.search('iso');
+    loja.search('isolado');
+    expect(vitrine.listar.mock.calls.length).toBe(chamadas);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toContain('busca=isolado');
+    expect(vitrine.listar.mock.calls.length).toBe(chamadas + 1);
+    expect(ultimaConsulta().q).toBe('isolado');
+  });
+
+  it('carrega os favoritos pelos ids e nao chama a API sem favoritos', async () => {
+    TestBed.inject(LojaState).favorites.set([5, 6]);
+    await abrir('/loja/favoritos');
+    expect(ultimaConsulta().ids).toEqual([5, 6]);
+
+    vitrine.listar.mockClear();
+    TestBed.inject(LojaState).favorites.set([]);
+    const loja = await abrir('/loja/favoritos?pagina=2');
+    expect(vitrine.listar).not.toHaveBeenCalled();
+    expect(loja.products()).toEqual([]);
+  });
+
+  it('exibe erro recuperavel sem inventar produtos', async () => {
+    vitrine.listar.mockReturnValue(throwError(() => new Error('offline')));
+    const loja = await abrir('/loja');
+    expect(loja.loading()).toBe(false);
+    expect(loja.error()).toBeTruthy();
+    expect(loja.products()).toEqual([]);
+    vitrine.listar.mockReturnValue(of(pagina([produto(1)])));
+    loja.load();
+    await harness.fixture.whenStable();
+    expect(loja.error()).toBe('');
+    expect(loja.products().length).toBe(1);
+  });
+
+  it('mostra produto fora de venda como indisponivel e sem compra', async () => {
+    vitrine.detalhar.mockReturnValue(of(produto(9, { vendavel: false, limiteCompra: 0, disponibilidade: 'INDISPONIVEL' })));
+    const loja = await abrir('/loja/produto/9');
+    expect(vitrine.detalhar).toHaveBeenCalledWith(9);
+    expect(loja.selected()?.id).toBe(9);
+    expect(texto()).toContain('Indisponível');
+    expect(texto()).toContain('não está à venda');
+    const botao = [...harness.routeNativeElement!.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Adicionar ao carrinho'));
+    expect(botao?.disabled).toBe(true);
+  });
+
+  it('produto inexistente mostra "nao encontrado"', async () => {
+    vitrine.detalhar.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+    const loja = await abrir('/loja/produto/404');
+    expect(loja.loading()).toBe(false);
+    expect(loja.error()).toBe('');
+    expect(texto()).toContain('Produto não encontrado');
+  });
+
+  it('confere o carrinho no servidor e bloqueia a compra quando algo nao atende', async () => {
+    const state = TestBed.inject(LojaState);
+    state.cart.set([{ id: 1, quantity: 2 }, { id: 2, quantity: 1 }]);
+    vitrine.validarCarrinho.mockReturnValue(of({
+      valido: false, subtotal: 160,
+      itens: [
+        { produtoId: 1, quantidade: 2, produto: produto(1), atende: true, mensagem: null },
+        { produtoId: 2, quantidade: 1, produto: produto(2, { disponibilidade: 'ESGOTADO', limiteCompra: 0 }), atende: false, mensagem: 'Produto esgotado.' },
+      ],
+    }));
+    const loja = await abrir('/loja/carrinho');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(vitrine.validarCarrinho).toHaveBeenCalledWith([{ produtoId: 1, quantidade: 2 }, { produtoId: 2, quantidade: 1 }]);
+    expect(vitrine.listar).not.toHaveBeenCalled();
+    expect(loja.cartInvalid()).toBe(true);
+    expect(loja.total()).toBe(160);
+    expect(texto()).toContain('Produto esgotado.');
+
+    vitrine.validarCarrinho.mockReturnValue(of({
+      valido: true, subtotal: 160,
+      itens: [{ produtoId: 1, quantidade: 2, produto: produto(1), atende: true, mensagem: null }],
+    }));
+    state.remove(2);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await harness.fixture.whenStable();
+    expect(loja.cartInvalid()).toBe(false);
   });
 });

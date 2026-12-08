@@ -6,14 +6,18 @@ import { API_BASE_URL } from '../auth/auth.service';
 import { PageResponse } from '../shared/page-response.model';
 import { Produto, ProdutoPayload } from './produto.model';
 
+export type SituacaoProduto = 'todos' | 'ativos' | 'inativos';
+
+/** Cadastro completo de produtos (somente ADMIN). A loja usa o VitrineService. */
 @Injectable({ providedIn: 'root' })
 export class ProdutoService {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_BASE_URL}/produtos`;
 
-  findAll(nome = '', page = 0, pageSize = 5): Observable<PageResponse<Produto>> {
+  findAll(nome = '', page = 0, pageSize = 5, situacao: SituacaoProduto = 'todos'): Observable<PageResponse<Produto>> {
     const endpoint = nome.trim() ? `${this.url}/nome/${encodeURIComponent(nome.trim())}` : this.url;
-    const params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (situacao !== 'todos') params = params.set('situacao', situacao);
     return this.http.get<PageResponse<Produto>>(endpoint, { params }).pipe(
       map(page => ({ ...page, items: page.items.map(p => this.normalizar(p)) })));
   }
