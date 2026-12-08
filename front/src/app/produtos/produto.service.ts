@@ -35,14 +35,18 @@ export class ProdutoService {
   }
 
   private normalizar(produto: Produto): Produto {
-    return { ...produto, imagemUrl: produto.imagemUrl ? new URL(produto.imagemUrl, this.url).href : null };
+    return { ...produto, imagemUrl: produto.imagemUrl ? this.imagemAbsoluta(produto.imagemUrl) : null };
+  }
+
+  private imagemAbsoluta(caminho: string): string {
+    return new URL(`${API_BASE_URL}${caminho}`, document.baseURI).href;
   }
 
   enviarImagem(id: number, arquivo: File): Observable<{ imagemUrl: string; aviso: string | null }> {
     const form = new FormData();
     form.append('arquivo', arquivo);
     return this.http.post<{ imagemUrl: string; aviso: string | null }>(`${this.url}/${id}/imagem`, form).pipe(
-      map(result => ({ ...result, imagemUrl: new URL(result.imagemUrl, this.url).href })));
+      map(result => ({ ...result, imagemUrl: this.imagemAbsoluta(result.imagemUrl) })));
   }
 
   removerImagem(id: number): Observable<void> {

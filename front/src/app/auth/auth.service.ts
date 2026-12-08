@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { environment } from '../../environments/environment';
 import { Observable, catchError, map, of, switchMap, tap, throwError } from 'rxjs';
 
 export interface AuthUser {
@@ -17,7 +18,7 @@ export interface AuthResponse {
   usuario: AuthUser | null;
 }
 
-export const API_BASE_URL = 'http://localhost:8080';
+export const API_BASE_URL = environment.apiBaseUrl;
 const REFRESH_KEY = 'aurafit.refresh';
 
 @Injectable({ providedIn: 'root' })

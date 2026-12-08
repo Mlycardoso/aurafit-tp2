@@ -1,0 +1,8 @@
+# Scripts e configurações usados dentro de containers Linux precisam de LF,
+# inclusive quando o repositório é clonado no Windows.
+*.sh            text eol=lf
+*.conf          text eol=lf
+Dockerfile      text eol=lf
+docker-compose.yml text eol=lf
+.env.example    text eol=lf
+*.sql           text eol=lf

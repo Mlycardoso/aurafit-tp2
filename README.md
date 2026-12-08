@@ -76,6 +76,19 @@ Front-end e back-end são aplicações independentes, mantidas no mesmo reposit�
 
 ## Acesso Local
 
+### VPS local (Docker Compose + Nginx)
+
+Simulação de produção com o Nginx como único serviço publicado. No Git Bash, na raiz do projeto:
+
+```bash
+bash deploy/scripts/setup-vps.sh
+docker compose up -d --build
+```
+
+Loja em `http://localhost/loja` e administração em `http://localhost/admin`. Administrador inicial: `admin@aurafit.local`, com a senha `AURAFIT_ADMIN_PASSWORD` do `.env` (troque com `bash deploy/scripts/trocar-senha-admin.sh`). Comandos de operação, backup, restauração e o checklist para a nuvem estão em [docs/DEPLOY_VPS_LOCAL.md](docs/DEPLOY_VPS_LOCAL.md).
+
+### Execução pelo VS Code
+
 Subida local no Windows/PowerShell, nesta ordem:
 
 1. Inicie o Docker Desktop e o PostgreSQL local (banco `topicos2db`, usuário `topicos2`).

@@ -7,3 +7,17 @@ back/quarkus-dev*.log
 .vscode/
 back/.env
 .env
+.env.docker
+docker-demo.log
+
+# VPS local: segredos, chaves e backups nunca entram no Git
+.env.*
+!.env.example
+deploy/secrets/
+*.pem
+*.key
+*.p12
+backups/
+_to_delete/
+*.sql.gz
+*.dump
