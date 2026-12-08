@@ -32,7 +32,11 @@
         @for (item of items(); track item.id) {
           <tr>
             <td class="entity-name">{{ item.nome }}
-              <div><small>{{ item.sku || 'Código gerado ao salvar' }} · {{ item.sabor || 'Sabor não informado' }} · {{ item.pesoGramas ? item.pesoGramas + ' g' : 'Peso não informado' }}</small></div>
+              @if (item.sku || item.sabor || item.pesoGramas) {
+                <div><small>
+                  {{ item.sku }}{{ item.sku && item.sabor ? ' · ' : '' }}{{ item.sabor }}{{ (item.sku || item.sabor) && item.pesoGramas ? ' · ' : '' }}{{ item.pesoGramas ? item.pesoGramas + ' g' : '' }}
+                </small></div>
+              }
               @for (fornecedor of item.fornecedores; track fornecedor.id) {
                 <div><small>{{ fornecedor.nome }}</small></div>
               }
