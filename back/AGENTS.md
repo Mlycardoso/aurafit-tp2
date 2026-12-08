@@ -1,0 +1,85 @@
+# Backend AuraFit
+
+Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
+
+## Base e camadas
+- O `pom.xml` define Java 25 e Quarkus 3.38.3, com Maven Wrapper, PostgreSQL, Hibernate ORM/Panache, Bean Validation, Flyway, OIDC, SmallRye Health, OpenAPI, JUnit e RestAssured.
+- O pacote base e `br.unitins.tp2`.
+- Resource: recebe HTTP, valida DTOs, aplica `@RolesAllowed`/`@PermitAll` e monta a resposta.
+- Service: regras de negocio e operacoes transacionais; preserve interfaces e implementacoes existentes.
+- Repository: consultas e persistencia com Panache.
+- Model: entidades e relacionamentos.
+- DTOs/mappers: contratos de entrada/saida e conversao, sem expor entidades indiscriminadamente.
+- Integracoes externas ficam atras de services substituiveis nos testes: `KeycloakClient`, `CepService` e `ImagemStorage` (S3).
+- Use os mecanismos existentes de `ValidationException`, `UnprocessableException` e os exception mappers. Erros saem como `application/problem+json` (`Problem`), sem stack trace, token ou secret. Nao substitua esses contratos por strings ou respostas genericas.
+
+## Autenticacao e autorizacao
+- A API e um servico OIDC (`quarkus.oidc.application-type=service`): valida o bearer JWT do Keycloak e le as roles em `realm_access/roles`. O `principal` e o `sub` do token, ligado a `Usuario.keycloakId`.
+- O `AuthService` intermedeia login, cadastro, refresh, logout e `me` pelo `KeycloakClient` (client confidencial `aurafit-api` com password grant e service account `aurafit-admin`). A API nao grava senhas.
+- As roles `ADMIN` e `CLIENTE` tem o Keycloak como fonte de verdade; `Usuario.perfis` e uma projecao local sincronizada no CRUD de usuarios e no login.
+- Permissoes atuais (confirme nos resources antes de alterar):
+  - publico: leitura de `/produtos`, `/categorias`, `/marcas`, `GET /produtos/{id}/imagem`, consultas de CEP e `/auth/login|registro|refresh`;
+  - ADMIN ou CLIENTE: `/auth/logout`, `/auth/me` e `GET /pedidos/{id}` (o CLIENTE so ve os proprios pedidos; pedido de outro cliente responde 404);
+  - CLIENTE: `POST /pedidos` e `GET /pedidos/meus`;
+  - ADMIN: escrita de catalogo, imagens, `/fornecedores`, `/clientes`, `/usuarios`, `GET /pedidos` e `PATCH /pedidos/{id}/enviar`.
+- Todo endpoint novo ou alterado precisa de anotacao explicita de acesso. Revise autorizacao por perfil, IDOR (acesso a registro de outro usuario por ID) e dados expostos no DTO de resposta.
+
+## Regras e contratos
+- Valide dados no servidor, mesmo que o Angular ja valide. Use restricoes dos DTOs, com mensagens em portugues, e regras de negocio no service.
+- Preserve codigos HTTP existentes: alguns cadastros retornam 200, outros 201; nao uniformize sem revisar consumidores e testes.
+- Preserve filtros e `PageResponse`: `items`, `page`, `pageSize`, `totalItems`, `totalPages`, com paginas iniciadas em zero. Nem todos os endpoints retornam esse envelope; marcas/categorias tambem possuem consultas em lista.
+- Confirme IDs relacionados, rejeite duplicacoes e proteja registros vinculados contra exclusao.
+- Produto tem categoria obrigatoria, marca opcional e varios fornecedores via tabela de associacao. Nao invente vinculos para registros antigos.
+- Em produto: `idsFornecedores` omitido/null preserva vinculos na edicao; `[]` remove todos; lista preenchida substitui apos validacao de IDs e duplicidade.
+- `idMarca` null remove a marca. Nao confunda essa semantica com a da lista de fornecedores.
+- SKU e unico e normalizado para maiusculas; e gerado quando necessario. Preserve validacoes de sabor, preco, estoque e peso em gramas.
+- `PATCH /produtos/{id}/inativar` e o DELETE legado inativam, sem apagar fisicamente. Preserve estoque, relacionamentos e reativacao por edicao.
+- Nao acrescente cascade de exclusao que apague marcas, categorias ou fornecedores ao alterar produtos.
+- Delimite transacoes para escritas atomicas. Garanta que colecoes lazy estejam acessiveis durante o mapeamento da resposta; o update de ProdutoResource tem transacao abrangendo a conversao.
+- Nao resolva problemas de lazy loading tornando todos os relacionamentos eager. Teste respostas apos criar, editar e consultar.
+- Restrinja DTOs ao necessario; nunca retorne senha/hash.
+
+## Pedidos e estoque
+- `PedidoService.create` usa o cliente vinculado ao usuario autenticado, exige cliente ativo e produto ativo, valida o estoque com `LockModeType.PESSIMISTIC_WRITE` e baixa a quantidade na mesma transacao. Estoque insuficiente ou produto indisponivel responde 422.
+- O pedido guarda snapshots de nome do cliente, endereco, nome do produto, SKU e preco unitario. Nao recalcule nem altere pedidos antigos a partir do cadastro atual.
+- Frete e prazo sao fixos no `PedidoService`: NORMAL R$ 14,90 em 7 dias uteis; RAPIDA R$ 29,90 em 2 dias uteis; sabado e domingo nao contam, feriados nao sao considerados.
+- Status `PENDENTE` -> `ENVIADO`. Repetir o envio nao produz efeito adicional.
+- Pagamento esta fora do escopo: nao crie status, campos ou endpoints que simulem cobranca ou aprovacao de pagamento.
+
+## Enderecos e documentos
+- Clientes e fornecedores usam CepService; no salvamento o servidor confirma o CEP e reutiliza municipio pelo codigo IBGE e estado pela UF.
+- Nao confie em municipio/estado enviados pelo navegador nem crie duplicatas a cada endereco.
+- Preserve erros de CEP inexistente e indisponibilidade externa; nao grave endereco parcialmente confirmado.
+- CPF/CNPJ atualmente possuem verificacoes de formato e regras de duplicidade; nao apresente isso como verificacao de digitos ou consulta a Receita Federal.
+- CNPJ aceita formato alfanumerico conforme o DTO atual. Nao restrinja novamente a apenas numeros sem requisito e analise.
+
+## Banco e migrations
+- Perfil `prod` (VPS): o schema vem do Flyway (`migrate-at-start`, `validate-on-migrate`) e o Hibernate roda em `validate`. Entidade e migration precisam coincidir exatamente, ou a API nao sobe.
+- Perfis `dev` e `test` continuam com o Hibernate gerando o schema (`update` e `drop-and-create`). Por isso, testes verdes nao provam que a migration esta correta: suba a VPS local e confira `docker compose logs api | grep -i flyway`.
+- Toda mudanca de schema e uma NOVA migration `V<n>__descricao.sql` em `src/main/resources/db/migration`. Nunca edite migrations ja aplicadas (a `V1__schema_inicial.sql` em especial): o Flyway valida os checksums.
+- Em cada migration, avalie locks em tabelas grandes, tratamento de dados existentes (duplicatas, nulos), ordem das constraints e como reverter. Faca backup (`deploy/scripts/backup-db.sh`) antes de aplicar na VPS.
+- Nunca coloque dados de demonstracao em migration; use `deploy/scripts/seed-demo.sh`.
+- `UsuarioSchemaMigration` corrige, na inicializacao e de forma idempotente, a constraint de perfis de bancos antigos; preserve esse comportamento.
+
+## Execucao e seguranca dos testes
+Execute a partir de `back/`, com JDK 25 e PostgreSQL disponiveis:
+
+```powershell
+.\mvnw.cmd quarkus:dev
+.\mvnw.cmd test '-Dquarkus.http.test-port=8082'
+```
+
+- Em ambientes Unix, use `./mvnw`. O Wrapper dispensa Maven global.
+- API local: `http://localhost:8080`; Swagger: `http://localhost:8080/q/swagger-ui/` (somente dev; no perfil prod o Nginx bloqueia `/api/q/`, exceto health).
+- A porta 8082 evita conflito com o exemplo do professor em 8081. Confira portas ocupadas antes de iniciar.
+- Confira `application.properties`, overrides e variaveis de ambiente ANTES dos testes.
+- Desenvolvimento usa `topicos2db`, geracao `update` e `sql-load-script=no-file`.
+- O perfil test usa esquema `aurafit_test`, JDBC com `currentSchema=aurafit_test`, `drop-and-create` e `import.sql`, alem de S3 em `localhost:9000` com bucket proprio. Esses testes recriam tabelas do esquema de testes.
+- Nunca remova o isolamento ou aponte testes para tabelas de desenvolvimento/producao, nem para o banco da VPS. Se o destino nao estiver claro, pare e esclareca antes de executar.
+- Dev Services esta desabilitado; nao suponha que o banco sera iniciado automaticamente. Contêineres temporarios para testes devem ficar em `127.0.0.1`, com limite de memoria, e ser removidos ao final.
+- No perfil test o OIDC fica desligado; use `@TestSecurity` e o `KeycloakClientFake` para simular usuarios e roles.
+- Ha credenciais locais no arquivo de configuracao. Nao replique valores em documentacao/logs nem use essa configuracao para publicacao.
+- `CepServiceFake` substitui o servico externo nos testes; sucesso desses testes nao comprova disponibilidade real do ViaCEP.
+- Cubra cadastro, edicao, consulta, filtros, paginacao, dados invalidos, vinculos, omissao/lista vazia, exclusao protegida, inativacao e autorizacao (401/403/404 por perfil) conforme o escopo.
+- Limpe apenas registros ficticios criados pelo teste no esquema isolado. Produtos inativos ainda existem: considere isso na limpeza e em restricoes relacionais.
+- Nao execute suites ou comandos destrutivos apenas para conferir documentacao. Relate quando testes nao forem executados.

@@ -1,0 +1,63 @@
+# Frontend AuraFit
+
+Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `front/`.
+
+## Base e estrutura
+- A configuracao atual usa Angular 22.1, TypeScript 6.0, RxJS 7.8, SCSS, Vitest e jsdom. Confira `package.json` e o lockfile antes de atualizar versoes.
+- Use componentes standalone e os padroes locais de signals, injecao e formularios reativos. Preserve a organizacao por funcionalidade; nao mova tudo para pastas globais de components/models/services.
+- `app.routes.ts` separa `/admin`, `/loja`, `/login`, `/registro` e `/acesso-negado`; cada area tem suas rotas. `admin/admin-layout.*` concentra menu e layout administrativo.
+- Preserve os redirecionamentos legados definidos no roteador, links de cancelar/voltar/editar e parametros de IDs. Nao suponha que todas as entidades tenham alias legado.
+- A raiz abre a loja. Nao exponha ferramentas administrativas na navegacao de clientes; atalhos para o painel so aparecem para quem tem a role `ADMIN`.
+
+## Autenticacao e sessao
+- `auth/auth.service.ts` chama somente a API (`/auth/login`, `/auth/registro`, `/auth/refresh`, `/auth/logout`, `/auth/me`); o navegador nao fala com o Keycloak.
+- O access token fica em memoria; o refresh token fica em `sessionStorage` (por aba) e a sessao e restaurada no `provideAppInitializer`. Abrir uma nova aba sem `opener` nao herda a sessao. Nunca guarde senha no navegador nem mova tokens para `localStorage` sem decisao explicita.
+- `auth.interceptor.ts` envia o bearer apenas para a URL da API, tenta um refresh apos 401 e leva a `/acesso-negado` em 403.
+- `authGuard`, `roleGuard` (com `data.roles`) e `guestGuard` protegem as rotas. Eles melhoram a navegacao, mas a autorizacao real e a do back-end.
+- `/admin` exige `ADMIN`; `/loja/checkout` e `/loja/meus-pedidos` exigem `CLIENTE`.
+
+## Dados e formularios
+- Use services HTTP para comunicacao com a API. Nao coloque requisicoes em templates; novas chamadas devem seguir os services existentes.
+- A URL da API vem de `src/environments/`: `http://localhost:8080` em desenvolvimento (`ng serve`) e `/api` no build de producao, atras do Nginx da VPS. Use `API_BASE_URL` de `auth/auth.service.ts`; nao escreva hosts ou portas nos services. Ao mudar origem ou porta, revise CORS no back-end.
+- Mantenha models e payloads coerentes com os DTOs Java; null, campo omitido e lista vazia podem ter efeitos diferentes.
+- Use Reactive Forms, validacoes e mensagens por campo. Mostre erros da API com os helpers de `shared/`; validacao no navegador nao substitui a do servidor.
+- Reutilize `DocumentoMask` e `DocumentoPipe` de `shared/documento-mask.ts`. Mascara nao valida digitos verificadores nem situacao cadastral.
+- Em edicao, preserve os dados e vinculos carregados, inclusive opcoes inativas. Nao substitua silenciosamente selecoes por valores padrao.
+- Carregue todas as paginas necessarias para seletores; nao corte opcoes na primeira pagina. Fornecedores usam `listarOpcoes()`.
+- Para fornecedores do produto, envie IDs selecionados; lista vazia remove vinculos. Nao transforme uma falha de carregamento em lista vazia enviada ao salvar.
+- Trate carregamento, erro, ausencia de resultados, salvamento e exclusao/inativacao; evite submissao repetida e bloqueie salvamento quando a carga inicial falhar.
+- Preserve busca ao digitar com cancelamento de requisicoes anteriores. Reinicie a pagina ao mudar filtro e ajuste-a ao remover o ultimo item.
+- Teste CEP valido, inexistente e indisponivel; nao mantenha municipio/UF confirmados para um CEP que foi alterado.
+
+## Loja, carrinho e pedidos
+- Carrinho e favoritos persistem no `localStorage` por ID de produto; nao os apresente como sincronizados com a conta.
+- O checkout cria um pedido real na API (`pedidos/pedido.service.ts`) com entrega NORMAL ou RAPIDA, usando o endereco do cadastro do cliente. O back-end valida produto e estoque e e a fonte de verdade de frete, prazo e total.
+- **Nao simule pagamento**: nada de Pix, cartao, boleto, QR Code de cobranca ou "pagamento aprovado". Mantenha o aviso de que nenhuma cobranca e feita.
+- "Meus pedidos" mostra apenas os pedidos do cliente autenticado; a administracao acompanha pedidos em `/admin/pedidos`.
+
+## Interface
+- Preserve logo, rosa como destaque, verde-menta como apoio, branco/cinza-claro e textos grafite.
+- Use os icones Lucide existentes em `public/icons/` (ou novos icones Lucide no mesmo formato), labels associados, nomes acessiveis para botoes, foco visivel e navegacao por teclado.
+- Mantenha telas administrativas claras e funcionais, sem composicao promocional. Nao coloque referencias academicas ou explicacoes tecnicas na interface.
+- Verifique desktop e celular (375 px), especialmente tabelas, formularios, seletores e mensagens longas. Evite sobreposicao, corte de texto e mudancas de layout no carregamento.
+- Respeite movimento reduzido. Nao adicione animacoes pesadas, sombras ou gradientes excessivos.
+- Imagens conceituais devem permanecer identificadas como ilustrativas. Nao invente avaliacoes, descontos, selos, beneficios nutricionais ou condicoes comerciais.
+- A loja prioriza sabor/peso estruturados e tem compatibilidade com nomes antigos; isso nao constitui um sistema completo de variacoes.
+
+## Comandos e verificacao
+Execute a partir de `front/`:
+
+```powershell
+npm ci
+npm start -- --host 127.0.0.1
+npm test -- --watch=false
+npm run build
+```
+
+- `npm ci` instala as dependencias do lockfile; nao e necessario repeti-lo em toda alteracao.
+- Use o CLI local pelos scripts npm, sem exigir instalacao global.
+- O acesso usual em desenvolvimento e `http://127.0.0.1:4200/loja` ou `/admin`; na VPS local, `http://localhost/loja`. Nao encerre um servidor desconhecido para liberar porta.
+- O `Dockerfile` do front gera o build de producao servido pelo Nginx; mudancas em `public/` e em rotas afetam tambem `deploy/nginx/default.conf` (cache e `try_files`).
+- Adicione testes de componentes, services e rotas conforme a mudanca. Use mocks HTTP e dados ficticios.
+- Valide criar/editar, selecoes persistidas, cancelamento, filtros, paginacao e erros nos fluxos afetados.
+- Em mudancas visuais, confira a interface no navegador em desktop e celular; build/testes nao substituem essa verificacao.
