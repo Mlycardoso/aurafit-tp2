@@ -18,10 +18,13 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
 - O `AuthService` intermedeia login, cadastro, refresh, logout e `me` pelo `KeycloakClient` (client confidencial `aurafit-api` com password grant e service account `aurafit-admin`). A API nao grava senhas.
 - As roles `ADMIN` e `CLIENTE` tem o Keycloak como fonte de verdade; `Usuario.perfis` e uma projecao local sincronizada no CRUD de usuarios e no login.
 - Permissoes atuais (confirme nos resources antes de alterar):
-  - publico: leitura de `/produtos`, `/categorias`, `/marcas`, `GET /produtos/{id}/imagem`, consultas de CEP e `/auth/login|registro|refresh`;
+  - publico: `/vitrine/*` (DTO `VitrineDTOs.ProdutoVitrine`, sem estoque exato nem fornecedores), leitura de `/categorias` e `/marcas` (exceto `/opcoes`), `GET /produtos/{id}/imagem`, `GET /pedidos/opcoes-entrega`, consultas de CEP e `/auth/login|registro|refresh`;
   - ADMIN ou CLIENTE: `/auth/logout`, `/auth/me` e `GET /pedidos/{id}` (o CLIENTE so ve os proprios pedidos; pedido de outro cliente responde 404);
   - CLIENTE: `POST /pedidos` e `GET /pedidos/meus`;
-  - ADMIN: escrita de catalogo, imagens, `/fornecedores`, `/clientes`, `/usuarios`, `GET /pedidos` e `PATCH /pedidos/{id}/enviar`.
+  - ADMIN: leitura e escrita de `/produtos` (lista com `situacao=ativos|inativos|todos`), `/categorias/opcoes`, `/marcas/opcoes`, escrita de catalogo, imagens, `/fornecedores`, `/clientes`, `/usuarios`, `GET /pedidos` e `PATCH /pedidos/{id}/enviar`.
+- A loja nunca usa `/produtos`: qualquer dado novo para a vitrine entra no DTO publico, sem expor estoque exato, fornecedores ou dados administrativos.
+- Regra unica de produto a venda: `Produto.estaAVenda()` (produto, categoria e marca ativos; marca opcional) e, em JPQL, `ProdutoRepository.ORIGEM_A_VENDA` + `CONDICAO_A_VENDA` (com `left join` da marca). Mantenha as duas iguais.
+- Paginacao: `page` com `@Min(0)` e `pageSize` com `@Min(1) @Max(100)`, usando as mensagens de `resource/Paginacao`.
 - Todo endpoint novo ou alterado precisa de anotacao explicita de acesso. Revise autorizacao por perfil, IDOR (acesso a registro de outro usuario por ID) e dados expostos no DTO de resposta.
 
 ## Regras e contratos
@@ -33,16 +36,16 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
 - Em produto: `idsFornecedores` omitido/null preserva vinculos na edicao; `[]` remove todos; lista preenchida substitui apos validacao de IDs e duplicidade.
 - `idMarca` null remove a marca. Nao confunda essa semantica com a da lista de fornecedores.
 - SKU e unico e normalizado para maiusculas; e gerado quando necessario. Preserve validacoes de sabor, preco, estoque e peso em gramas.
-- `PATCH /produtos/{id}/inativar` e o DELETE legado inativam, sem apagar fisicamente. Preserve estoque, relacionamentos e reativacao por edicao.
+- `PATCH /produtos/{id}/inativar` e o DELETE legado inativam, sem apagar fisicamente. Preserve estoque, relacionamentos e reativacao por edicao. Fornecedor segue a mesma regra (`PATCH /fornecedores/{id}/inativar` e DELETE legado). Cliente com pedidos nao pode ser excluido (400 orientando inativar).
 - Nao acrescente cascade de exclusao que apague marcas, categorias ou fornecedores ao alterar produtos.
 - Delimite transacoes para escritas atomicas. Garanta que colecoes lazy estejam acessiveis durante o mapeamento da resposta; o update de ProdutoResource tem transacao abrangendo a conversao.
 - Nao resolva problemas de lazy loading tornando todos os relacionamentos eager. Teste respostas apos criar, editar e consultar.
 - Restrinja DTOs ao necessario; nunca retorne senha/hash.
 
 ## Pedidos e estoque
-- `PedidoService.create` usa o cliente vinculado ao usuario autenticado, exige cliente ativo e produto ativo, valida o estoque com `LockModeType.PESSIMISTIC_WRITE` e baixa a quantidade na mesma transacao. Estoque insuficiente ou produto indisponivel responde 422.
+- `PedidoService.create` usa o cliente vinculado ao usuario autenticado, exige cliente ativo e produto a venda (`estaAVenda()`), valida o estoque com `LockModeType.PESSIMISTIC_WRITE` e baixa a quantidade na mesma transacao. Estoque insuficiente ou produto indisponivel responde 422.
 - O pedido guarda snapshots de nome do cliente, endereco, nome do produto, SKU e preco unitario. Nao recalcule nem altere pedidos antigos a partir do cadastro atual.
-- Frete e prazo sao fixos no `PedidoService`: NORMAL R$ 14,90 em 7 dias uteis; RAPIDA R$ 29,90 em 2 dias uteis; sabado e domingo nao contam, feriados nao sao considerados.
+- Frete e prazo sao fixos e vivem so em `TipoEntrega` (exposto em `GET /pedidos/opcoes-entrega`): NORMAL R$ 14,90 em 7 dias uteis; RAPIDA R$ 29,90 em 2 dias uteis; sabado e domingo nao contam, feriados nao sao considerados. A mensagem de estoque insuficiente nao revela a quantidade.
 - Status `PENDENTE` -> `ENVIADO`. Repetir o envio nao produz efeito adicional.
 - Pagamento esta fora do escopo: nao crie status, campos ou endpoints que simulem cobranca ou aprovacao de pagamento.
 

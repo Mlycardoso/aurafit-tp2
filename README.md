@@ -35,7 +35,7 @@ A identidade visual combina rosa, verde-menta e superfícies claras, com foco na
 
 ### Loja
 
-- Catálogo integrado à API, com busca ao digitar, filtros, ordenação e paginação.
+- Catálogo integrado à API pública `/vitrine`, com busca ao digitar, filtros, ordenação e paginação no servidor (estado na URL) e carrinho conferido pela API.
 - Página de produto com preço, disponibilidade e quantidade.
 - Carrinho e favoritos armazenados no navegador.
 - Consulta de endereço por CEP, seleção de entrega e finalização do pedido.

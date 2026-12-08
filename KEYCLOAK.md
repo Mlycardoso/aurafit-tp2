@@ -73,22 +73,34 @@ Quarkus roda como OIDC service, valida bearer JWT e lê roles em `realm_access/r
 
 | Recurso | Acesso |
 | --- | --- |
-| `GET /`, leitura e busca de `/produtos`, `/categorias`, `/marcas`, `GET /produtos/{id}/imagem` | Público |
+| `GET /`, `/vitrine/*` (produtos, detalhe, filtros e `POST /vitrine/carrinho/validar`), `GET /produtos/{id}/imagem` | Público |
+| Leitura e busca de `/categorias` e `/marcas` (exceto `/opcoes`) | Público |
+| `GET /pedidos/opcoes-entrega` | Público (frete e prazo) |
 | `GET /clientes/cep/{cep}`, `GET /fornecedores/cep/{cep}` | Público (consulta de CEP) |
-| `POST /auth/login`, `POST /auth/registro`, `POST /auth/refresh` | Público |
+| `POST /auth/login`, `POST /auth/registro`, `POST /auth/refresh` | Público, com limite de tentativas no Nginx |
 | `POST /auth/logout`, `GET /auth/me` | ADMIN ou CLIENTE autenticado |
 | `POST /pedidos`, `GET /pedidos/meus` | CLIENTE |
 | `GET /pedidos/{id}` | ADMIN ou CLIENTE proprietário; pedido de outro cliente responde 404 |
 | `GET /pedidos`, `PATCH /pedidos/{id}/enviar` | ADMIN |
+| Leitura de `/produtos` (lista, busca por nome, detalhe; filtro `situacao=ativos\|inativos\|todos`) | ADMIN |
+| `GET /categorias/opcoes`, `GET /marcas/opcoes` (lista completa, inclusive inativos) | ADMIN |
 | `POST`, `PUT`, `PATCH`, `DELETE /produtos`, `/categorias`, `/marcas`, `/fornecedores`, `/clientes`, `/usuarios` | ADMIN |
 | `GET /fornecedores`, `GET /clientes`, `GET /usuarios` e respectivas consultas administrativas | ADMIN |
 | `POST` e `DELETE /produtos/{id}/imagem` | ADMIN |
 
-401, 403, 404 e 409/422 relevantes usam `application/problem+json`; respostas não incluem token, secret ou stack trace. A vitrine mantém leitura pública; demais consultas de cadastros administrativos exigem ADMIN.
+401, 403, 404, 409/422 e 429 relevantes usam `application/problem+json`; respostas não incluem token, secret ou stack trace. A loja usa só a API pública `/vitrine`, que não expõe estoque exato nem fornecedores; o cadastro completo de produtos exige ADMIN.
+
+## Proteção contra força bruta
+
+- **Keycloak (por conta):** o realm `aurafit` tem `bruteForceProtected` ativo: depois de 5 falhas, a conta fica bloqueada por 60 s, com espera crescente até 15 min (`permanentLockout` desligado). As falhas são esquecidas após 12 h. O import aplica isso em realm novo; na VPS, o `keycloak-init` aplica também em realm já existente.
+- **Nginx (por IP):** `POST /api/auth/login` e `/api/auth/registro` aceitam 5 tentativas por minuto, com folga de 5; o excedente recebe `429` em problem+json ("Muitas tentativas. Aguarde um minuto e tente novamente.") e `Retry-After: 60`. Na VPS local, todos os acessos podem chegar ao Nginx com o mesmo IP do Docker, então o limite é compartilhado.
+- **Realm de desenvolvimento antigo** (criado antes desta mudança): aplique pela console (Realm settings → Security defenses → Brute force detection) ou, no contêiner do Keycloak de dev, com `kcadm.sh update realms/aurafit -s bruteForceProtected=true -s failureFactor=5 -s waitIncrementSeconds=60 -s maxFailureWaitSeconds=900 -s minimumQuickLoginWaitSeconds=60 -s quickLoginCheckMilliSeconds=1000 -s maxDeltaTimeSeconds=43200 -s permanentLockout=false`, depois de `kcadm.sh config credentials` com o administrador do Keycloak.
+- Para destravar uma conta antes do prazo: console → Users → usuário → desbloquear, ou `kcadm.sh delete attack-detection/brute-force/users/<id> -r aurafit`.
 
 ## Pedidos, entrega e pagamento
 
-- O frete é fixo nesta atividade: normal custa R$ 14,90 e prevê 7 dias úteis; rápida custa R$ 29,90 e prevê 2 dias úteis. Sábados e domingos não contam; feriados não são descontados.
+- O frete é fixo nesta atividade e definido só em `TipoEntrega` (exposto em `GET /pedidos/opcoes-entrega`): normal custa R$ 14,90 e prevê 7 dias úteis; rápida custa R$ 29,90 e prevê 2 dias úteis. Sábados e domingos não contam; feriados não são descontados.
+- Só produto à venda pode ser comprado: produto ativo, categoria ativa e marca ativa (ou sem marca). A mensagem de estoque insuficiente não revela a quantidade disponível.
 - O pedido guarda endereço, nome, preço, nome de produto e SKU como snapshots. Estoque é validado e baixado na mesma transação, com lock pessimista por produto. Estoque insuficiente retorna 422.
 - O status inicia como `PENDENTE`; marcar como enviado muda para `ENVIADO` e repetir a ação não produz efeitos adicionais.
 - Pagamento está fora do escopo. A interface não simula cobrança e informa que nenhuma cobrança foi feita.

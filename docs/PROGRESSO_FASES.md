@@ -1,0 +1,175 @@
+# AuraFit: progresso das fases de implementação
+
+Arquivo de controle do trabalho. **Leia antes de qualquer ação ao retomar.**
+Última atualização: 08/12/2026, durante a Fase 1 (commits 1 a 5 feitos; atualização final do plano registrada).
+
+**Ordem final das fases:** 0 ✓, 1 (em andamento), 2, 2.5, 3, 3.5, 4, 5, 6 (opcional).
+
+Documentos de referência: `docs/AVALIACAO_SITE.md` (itens a–g, problemas S/P/B/U/D/SEO/A11Y/Q, 33 melhorias), `docs/SEO_AURAFIT.md`, `docs/ANALISE_CONCORRENCIA.md`, `docs/DEPLOY_VPS_LOCAL.md`, `README.md`, `KEYCLOAK.md`, `INTEGRACOES-LOJA.md` e os três `AGENTS.md`.
+
+## Fases e status
+
+| Fase | Conteúdo | Branch | Status |
+|---|---|---|---|
+| 0 | Preparação: AGENTS.md atualizados, docs registrados, dados de teste removidos da VPS | `feat/fase-0-preparacao` (commits `46a93b6`, `aa57433`) | **Concluída e aprovada**. Sem merge |
+| 1 | Segurança, consistência e base (itens 1.1 a 1.9) | `feat/fase-1-seguranca` (criada a partir da fase 0) | **Em andamento**: ver "Ponto atual" |
+| 2 | Itens obrigatórios a–g e "Minha conta" | `feat/fase-2-obrigatorios` (a partir da fase 1) | Pendente |
+| 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | Pendente |
+| 3 | Vitrine, SEO (só itens 1 a 6 do `docs/SEO_AURAFIT.md`, sem SSR) e desempenho | `feat/fase-3-vitrine-seo` | Pendente |
+| 3.5 | Layout, design system e animações (refinar a identidade, não redesenhar) | `feat/fase-3.5-design` | Pendente |
+| 4 | Diferencial "A AuraFit faz a conta por você" (pacote vencedor); 4.1 = catálogo de demonstração com produtos e fotos reais | `feat/fase-4-diferenciais` | Pendente |
+| 5 | Fechamento: docs, validação da VPS do zero, roteiro de apresentação, avaliação atualizada | `feat/fase-5-fechamento` | Pendente |
+| 6 (opcional) | SSR / pré-renderização da loja, depois do fechamento; plano e aprovação antes de mexer no Dockerfile do front, no compose ou no Nginx | `feat/fase-6-ssr` | Opcional, só se sobrar tempo |
+
+**Ritual de cada fase:** plano detalhado, aprovação do usuário, implementação com commits pequenos e testes:
+- `ng test --watch=false` e `ng build --configuration production`;
+- back com `mvnw.cmd` via **PowerShell** (o `./mvnw` do Git Bash não acha o Maven no cache);
+- `docker compose up -d --build` com todos healthy e só a porta 80;
+- testes HTTP: login do admin, rota autenticada, upload de imagem, backup e restart;
+- revisão de segurança dos endpoints e migrations.
+
+Ao final: resumo e **esperar aprovação** antes da próxima fase.
+
+## Decisões já tomadas pelo usuário
+
+Não perguntar de novo.
+
+1. **Senha mínima de 10 caracteres** (hoje é 15), com **medidor de força** no cadastro. Ajustar o back (`AuthDTOs`), a política de senha do realm (se houver), o front e os testes. Fase 2a.
+2. **Endereço continua obrigatório no cadastro**, com **CEP no topo** do bloco de endereço preenchendo logradouro, bairro e cidade pelo ViaCEP que o back já usa. **Não mudar o modelo `Cliente`.** Fase 2a.
+3. **SSR / pré-renderização: não na Fase 3.** Na 3.3, implementar só os itens 1 a 6 do `docs/SEO_AURAFIT.md`. O SSR é a **Fase 6 opcional**, depois do fechamento: apresentar o plano e esperar aprovação antes de mexer no Dockerfile do front, no compose ou no Nginx.
+4. **API pública da loja separada com prefixo `/vitrine`** (`/vitrine/produtos`, `/vitrine/produtos/{id}`, `/vitrine/filtros`, `/vitrine/carrinho/validar`), com DTO público. **`/produtos` passa a ser só ADMIN** (DTO completo, filtro de situação).
+5. **Produto fora de venda acessado por link direto:** `200` com `vendavel: false`; a tela mostra "Indisponível". Esses produtos ficam **fora do sitemap** e a página recebe **`<meta name="robots" content="noindex">`** (implementar com o SEO da Fase 3).
+6. **Branches empilhadas:** cada fase nasce da branch da fase anterior, começando em `feat/fase-0-preparacao`. Entram na `main` em ordem, **só quando o usuário pedir**.
+7. **Recuperação de senha movida para a Fase 2.5** (SMTP do realm no Mailpit, `resetPasswordAllowed`, via `keycloak-init`, sem segredo no Git).
+8. **Fase 2.5 = e-mails via RabbitMQ** com serviço separado `notificacoes/` e Mailpit. Especificação final na seção "Fase 2.5" abaixo. Recomendação já dada ao usuário para a publicação após o commit: **outbox** (tabela na mesma transação + `quarkus-scheduler`), porque a compra não pode falhar com o RabbitMQ fora e a mensagem precisa ser reenviada. Medir a memória da stack (Docker com cerca de 3,6 GB), avisar se precisar aumentar e fazer os builds um de cada vez.
+9. Fase 0: dados de teste removidos **pelo banco**, após backup (`backups/20261208-143227`). Testes do back com **contêineres temporários** de Postgres 18 (384 MB) e RustFS (256 MB) em 127.0.0.1, removidos depois, junto com seus volumes anônimos. **Nunca tocar nos volumes `evolution_*`** (outro projeto).
+10. **Fase 1, acréscimos:** versionar este `docs/PROGRESSO_FASES.md` no commit de documentação (11). No fim da fase, remover os contêineres temporários de teste e os volumes deles e confirmar a memória livre do Docker (cerca de 3,6 GB no total), porque a Fase 2.5 adiciona serviços.
+11. **Limpeza:** `front/public/produtos/`, `docs/design/gerar-embalagens.js` e `docs/design/catalogo-aurafit-fotos.jpg` eram testes de outra ferramenta, descartados pelo usuário. Não versionar; apagados em 08/12 com autorização. A pasta `docs/design/` volta a ser usada na Fase 3.5 (capturas de antes e depois).
+
+## Fase 2.5: e-mails assíncronos com RabbitMQ (entre a Fase 2 e a Fase 3; pedido do professor)
+
+A API publica mensagens de e-mail numa fila do RabbitMQ; um serviço separado de notificações consome a fila e envia por SMTP (Mailpit na VPS).
+
+- **2.5.1 Compose:** `rabbitmq` (imagem oficial com management), `notificacoes` e `mailpit`, só na rede interna, sem porta publicada, com healthcheck, `restart: unless-stopped` e limite de memória. A API depende do `rabbitmq` healthy. Credenciais no `.env`, no `.env.example` e no `setup-vps.sh`. Painéis web (RabbitMQ 15672, Mailpit 8025) só num `compose.dev.yaml` opcional em 127.0.0.1. Para o modo dev, `compose.rabbitmq.yaml` no padrão do `compose.keycloak.yaml`.
+- **2.5.2 Mensagem:** JSON versionado na fila `aurafit.emails`: tipo (BOAS_VINDAS, PEDIDO_CONFIRMADO, PEDIDO_ENVIADO), id único do evento, destinatário e dados mínimos para o template. Nada de senha ou token.
+- **2.5.3 API:** extensão `io.quarkus:quarkus-messaging-rabbitmq` (versão do BOM; é preview, cobrir com testes). Publicar só **depois do commit** (AFTER_SUCCESS ou outbox; recomendar e justificar). Publicar no cadastro de cliente, na criação do pedido e no pedido marcado como enviado. Com o RabbitMQ fora, a compra **não pode falhar**.
+- **2.5.4 Serviço `notificacoes/`:** projeto Quarkus pequeno (rabbitmq + `quarkus-mailer` + health), Dockerfile multi-stage, usuário não-root. Templates HTML (Qute) em português com a identidade da AuraFit, mais versão em texto puro. Consumidor idempotente, novas tentativas com espera e dead-letter queue `aurafit.emails.dlq`.
+- **2.5.5 Recuperação de senha pelo Keycloak:** SMTP do realm `aurafit` apontando para o Mailpit (via `keycloak-init`, sem segredo no Git) e `resetPasswordAllowed` ativo.
+- **2.5.6 Testes:** conector em memória (smallrye-in-memory) na API e no `notificacoes`; ponta a ponta na VPS (cadastro e pedido geram e-mails no Mailpit); resiliência: parar o `notificacoes`, fazer um pedido, conferir a mensagem esperando na fila, subir o serviço e conferir o envio.
+- **2.5.7 Docs:** fluxo, filas, Mailpit, reprocessamento da DLQ e roteiro de demonstração no `DEPLOY_VPS_LOCAL.md` e no `README`.
+- Os itens 4.7 (e-mails) e 4.8 (tempo real) da Fase 4 passam a se apoiar nesta fase. Ao fim, validação completa da VPS e aprovação.
+
+## Fase 3.5: layout, design system e animações (entre a Fase 3 e a Fase 4)
+
+Refinar a identidade atual (rosa `#bc2457`, verde-menta, tipografia pesada), **não redesenhar**. Nada de visual genérico.
+
+- **3.5.1 Tokens** em `front/src/styles.scss`: cores; espaçamento 4/8/12/16/24/32/48; só 3 raios; 2 sombras; movimento `--motion-rapido: 120ms`, `--motion-base: 200ms`, `--motion-lento: 320ms`, `cubic-bezier(0.2, 0, 0, 1)`. Substituir os valores fixos na loja, no login/cadastro e no admin. Unificar a cor do `.eyebrow` (hoje `#008c9e` no global e rosa na loja). Atenção: o budget `anyComponentStyle` do `loja.scss` está no limite (14,21 kB); trocar valores por tokens deve reduzir o tamanho, mas ajuste o budget se for preciso e justifique.
+- **3.5.2 Fonte:** o CSS pede Inter, mas ela não é carregada. Embutir em `front/public/fonts` (WOFF2, `@font-face`, `font-display: swap`, só os pesos usados), sem serviço externo (CSP `font-src 'self'`).
+- **3.5.3 Animações** (só `transform` e `opacity`, com os tokens de movimento, mantendo o `prefers-reduced-motion` que já existe):
+  - esqueletos de carregamento no lugar do spinner (carrinho e favoritos sem o carregamento do catálogo);
+  - "Adicionar" com ✓ por cerca de 1 s, contador do carrinho com "pulo" e toast deslizando;
+  - coração de favorito com "pop"; card sobe 2 px com sombra no hover;
+  - transição entre páginas com `withViewTransitions()` e a foto do card indo até a página do produto;
+  - botões com estado pressionado; gavetas e menus deslizando, com foco preso e Esc;
+  - componente de número animado para o raio-X e o dashboard.
+- **3.5.4 Layout e estados:**
+  - favoritos vazio sem filtros e paginação, com "Salve seus wheys preferidos tocando no ♡" e "Explorar wheys";
+  - vitrine sem resultados com mensagem própria e sem paginação de 1 página;
+  - H1 do banner com a proposta (ex.: "Escolha seu whey pelo que ele entrega.") em vez de só "AuraFit.";
+  - faixa de benefícios com frete, prazo e custo por dose;
+  - barra de categorias com as categorias reais (ou removida);
+  - logo só com o símbolo no ícone;
+  - no desktop, "Entrar" e "Criar conta" num ícone de conta com menu;
+  - mesmos tokens e estados no admin.
+- **3.5.5 Acessibilidade:** contraste AA, foco visível, alvos de toque ≥ 44×44 px, nada só por cor.
+- **3.5.6 Desempenho:** nada de animar width/height/top/left; sem biblioteca nova de animação.
+- **3.5.7 Validação:** 375 px, 768 px e 1440 px, com teclado e com reduced-motion. Capturas de antes e depois em `docs/design/` e padrões em `docs/DESIGN.md`.
+
+## Item 4.1 (substitui o anterior): catálogo de demonstração com produtos e fotos reais
+
+O site não será publicado, então usaremos produtos e fotos reais das marcas, mas **as fotos nunca entram no Git** (o repositório é público).
+
+- **4.1.1** Pasta `deploy/seed-demo/`: `catalogo.json` (versionado, sem imagens) e `imagens/` (no `.gitignore`; adicionar e confirmar com `git check-ignore` **antes** de baixar).
+- **4.1.2** Cerca de 20 wheys de Growth Supplements, Max Titanium, Integralmedica e Dux Nutrition, mais 2 ou 3 da AuraFit (marca da casa, com a ilustração `front/public/whey-pouch.png`). Cobrir concentrado, isolado, hidrolisado e blend/3W, vários sabores, potes, refis e doses. No `catalogo.json`, para cada um: marca, nome, tipo, sabor, pesoGramas, sku gerado, EAN, preço de referência (site oficial, com data), descrição curta escrita por nós, tabela nutricional por porção (porção g, kcal, proteínas, carboidratos, açúcares, gorduras, sódio mg), flags (zeroLactose, vegano, semAcucar), alérgenos, fonteDados, fonteImagem, arquivoImagem.
+- **4.1.3 Dados:** Open Food Facts primeiro, **confirmados no rótulo oficial**. Regras de sanidade: porção de 15 a 60 g; proteína entre 50% e 95% da porção; kcal ≈ 4P + 4C + 9G (±15%). Há erros conhecidos no Open Food Facts (Integralmedica com porção de 120 g; isolado com 7,8 g de proteína em 30 g). Sem dado confiável, o produto fica de fora.
+- **4.1.4 Fotos:** foto principal de cada produto (site oficial ou Open Food Facts) em `deploy/seed-demo/imagens/<sku>.jpg`, em JPEG (o back só aceita PNG/JPEG), quadrada, fundo branco, até 1200 px e menos de 1 MB, sem pessoas, com a fonte anotada.
+- **4.1.5** `deploy/scripts/seed-demo.sh` idempotente (fora das migrations): login admin (senha do `.env` para variável, sem exibir); cria marcas, categorias, fornecedores fictícios, vínculos marca×categoria, produtos e tabela nutricional; envia as fotos pelo `POST /api/produtos/{id}/imagem`; atualiza pelo sku em vez de duplicar; opção `--sem-imagens`; cria clientes e pedidos de exemplo para o dashboard.
+- **4.1.6** O `import.sql` dos testes não pode depender do seed.
+- **4.1.7** Documentar o seed, as fontes e o aviso de que as fotos são de terceiros, para demonstração acadêmica, fora do Git.
+- 4.1.2 a 4.1.4 (coleta) podem ser adiantados numa sessão separada sem conflitar com as fases; o 4.1.5 depende da Fase 2.
+
+## Regras gerais (todas as fases)
+
+- Mudança de schema = **nova migration Flyway** (`V2__`, `V3__`…) em `back/src/main/resources/db/migration`. **Nunca editar a V1.** Dev e test continuam com o Hibernate gerando o schema.
+- **Dados de demonstração nunca em migration**: só em `deploy/scripts/seed-demo.sh`, executado quando o usuário pedir.
+- **Segredos só no `.env`** (nunca no Git e nunca exibidos). Toda variável nova vai também para o `.env.example` e para o `setup-vps.sh`.
+- **Só o Nginx publica porta.** Serviços novos ficam na rede interna; painéis web só em `compose.dev.yaml` em 127.0.0.1.
+- **Não simular pagamento** (nada de Pix, cartão ou "pagamento aprovado").
+- Modo dev (`ng serve` 4200 + `quarkus dev` 8080) precisa continuar funcionando.
+- **Preservar `configurar-keycloak.ps1`** (alteração local do usuário, nunca registrar) e **não registrar `front-dev.log`**.
+- **Não fazer push nem merge sem o usuário pedir.**
+- Commits pequenos, em português, com Conventional Commits e o rodapé `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Alterações do próprio usuário vão sem o rodapé.
+- Testes no back (Quarkus) e no front (Vitest) para cada regra nova. Conferir telas em 375 px e no desktop, seguindo a identidade visual atual.
+- Revisar a segurança de cada endpoint (perfil, IDOR, dados expostos) e de cada migration (locks, reversibilidade, dados existentes).
+- Não mostrar o conteúdo do `.env`. A senha do admin (`AURAFIT_ADMIN_PASSWORD`, ainda a original) é lida direto para variável pelo script de testes HTTP (cópia em scratchpad: `testes-http.sh`, que só imprime códigos HTTP).
+
+## Ponto atual da Fase 1
+
+**Feito:**
+- Branch `feat/fase-1-seguranca` criada a partir de `feat/fase-0-preparacao`.
+- Commit `f4be507` (`fix: oculta sku, sabor e peso vazios na lista de produtos`): a alteração do usuário em `produto-lista.html`, sem rodapé.
+- `5973335` commit 2 (regra de venda: `Produto.estaAVenda()`, `ProdutoRepository.ORIGEM_A_VENDA`/`CONDICAO_A_VENDA`, pedido recusa categoria/marca inativa, mensagem sem quantidade).
+- `c9b6856` commit 3 (back da vitrine: `VitrineDTOs`, `VitrineService`, `VitrineResource`, `VitrineResourceTest`; `aurafit.loja.*` no `application.properties`). Com `ids`, a lista devolve também produtos fora de venda (`vendavel=false`), para os favoritos; esgotados vão para o fim da lista.
+- `54b3b65` commit 4 (`/produtos` só ADMIN + `situacao`; loja usa `/vitrine` com estado na URL: `busca, categoria, marca, sabor, peso, precoMax, ordenar, pagina`; `loja/vitrine.service.ts`; carrinho validado no servidor; seletor de situação no admin).
+- Testes no commit 4: back 59/59, front 66/66, build de produção sem aviso. O budget `anyComponentStyle` (14,21 kB) está no limite do `loja.scss`: não acrescente CSS nele sem compensar.
+- Testes do back: script `testes-back.ps1` no scratchpad (sobe `aurafit-test-pg`/`aurafit-test-s3` se preciso; credenciais aleatórias em `cred-testes.txt` no scratchpad). **Remover os contêineres e volumes anônimos ao fim da fase.**
+- 08/12: o disco C: chegou a 0 MB livres durante a fase (provável crescimento do Docker); o usuário liberou espaço. Conferir espaço antes de builds grandes.
+- Pendência a perguntar no resumo: o limite de 10 por produto vale na vitrine e no carrinho, mas o `POST /pedidos` não o aplica (não alterei a regra de pedido sem pedido explícito).
+
+**Desenho aprovado e a implementar:**
+
+| Item | O que fazer |
+|---|---|
+| 1.1 Regra de venda | `Produto` à venda = `ativo && categoria.ativo && (marca == null \|\| marca.ativo)`. Método na entidade (não use nome de getter, ex.: `estaAVenda()`) e trecho JPQL com `left join p.marca m` (o join implícito excluiria produtos sem marca). Usar em vitrine, busca, filtros, detalhe, `PedidoService.create` (corrige B1) e validação do carrinho. A mensagem de estoque insuficiente deixa de mostrar a quantidade exata. Histórico de pedidos intocado |
+| 1.2 DTO público | `VitrineDTOs.ProdutoVitrine` sem estoque e sem fornecedores: id, nome, descricao, preco, sku, sabor, pesoGramas, imagemUrl, categoria{id,nome}, marca{id,nome}, `disponibilidade` (DISPONIVEL, ULTIMAS_UNIDADES quando estoque ≤ `aurafit.loja.ultimas-unidades`=5, ESGOTADO, INDISPONIVEL), `vendavel`, `limiteCompra` (`aurafit.loja.limite-por-item`=10 quando disponível, 0 caso contrário). `/produtos`, `/produtos/{id}` e `/produtos/nome/{nome}`: remover `@PermitAll` (só ADMIN) e adicionar `situacao=ativos\|inativos\|todos` (padrão: todos; valor inválido dá 400). `GET /produtos/{id}/imagem` continua público |
+| 1.3 Vitrine no servidor | `VitrineResource @Path("/vitrine") @PermitAll`. **`GET /produtos`** com `q` (nome, categoria e marca, sem diferenciar acento nem caixa, via `FUNCTION('translate', lower(...), :de, :para)`, sem a extensão unaccent), `categoria` (id), `marca` (id), `sabor`, `peso`, `precoMax`, `ordenar=nome\|menor-preco\|maior-preco`, `ids` (vírgulas, no máximo 100), `page` e `pageSize` (padrão 12). **`GET /produtos/{id}`**: 200 com `vendavel`, 404 se não existir. **`GET /filtros`**: categorias, marcas, sabores, pesos e preço mínimo/máximo, só de produtos à venda (U5). **`POST /carrinho/validar`**: `{itens:[{produtoId, quantidade 1..99}]}` com até 50 itens; devolve `{itens:[{produtoId, quantidade, produto: ProdutoVitrine\|null, atende, mensagem}], valido, subtotal}`. **Front:** novo `loja/vitrine.service.ts`; `loja.ts` deixa de baixar tudo; filtros e página na URL (ids de categoria e marca); busca com 300 ms de espera e `switchMap`; favoritos via `ids`; carrinho e checkout revalidados por `/vitrine/carrinho/validar` sempre que o carrinho mudar; detalhe via `/vitrine/produtos/{id}`; variantes via `?categoria=&marca=`; `LojaState.add/quantity` usam `vendavel` e `limiteCompra`; reescrever `loja.spec.ts` e `loja-state.spec.ts` |
+| 1.4 Paginação | `@Min(0)` em page e `@Min(1) @Max(100)` em pageSize, com mensagens em português, em **todos** os resources (produtos, marcas, categorias, clientes, fornecedores, usuários, pedidos, vitrine). Renomear os parâmetros Java `size` para `pageSize`. Ajustar `ConstraintViolationExceptionMapper.lastProperty` para aceitar `ElementKind.PARAMETER` (hoje vira "unknown"). **Conferir na prática** se o mapper do Quarkus (`ResteasyReactiveViolationException`) não toma a frente do nosso; se tomar, mapear também essa classe. Novos `GET /categorias/opcoes` e `GET /marcas/opcoes` (ADMIN, lista completa ordenada, inclusive inativos); `produto-formulario.ts` passa a usá-los (B4) |
+| 1.5 Força bruta | `keycloak/aurafit-realm.json`: `bruteForceProtected: true`, `failureFactor: 5`, `waitIncrementSeconds: 60`, `maxFailureWaitSeconds: 900`, `minimumQuickLoginWaitSeconds: 60`, `quickLoginCheckMilliSeconds: 1000`, `maxDeltaTimeSeconds: 43200`, `permanentLockout: false`. `deploy/keycloak/init.sh`: `kcadm update realms/$REALM -s ...` com os mesmos valores (idempotente). Nginx (`deploy/nginx/default.conf`, contexto http no topo): `limit_req_zone $binary_remote_addr zone=aurafit_auth:10m rate=5r/m;`, `location = /api/auth/login` e `= /api/auth/registro` com `limit_req zone=aurafit_auth burst=5 nodelay; limit_req_status 429;` e `include` do `proxy-api.conf`; `error_page 429` para uma location nomeada que devolve `application/problem+json` com "Muitas tentativas. Aguarde um minuto e tente novamente." Front: login e registro tratam 429. **Não testar o bloqueio na conta real do admin**: conferir a configuração com `kcadm get realms/aurafit` e o 429 com curl (e aguardar 1 min antes de logar de novo). Documentar como aplicar num realm de dev antigo |
+| 1.6 Migration V2 | `V2__pk_produto_fornecedor.sql`: remover duplicatas (`DELETE ... USING ... a.ctid < b.ctid`), `ADD CONSTRAINT pk_produto_fornecedor PRIMARY KEY (produto_id, fornecedor_id)`, `DROP INDEX IF EXISTS ix_produto_fornecedor_pid`. SQL de reversão em comentário. Entidade sem mudança |
+| 1.7 Cliente e fornecedor | Cliente com pedidos: `ValidationException` no campo `cliente` com "Este cliente tem pedidos e não pode ser excluído. Desmarque 'Cliente ativo' para inativá-lo." (B3). Fornecedor: `DELETE` passa a **inativar** e ganha `PATCH /fornecedores/{id}/inativar`; o front troca "Excluir" por "Inativar" (reativar pela edição). Ajustar `FornecedorResourceTest` (a linha 79 esperava 400 com vínculo) |
+| 1.8 Mensagens e frete | `quarkus.default-locale=pt-BR` e `quarkus.locales=pt-BR`; mensagens explícitas em `AuthDTOs` (U4). `TipoEntrega` com `frete` e `diasUteis` (NORMAL 14,90/7, RAPIDA 29,90/2); o cálculo de dias úteis vai para o enum ou um utilitário. `GET /pedidos/opcoes-entrega` (`@PermitAll`) devolve `[{tipo, nome, frete, diasUteis, prazoEstimado}]`. O checkout do front consome essa rota e os valores fixos saem de `loja.ts` e `loja.html` (U6) |
+| 1.9 Cache | `ProdutoImagemResource.visualizar` recebe `@QueryParam("v")`: se igual à versão atual (`chave.substring(lastIndexOf('/')+1)`), `Cache-Control: public, max-age=31536000, immutable`; senão, `no-cache`. Expor a versão atual pelo `ProdutoImagemService` |
+| Docs | Atualizar a tabela de permissões do `KEYCLOAK.md`, o `back/AGENTS.md` (permissões) e o `INTEGRACOES-LOJA.md` (catálogo no servidor) |
+| Admin (front) | `produto-lista`: select de situação (preservar o `@if` do usuário). `produto.service.findAll(nome, page, pageSize, situacao)`. `categoria.service` e `marca.service` com `opcoes()`. `fornecedor.service.inativar()`. `pedido.service.opcoesEntrega()` |
+
+**Testes a escrever:**
+- **Back:** regra de venda (produto, categoria e marca inativos) na vitrine, nos filtros, no detalhe e no pedido; DTO público sem `estoque` e `fornecedores`; `/produtos` com 401 sem login, 403 como CLIENTE e 200 como ADMIN; `situacao`; filtros, ordenação, `ids` e paginação da vitrine; carrinho/validar; 400 de paginação em cada recurso; `/opcoes`; cliente com pedido recusado; fornecedor inativado; mensagens em português; opções de entrega; cabeçalhos de cache. Os testes existentes que leem `/produtos` sem login (`AuraFitResourceTest`, `AdministrativoResourceTest`, `FornecedorResourceTest`, `ProdutoCadastroTest`, `ProdutoImagemResourceTest`) passam a usar `@TestSecurity(roles ADMIN)` ou a vitrine. Verificar `PedidoServiceTest` por mensagens alteradas.
+- **Front:** vitrine e URL, carrinho validado, filtro de situação, 429 no login e no registro, frete vindo da API, inativação de fornecedor.
+- **VPS:** rebuild, V2 em `flyway_schema_history` (2 linhas), 429 do Nginx, configuração do realm, testes HTTP, backup e restart.
+
+**Commits previstos** (o 1º já foi feito):
+1. ✅ alteração do usuário (`f4be507`)
+2. ✅ `feat: regra unica de produto a venda no back-end` (`5973335`)
+3. ✅ `feat: api publica da vitrine com dto sem estoque exato e fornecedores` (`c9b6856`)
+4. ✅ `feat: vitrine com busca, filtros e paginacao no servidor` (`54b3b65`)
+5. ✅ `fix: valida paginacao e adiciona opcoes de marcas e categorias` (`4088754`; back 63/63, front 66/66; o mapper próprio já responde às violações de parâmetro, sem mapper extra)
+6. ✅ `feat: protecao contra forca bruta no login` (`54d6022`; nginx -t ok)
+7. ✅ `fix: chave primaria em produto_fornecedor (V2)` (`de31f6e`; testada em banco descartável com duplicatas)
+8. ✅ `fix: bloqueia exclusao de cliente com pedidos e inativa fornecedor` (`367aba7`; testes usam `FornecedorTestCleanup` para apagar no banco de teste)
+9. ✅ `fix: mensagens em portugues e frete com fonte unica` (`f389bb6`; `GET /pedidos/opcoes-entrega`)
+10. ✅ `perf: cache imutavel da imagem versionada` (`682c2e5`)
+11. ✅ `docs: atualiza permissoes e contrato da vitrine` (inclui versionar este `docs/PROGRESSO_FASES.md`)
+
+**Próximos passos (os 11 commits estão feitos):**
+1. Validação da VPS: backup (`deploy/scripts/backup-db.sh`), `docker compose up -d --build` (builds um de cada vez se a memória apertar), todos healthy e só a porta 80, `flyway_schema_history` com 2 linhas, `kcadm get realms/aurafit` com a força bruta ativa, testes HTTP (login admin, rota autenticada, upload de imagem, `/api/vitrine/*`, `/api/produtos` com 401 sem login, cache da imagem), 429 do Nginx por curl com e-mail inexistente (nunca com o admin real) e esperar 1 min antes de logar de novo, backup e restart.
+2. Revisão de segurança dos endpoints e da V2.
+3. Remover os contêineres temporários de teste (`aurafit-test-pg`, `aurafit-test-s3`) e os volumes anônimos deles; conferir a memória do Docker.
+4. Resumo da fase e esperar aprovação.
+
+Na Fase 2 entram também os itens adiados: variante atual no seletor (U8), inativos no carrinho e nos favoritos com aviso, e as perguntas da Fase 2a já respondidas (senha 10 e endereço no cadastro).
+
+## Observações do ambiente
+
+- Java 25 e Node 24 instalados; `front/node_modules` presente. Sem PostgreSQL local na porta 5432: os testes do back usam contêineres temporários (comandos da Fase 0, executados pelo PowerShell com `mvnw.cmd`, passando `-D%test.quarkus.datasource.jdbc.url=jdbc:postgresql://127.0.0.1:55432/topicos2db?currentSchema=aurafit_test` e as variáveis `DB_USERNAME`, `DB_PASSWORD`, `S3_ENDPOINT`, `S3_ACCESS_KEY` e `S3_SECRET_KEY`; gerar credenciais aleatórias e nunca exibi-las).
+- Baseline da Fase 0: front com 60 testes e back com 42, todos passando.
+- Stack da VPS: cerca de 0,9 GB de memória em uso; Docker com cerca de 3,6 GB.

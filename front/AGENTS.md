@@ -31,7 +31,8 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `front/`.
 
 ## Loja, carrinho e pedidos
 - Carrinho e favoritos persistem no `localStorage` por ID de produto; nao os apresente como sincronizados com a conta.
-- O checkout cria um pedido real na API (`pedidos/pedido.service.ts`) com entrega NORMAL ou RAPIDA, usando o endereco do cadastro do cliente. O back-end valida produto e estoque e e a fonte de verdade de frete, prazo e total.
+- A loja usa so a API publica `/vitrine` (`loja/vitrine.service.ts`): busca, filtros, ordenacao e paginacao no servidor, com o estado na URL; o carrinho e validado em `POST /vitrine/carrinho/validar`. Nao use `ProdutoService` (`/produtos`, somente ADMIN) na loja.
+- O checkout cria um pedido real na API (`pedidos/pedido.service.ts`) com entrega NORMAL ou RAPIDA, usando o endereco do cadastro do cliente. Frete e prazo vem de `GET /pedidos/opcoes-entrega`; nao fixe valores no front. O back-end valida produto e estoque e e a fonte de verdade de frete, prazo e total.
 - **Nao simule pagamento**: nada de Pix, cartao, boleto, QR Code de cobranca ou "pagamento aprovado". Mantenha o aviso de que nenhuma cobranca e feita.
 - "Meus pedidos" mostra apenas os pedidos do cliente autenticado; a administracao acompanha pedidos em `/admin/pedidos`.
 
