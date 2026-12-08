@@ -16,6 +16,7 @@ public class ClienteServiceImpl implements ClienteService {
     @Inject EstadoRepository estados;
     @Inject CepService ceps;
     @Inject UsuarioRepository usuarios;
+    @Inject PedidoRepository pedidos;
     @Override
     @Transactional
     public Cliente create(ClienteRequestDTO dto) {
@@ -29,6 +30,10 @@ public class ClienteServiceImpl implements ClienteService {
     @Override
     @Transactional
     public void delete(long id) {
+        if (pedidos.count("cliente.id", id) > 0) {
+            throw ValidationException.of("cliente",
+                    "Este cliente tem pedidos e não pode ser excluído. Desmarque 'Cliente ativo' para inativá-lo.");
+        }
         if (usuarios.count("cliente.id", id) > 0) {
             throw ValidationException.of("cliente", "Desvincule o usuario antes de excluir este cliente.");
         }

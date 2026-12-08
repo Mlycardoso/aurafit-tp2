@@ -24,7 +24,7 @@ import { EMPTY, Subject, catchError, switchMap, timer } from 'rxjs';
       @for (c of items(); track c.id) { <tr><td>{{c.nome}} <span class="badge" [class.active]="c.ativo !== false" [class.inactive]="c.ativo === false">{{c.ativo === false ? 'Inativo' : 'Ativo'}}</span></td><td>{{c.cnpj | documento: 'cnpj'}}</td><td>{{c.email}}</td><td>{{c.telefone}}</td>
       <td>{{c.municipio.nome}} / {{c.municipio.estado.sigla}}</td>
       <td><div class="actions"><a class="icon-button" [routerLink]="['/admin/fornecedores/editar', c.id]" title="Editar fornecedor"><img src="icons/pencil.svg" alt="Editar" /></a>
-      <button class="icon-button danger" type="button" title="Excluir fornecedor" [disabled]="deleting() !== null" (click)="remove(c)"><img src="icons/trash-2.svg" alt="Excluir" /></button></div></td></tr> }
+      <button class="btn btn-secondary" type="button" title="Inativar fornecedor" [disabled]="c.ativo === false || deleting() !== null" (click)="inativar(c)">Inativar</button></div></td></tr> }
       </tbody></table>
       @if (!items().length) { <div class="empty-state">Nenhum fornecedor encontrado.</div> }
     }</section>
@@ -59,13 +59,14 @@ export class FornecedorLista {
     this.filtro = nome; this.loading.set(true); this.error.set('');
     this.requests.next({nome, page, delay});
   }
-  protected remove(fornecedor: Fornecedor) {
-    if (this.deleting() !== null || !confirm('Excluir o fornecedor "' + fornecedor.nome + '"?')) return;
+  protected inativar(fornecedor: Fornecedor) {
+    if (this.deleting() !== null || fornecedor.ativo === false) return;
+    if (!confirm('Inativar o fornecedor "' + fornecedor.nome + '"? Os vínculos com produtos são mantidos e você pode reativá-lo pela edição.')) return;
     this.deleting.set(fornecedor.id);
-    this.service.delete(fornecedor.id).subscribe({
+    this.service.inativar(fornecedor.id).subscribe({
       next: () => {
         this.deleting.set(null);
-        this.load(this.filtro, this.items().length === 1 ? Math.max(0, this.page() - 1) : this.page());
+        this.load(this.filtro, this.page());
       },
       error: e => { this.deleting.set(null); this.error.set(getApiError(e)); }
     });

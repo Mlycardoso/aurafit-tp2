@@ -126,6 +126,17 @@ class PedidoServiceTest {
         assertTrue(em.createQuery(jpql, Long.class).setParameter("id", fixture.produto.getId()).getResultList().isEmpty());
     }
 
+    @Test @TestTransaction
+    void clienteComPedidosNaoPodeSerExcluido() {
+        Fixture fixture = fixture(5);
+        comprar(fixture, 1);
+        var erro = assertThrows(br.unitins.tp2.exception.ValidationException.class,
+                () -> clienteService.delete(fixture.cliente.getId()));
+        assertEquals("cliente", erro.getFieldErrors().getFirst().field);
+        assertTrue(erro.getFieldErrors().getFirst().message.contains("tem pedidos"));
+        assertNotNull(em.find(Cliente.class, fixture.cliente.getId()));
+    }
+
     private PedidoDTOs.Response comprar(Fixture fixture, int quantidade) {
         return service.create(new PedidoDTOs.CreateRequest(TipoEntrega.NORMAL,
                 List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), quantidade))), context(fixture.subject));

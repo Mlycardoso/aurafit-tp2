@@ -15,7 +15,6 @@ public class FornecedorServiceImpl implements FornecedorService {
     @Inject MunicipioRepository municipios;
     @Inject EstadoRepository estados;
     @Inject CepService ceps;
-    @Inject ProdutoRepository produtos;
     @Override
     @Transactional
     public Fornecedor create(FornecedorRequestDTO dto) {
@@ -29,10 +28,9 @@ public class FornecedorServiceImpl implements FornecedorService {
     @Override
     @Transactional
     public void delete(long id) {
-        if (produtos.count("select count(p) from Produto p join p.fornecedores f where f.id = ?1", id) > 0) {
-            throw ValidationException.of("fornecedor", "Desvincule os produtos antes de excluir este fornecedor.");
-        }
-        if (!fornecedores.deleteById(id)) throw new NotFoundException();
+        // Fornecedor nao e apagado: inativar preserva os vinculos com produtos e o historico.
+        // Reativacao pela edicao (campo ativo).
+        findById(id).ativo = false;
     }
     @Override
     public Fornecedor findById(long id) {

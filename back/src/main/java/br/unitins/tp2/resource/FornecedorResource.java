@@ -46,6 +46,11 @@ public class FornecedorResource {
     }
     @PUT @Path("{id}")
     public void alterar(@PathParam("id") long id, @Valid FornecedorRequestDTO dto) { service.update(id, dto); }
+    @jakarta.ws.rs.PATCH @Path("{id}/inativar")
+    public void inativar(@PathParam("id") long id) {
+        service.delete(id);
+    }
+    // Compatibilidade: DELETE tambem apenas inativa, preservando vinculos e historico.
     @DELETE @Path("{id}")
     public void apagar(@PathParam("id") long id) {
         service.delete(id);

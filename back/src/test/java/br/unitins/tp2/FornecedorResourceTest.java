@@ -39,9 +39,15 @@ class FornecedorResourceTest {
             given().queryParam("page", 1).queryParam("pageSize", 1).get("/fornecedores")
                     .then().statusCode(200).body("items.size()", is(1));
             given().get("/fornecedores/nome/inexistente").then().statusCode(200).body("totalItems", is(0));
-        } finally {
+            // Excluir apenas inativa (DELETE legado e PATCH /inativar); o registro continua consultavel.
+            given().patch("/fornecedores/" + segundo + "/inativar").then().statusCode(204);
+            given().get("/fornecedores/" + segundo).then().statusCode(200).body("ativo", is(false));
             given().delete("/fornecedores/" + id).then().statusCode(204);
-            if (segundo != null) given().delete("/fornecedores/" + segundo).then().statusCode(204);
+            given().get("/fornecedores/" + id).then().statusCode(200).body("ativo", is(false));
+            given().patch("/fornecedores/99999999/inativar").then().statusCode(404);
+        } finally {
+            FornecedorTestCleanup.remover(id);
+            if (segundo != null) FornecedorTestCleanup.remover(segundo);
         }
         given().get("/fornecedores/" + id).then().statusCode(404);
     }
@@ -76,7 +82,10 @@ class FornecedorResourceTest {
                     .then().statusCode(201).body("fornecedores.id", containsInAnyOrder(fornecedor, outro))
                     .extract().path("id");
             given().get("/produtos/" + produto).then().statusCode(200).body("fornecedores.size()", is(2));
-            given().delete("/fornecedores/" + fornecedor).then().statusCode(400);
+            // Inativar fornecedor vinculado preserva o vinculo com o produto.
+            given().delete("/fornecedores/" + fornecedor).then().statusCode(204);
+            given().get("/produtos/" + produto).then().statusCode(200).body("fornecedores.size()", is(2))
+                    .body("fornecedores.find { it.id == " + fornecedor + " }.ativo", is(false));
             dto.put("idsFornecedores", java.util.List.of(99999999));
             given().contentType("application/json").body(dto).put("/produtos/" + produto).then().statusCode(400);
             dto.put("idsFornecedores", java.util.List.of(fornecedor, fornecedor));
@@ -92,8 +101,8 @@ class FornecedorResourceTest {
                     .then().statusCode(200).body("fornecedores", empty());
         } finally {
             if (produto != null) ProdutoTestCleanup.remover(produto);
-            given().delete("/fornecedores/" + fornecedor).then().statusCode(204);
-            given().delete("/fornecedores/" + outro).then().statusCode(204);
+            FornecedorTestCleanup.remover(fornecedor);
+            FornecedorTestCleanup.remover(outro);
             given().delete("/categorias/" + categoria).then().statusCode(204);
         }
     }

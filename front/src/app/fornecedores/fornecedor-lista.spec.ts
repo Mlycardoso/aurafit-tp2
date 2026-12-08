@@ -8,12 +8,12 @@ import { FornecedorService } from './fornecedor.service';
 describe('FornecedorLista', () => {
   const fornecedor = {id: 1, nome: 'Fornecedor Teste', email: 'teste@example.com',
     municipio: {nome: 'Palmas', estado: {sigla: 'TO'}}};
-  let service: {listar: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn>};
+  let service: {listar: ReturnType<typeof vi.fn>; inativar: ReturnType<typeof vi.fn>};
 
   beforeEach(() => {
     service = {
       listar: vi.fn().mockReturnValue(of({items: [fornecedor], page: 0, totalPages: 1, totalItems: 1})),
-      delete: vi.fn().mockReturnValue(of(undefined))
+      inativar: vi.fn().mockReturnValue(of(undefined))
     };
     TestBed.configureTestingModule({
       imports: [FornecedorLista], providers: [provideRouter([]), {provide: FornecedorService, useValue: service}]
@@ -21,18 +21,18 @@ describe('FornecedorLista', () => {
   });
   afterEach(() => vi.restoreAllMocks());
 
-  it('respeita cancelamento e confirma exclusao pela tela', async () => {
+  it('respeita cancelamento e confirma a inativacao pela tela', async () => {
     const fixture = TestBed.createComponent(FornecedorLista);
     fixture.detectChanges();
     await vi.waitFor(() => expect(service.listar).toHaveBeenCalled());
     fixture.detectChanges();
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    const button = fixture.nativeElement.querySelector('[title="Excluir fornecedor"]') as HTMLButtonElement;
+    const button = fixture.nativeElement.querySelector('[title="Inativar fornecedor"]') as HTMLButtonElement;
     button.click();
-    expect(service.delete).not.toHaveBeenCalled();
+    expect(service.inativar).not.toHaveBeenCalled();
     confirm.mockReturnValue(true);
     button.click();
-    expect(service.delete).toHaveBeenCalledWith(1);
+    expect(service.inativar).toHaveBeenCalledWith(1);
     fixture.destroy();
   });
 

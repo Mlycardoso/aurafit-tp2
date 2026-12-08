@@ -28,7 +28,8 @@ export class FornecedorService {
     );
   }
   buscarCnpj(cnpj: string) { return this.http.get<Fornecedor>(this.url + '/cnpj/' + cnpj); }
-  delete(id: number) { return this.http.delete<void>(this.url + '/' + id); }
+  /** Fornecedor não é apagado: inativar preserva os vínculos com produtos. Reativar pela edição. */
+  inativar(id: number) { return this.http.patch<void>(this.url + '/' + id + '/inativar', {}); }
   consultar(cep: string) { return this.http.get<Cep>(this.url + '/cep/' + cep); }
   salvar(id: number | null, dto: FornecedorPayload): Observable<Fornecedor | void> {
     return id ? this.http.put<void>(this.url + '/' + id, dto) : this.http.post<Fornecedor>(this.url, dto);

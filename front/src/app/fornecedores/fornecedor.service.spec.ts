@@ -24,10 +24,10 @@ describe('FornecedorService', () => {
     const request = http.expectOne(r => r.url.endsWith('/fornecedores'));
     request.flush({items: [], page: 0, pageSize: 10, totalItems: 0, totalPages: 0});
   });
-  it('exclui o fornecedor pela API', () => {
-    service.delete(7).subscribe();
-    const request = http.expectOne('http://localhost:8080/fornecedores/7');
-    expect(request.request.method).toBe('DELETE');
+  it('inativa o fornecedor pela API', () => {
+    service.inativar(7).subscribe();
+    const request = http.expectOne('http://localhost:8080/fornecedores/7/inativar');
+    expect(request.request.method).toBe('PATCH');
     request.flush(null, {status: 204, statusText: 'No Content'});
   });
 });
