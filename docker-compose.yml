@@ -1,0 +1,164 @@
+# AuraFit - VPS local de produção (Docker Compose).
+# Único serviço publicado no host: nginx (${HTTP_PORT:-80}).
+# Banco, Keycloak, RustFS e API ficam na rede privada "interna" (sem acesso externo).
+# Antes da primeira subida: bash deploy/scripts/setup-vps.sh   (gera o .env)
+# Guia completo: docs/DEPLOY_VPS_LOCAL.md
+name: aurafit
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aurafit}
+      POSTGRES_USER: ${POSTGRES_USER:-aurafit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./deploy/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+    networks: [interna]
+    logging: *logging
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4.5
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_BOOTSTRAP_USER:?Execute deploy/scripts/setup-vps.sh}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_BOOTSTRAP_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+    networks: [interna]
+    logging: *logging
+
+  # Tarefa única: alinha os secrets dos clients e define a senha inicial do admin da AuraFit.
+  keycloak-init:
+    image: quay.io/keycloak/keycloak:26.4.5
+    restart: "no"
+    entrypoint: ["/bin/bash", "/opt/aurafit/init.sh"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_BOOTSTRAP_USER:?Execute deploy/scripts/setup-vps.sh}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_BOOTSTRAP_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      KEYCLOAK_API_CLIENT_SECRET: ${KEYCLOAK_API_CLIENT_SECRET:?Execute deploy/scripts/setup-vps.sh}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?Execute deploy/scripts/setup-vps.sh}
+      AURAFIT_ADMIN_EMAIL: ${AURAFIT_ADMIN_EMAIL:-admin@aurafit.local}
+      AURAFIT_ADMIN_PASSWORD: ${AURAFIT_ADMIN_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+    volumes:
+      - ./deploy/keycloak/init.sh:/opt/aurafit/init.sh:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks: [interna]
+    logging: *logging
+
+  rustfs:
+    image: rustfs/rustfs:1.0.0-beta.11
+    restart: unless-stopped
+    command: ["/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?Execute deploy/scripts/setup-vps.sh}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?Execute deploy/scripts/setup-vps.sh}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes:
+      - uploads:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/health >/dev/null || wget -q --spider http://127.0.0.1:9000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks: [interna]
+    logging: *logging
+
+  api:
+    build:
+      context: ./back
+    image: aurafit/api:local
+    restart: unless-stopped
+    environment:
+      QUARKUS_PROFILE: prod
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-aurafit}
+      DB_USERNAME: ${POSTGRES_USER:-aurafit}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost}
+      CORS_ORIGINS: ${PUBLIC_URL:-http://localhost}
+      HTTP_TRUSTED_PROXIES: ${EDGE_SUBNET:-172.31.250.0/24}
+      KEYCLOAK_SERVER_URL: http://keycloak:8080
+      KEYCLOAK_AUTH_SERVER_URL: http://keycloak:8080/realms/aurafit
+      KEYCLOAK_API_CLIENT_SECRET: ${KEYCLOAK_API_CLIENT_SECRET:?Execute deploy/scripts/setup-vps.sh}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?Execute deploy/scripts/setup-vps.sh}
+      S3_ENDPOINT: http://rustfs:9000
+      S3_BUCKET: ${S3_BUCKET:-aurafit-produtos}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Execute deploy/scripts/setup-vps.sh}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Execute deploy/scripts/setup-vps.sh}
+      S3_CREATE_BUCKET: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+      keycloak-init:
+        condition: service_completed_successfully
+    security_opt: ["no-new-privileges:true"]
+    # "interna" para banco/Keycloak/RustFS; "borda" para receber o Nginx e consultar o ViaCEP.
+    networks: [interna, borda]
+    logging: *logging
+
+  nginx:
+    build:
+      context: ./front
+    image: aurafit/nginx:local
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/nginx/snippets:/etc/nginx/snippets:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+    networks: [borda]
+    logging: *logging
+
+networks:
+  interna:
+    internal: true
+  borda:
+    ipam:
+      config:
+        - subnet: ${EDGE_SUBNET:-172.31.250.0/24}
+
+volumes:
+  pgdata:
+  uploads:
