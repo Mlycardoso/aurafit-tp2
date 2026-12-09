@@ -19,6 +19,7 @@ export interface AuthResponse {
 }
 
 export const API_BASE_URL = environment.apiBaseUrl;
+export interface CepEndereco { cep: string; logradouro: string; bairro: string; municipio: string; uf: string; }
 /** Resposta 429 do Nginx (limite de tentativas de login e cadastro por IP). */
 export const MUITAS_TENTATIVAS = 'Muitas tentativas. Aguarde um minuto e tente novamente.';
 const REFRESH_KEY = 'aurafit.refresh';
@@ -39,6 +40,11 @@ export class AuthService {
       tap((response) => this.save(response)),
       switchMap((response) => response.usuario ? of(response.usuario) : this.carregarUsuario()),
     );
+  }
+
+  /** Consulta pública de CEP (ViaCEP pelo back-end), usada no cadastro. */
+  consultarCep(cep: string): Observable<CepEndereco> {
+    return this.http.get<CepEndereco>(`${API_BASE_URL}/clientes/cep/${cep}`);
   }
 
   registrar(payload: unknown): Observable<AuthUser> {

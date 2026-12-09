@@ -36,3 +36,9 @@ input:focus { outline: 2px solid #268567; outline-offset: 1px; }
 .strength[data-nivel="2"] .strength-bar i:nth-child(-n+2) { background: #b86a12; }
 .strength[data-nivel="3"] .strength-bar i:nth-child(-n+3) { background: #2f7d5b; }
 .strength[data-nivel="4"] .strength-bar i { background: #246047; }
+// Cadastro em dois blocos (dados e endereço).
+fieldset.fields { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
+fieldset.fields legend { grid-column: 1 / -1; margin-bottom: 4px; padding: 0; color: #26302a; font-size: 14px; font-weight: 800; }
+.field-hint { color: #5b665f; font-size: 12px; }
+.text-action { padding: 0; border: 0; background: none; color: #bc2457; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+input[aria-invalid="true"] { border-color: #a21f4c; }
