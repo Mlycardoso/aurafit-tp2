@@ -94,7 +94,7 @@ Subida local no Windows/PowerShell, nesta ordem:
 1. Inicie o Docker Desktop e o PostgreSQL local (banco `topicos2db`, usuário `topicos2`).
 2. Na raiz, `./iniciar-storage.ps1`.
 3. Na raiz, `./iniciar-keycloak.ps1` e depois `./configurar-keycloak.ps1`; a segunda etapa grava a configuração necessária em `back/.env` e exibe a senha do admin uma vez. Veja [KEYCLOAK.md](KEYCLOAK.md).
-4. Em `back/`, `./mvnw.cmd quarkus:dev`. `DB_USERNAME`, `DB_PASSWORD` e `DB_URL` podem ser definidos no ambiente; os padrões são para desenvolvimento local.
+4. Em `back/`, `./mvnw.cmd quarkus:dev`. `DB_USERNAME`, `DB_PASSWORD` e `DB_URL` podem ser definidos no ambiente; os padrões são para desenvolvimento local. No modo dev o schema vem do Hibernate, não do Flyway; a cada subida, a API recria os vínculos marca/categoria a partir dos produtos existentes (a mesma carga da migration V3), sem duplicar.
 5. Em `front/`, `npm start -- --host 127.0.0.1`.
 
 Para configurar storage e seus limites de upload, veja [TRABALHO-05-S3.md](TRABALHO-05-S3.md).

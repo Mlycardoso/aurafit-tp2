@@ -59,6 +59,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
 ## Banco e migrations
 - Perfil `prod` (VPS): o schema vem do Flyway (`migrate-at-start`, `validate-on-migrate`) e o Hibernate roda em `validate`. Entidade e migration precisam coincidir exatamente, ou a API nao sobe.
 - Perfis `dev` e `test` continuam com o Hibernate gerando o schema (`update` e `drop-and-create`). Por isso, testes verdes nao provam que a migration esta correta: suba a VPS local e confira `docker compose logs api | grep -i flyway`.
+- Carga de dados que uma migration faz (como o `INSERT ... SELECT` da V3) nao acontece no dev, onde o Hibernate cria as tabelas vazias. Quando ela for necessaria no dev, repita-a de forma idempotente num observer de `StartupEvent` com `@IfBuildProfile("dev")`, como `MarcaCategoriaDevSeed` (vinculos marca/categoria a partir dos produtos, `ON CONFLICT DO NOTHING`). Nunca para prod ou test.
 - Toda mudanca de schema e uma NOVA migration `V<n>__descricao.sql` em `src/main/resources/db/migration`. Nunca edite migrations ja aplicadas (a `V1__schema_inicial.sql` em especial): o Flyway valida os checksums.
 - Em cada migration, avalie locks em tabelas grandes, tratamento de dados existentes (duplicatas, nulos), ordem das constraints e como reverter. Faca backup (`deploy/scripts/backup-db.sh`) antes de aplicar na VPS.
 - Nunca coloque dados de demonstracao em migration; use `deploy/scripts/seed-demo.sh`.
