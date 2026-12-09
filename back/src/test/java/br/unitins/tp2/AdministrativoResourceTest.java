@@ -83,12 +83,15 @@ class AdministrativoResourceTest {
 
     @Test
     void deveVincularTrocarRemoverMarcaEProtegerExclusao() {
-        int marca = given().contentType("application/json").body(cadastro("Marca " + UUID.randomUUID()))
-                .post("/marcas").then().statusCode(201).extract().path("id");
-        int outraMarca = given().contentType("application/json").body(cadastro("Marca " + UUID.randomUUID()))
-                .post("/marcas").then().statusCode(201).extract().path("id");
         int categoria = given().contentType("application/json").body(cadastro("Categoria " + UUID.randomUUID()))
                 .post("/categorias").then().statusCode(201).extract().path("id");
+        var marcaDto = cadastro("Marca " + UUID.randomUUID());
+        marcaDto.put("idsCategorias", java.util.List.of(categoria));
+        int marca = given().contentType("application/json").body(marcaDto)
+                .post("/marcas").then().statusCode(201).extract().path("id");
+        marcaDto.put("nome", "Marca " + UUID.randomUUID());
+        int outraMarca = given().contentType("application/json").body(marcaDto)
+                .post("/marcas").then().statusCode(201).extract().path("id");
         Integer id = null;
         try {
             var dto = cadastro("Whey " + UUID.randomUUID());

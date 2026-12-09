@@ -176,8 +176,16 @@ export class Loja {
       window.scrollTo?.({ top: 0, behavior: 'instant' });
     });
 
-    this.vitrine.filtros().pipe(timeout(20000), catchError(() => of(null)), takeUntilDestroyed())
-      .subscribe((filtros) => this.filtros.set(filtros));
+    // O filtro de marcas depende do tipo escolhido (a API devolve só as marcas daquele tipo).
+    toObservable(this.category).pipe(
+      distinctUntilChanged(),
+      switchMap((categoria) => this.vitrine.filtros(categoria).pipe(timeout(20000), catchError(() => of(null)))),
+      takeUntilDestroyed(),
+    ).subscribe((filtros) => {
+      this.filtros.set(filtros);
+      const marca = this.brand();
+      if (filtros && marca !== null && !filtros.marcas.some((m) => m.id === marca)) this.navegar({ marca: null, pagina: null });
+    });
 
     this.buscaDigitada.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((termo) => this.navegar({ busca: termo.trim() || null, pagina: null }));

@@ -65,12 +65,17 @@
           <label for="marca">Marca (opcional)</label>
           <select id="marca" formControlName="idMarca">
             <option [ngValue]="0">Sem marca informada</option>
-            @for (marca of marcas(); track marca.id) {
+            @for (marca of marcasDaCategoria(); track marca.id) {
               <option [ngValue]="marca.id">{{ marca.nome }}{{ marca.ativo ? '' : ' (inativa, vínculo atual)' }}</option>
             }
           </select>
-          @if (marcas().length === 0) {
-            <small>Nenhuma marca ativa.</small>
+          @if (marcaSemVinculo(); as marca) {
+            <small class="field-error" role="alert">A marca {{ marca.nome }} não está vinculada a este tipo de whey.
+              <a [routerLink]="['/admin/marcas/editar', marca.id]">Vincular na tela da marca</a>.</small>
+          } @else if (!categoriaEscolhida()) {
+            <small>Escolha a categoria para ver as marcas vinculadas a ela.</small>
+          } @else if (marcasDaCategoria().length === 0) {
+            <small>Nenhuma marca ativa vinculada a este tipo. <a routerLink="/admin/marcas">Vincule em Marcas</a>.</small>
           }
         </div>
         <div class="field">

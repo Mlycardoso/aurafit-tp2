@@ -84,8 +84,10 @@ export class VitrineService {
     return this.http.get<ProdutoVitrine>(`${this.url}/produtos/${id}`).pipe(map((p) => this.normalizar(p)));
   }
 
-  filtros(): Observable<FiltrosVitrine> {
-    return this.http.get<FiltrosVitrine>(`${this.url}/filtros`);
+  /** Com `categoria`, a lista de marcas traz só as que têm produtos à venda daquele tipo. */
+  filtros(categoria?: number | null): Observable<FiltrosVitrine> {
+    const params = categoria ? new HttpParams().set('categoria', categoria) : undefined;
+    return this.http.get<FiltrosVitrine>(`${this.url}/filtros`, { params });
   }
 
   validarCarrinho(itens: { produtoId: number; quantidade: number }[]): Observable<CarrinhoValidado> {

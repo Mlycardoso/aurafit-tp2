@@ -88,6 +88,14 @@ describe('Loja', () => {
     }));
   });
 
+  it('o filtro de marcas segue o tipo escolhido e descarta marca que nao existe nele', async () => {
+    await abrir('/loja?categoria=1&marca=8');
+    await harness.fixture.whenStable();
+    expect(vitrine.filtros).toHaveBeenLastCalledWith(1);
+    expect(TestBed.inject(Router).url).not.toContain('marca=8');
+    expect(ultimaConsulta()).toEqual(expect.objectContaining({ categoria: 1, marca: null }));
+  });
+
   it('filtro novo volta para a primeira pagina e vai para a URL', async () => {
     const loja = await abrir('/loja?pagina=3&busca=whey');
     loja.setFilter({ marca: 7 });

@@ -68,8 +68,8 @@ public class VitrineResource {
 
     @GET
     @Path("/filtros")
-    public VitrineDTOs.Filtros filtros() {
-        return service.filtros();
+    public VitrineDTOs.Filtros filtros(@QueryParam("categoria") Long categoria) {
+        return service.filtros(categoria);
     }
 
     @POST

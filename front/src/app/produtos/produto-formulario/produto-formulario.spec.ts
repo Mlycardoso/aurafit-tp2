@@ -21,7 +21,7 @@ describe('Marca do produto', () => {
             findById: () => of({ sku: 'WHEY-900', sabor: 'Chocolate', pesoGramas: 900, nome: 'Whey exemplo', preco: 99, estoque: 2, ativo: true, categoria: { id: 1 }, marca }),
             update,
           } },
-          { provide: MarcaService, useValue: { opcoes: () => of(marca ? [marca] : []) } },
+          { provide: MarcaService, useValue: { opcoes: () => of(marca ? [{ ...marca, categorias: [{ id: 1, nome: 'Concentrado', descricao: null, ativo: true }] }] : []) } },
           { provide: FornecedorService, useValue: { listarOpcoes: () => of([{ id: 5, nome: 'Fornecedor exemplo', ativo: true }]) } },
           { provide: CategoriaService, useValue: { opcoes: () => of([{ id: 1, nome: 'Concentrado', ativo: true }]) } },
         ],
@@ -44,6 +44,7 @@ describe('Marca do produto', () => {
 });
 
 describe('Seletores de categoria e marca', () => {
+  const tipo = (id: number) => ({ id, nome: 'Tipo ' + id, descricao: null, ativo: true });
   function criar(produto: object | null) {
     TestBed.configureTestingModule({
       imports: [ProdutoFormulario],
@@ -54,7 +55,8 @@ describe('Seletores de categoria e marca', () => {
         { provide: CategoriaService, useValue: { opcoes: () => of([
           { id: 1, nome: 'Atual inativa', ativo: false }, { id: 2, nome: 'Outra inativa', ativo: false }, { id: 3, nome: 'Ativa', ativo: true }]) } },
         { provide: MarcaService, useValue: { opcoes: () => of([
-          { id: 7, nome: 'Marca atual inativa', ativo: false }, { id: 8, nome: 'Marca outra inativa', ativo: false }, { id: 9, nome: 'Marca ativa', ativo: true }]) } },
+          { id: 7, nome: 'Marca atual inativa', ativo: false, categorias: [tipo(1)] }, { id: 8, nome: 'Marca outra inativa', ativo: false, categorias: [tipo(1), tipo(3)] },
+          { id: 9, nome: 'Marca ativa', ativo: true, categorias: [tipo(1), tipo(3)] }, { id: 10, nome: 'Marca de outro tipo', ativo: true, categorias: [tipo(2)] }]) } },
         { provide: FornecedorService, useValue: { listarOpcoes: () => of([]) } },
       ],
     });
@@ -71,11 +73,27 @@ describe('Seletores de categoria e marca', () => {
     expect((el.querySelector('#categoria') as HTMLSelectElement).selectedOptions[0].textContent).toContain('Atual inativa');
   });
 
-  it('no cadastro novo so oferece itens ativos', async () => {
+  it('no cadastro novo so oferece itens ativos e as marcas da categoria escolhida', async () => {
     const fixture = criar(null);
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(opcoes(el, 'categoria')).toEqual(['Selecione uma categoria', 'Ativa']);
+    expect(opcoes(el, 'marca')).toEqual(['Sem marca informada']);
+    expect(el.textContent).toContain('Escolha a categoria para ver as marcas');
+    const categoria = el.querySelector('#categoria') as HTMLSelectElement;
+    categoria.value = categoria.options[1].value;
+    categoria.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
     expect(opcoes(el, 'marca')).toEqual(['Sem marca informada', 'Marca ativa']);
+  });
+
+  it('marca sem vinculo com a categoria mostra aviso com link para a tela da marca', async () => {
+    const fixture = criar({ nome: 'Whey', preco: 99, estoque: 1, ativo: true, categoria: { id: 3, nome: 'Ativa', ativo: true }, marca: { id: 10, nome: 'Marca de outro tipo', ativo: true } });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(opcoes(el, 'marca')).toEqual(['Sem marca informada', 'Marca ativa', 'Marca de outro tipo']);
+    expect(el.textContent).toContain('não está vinculada a este tipo');
+    expect(el.querySelector('a[href="/admin/marcas/editar/10"]')?.textContent).toContain('Vincular na tela da marca');
   });
 });

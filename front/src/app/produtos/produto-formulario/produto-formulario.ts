@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
@@ -49,6 +50,22 @@ export class ProdutoFormulario {
     idsFornecedores: this.fb.nonNullable.control<number[]>([]),
     ativo: [true],
   });
+
+  private readonly idCategoria = toSignal(this.form.controls.idCategoria.valueChanges, { initialValue: 0 });
+  private readonly idMarca = toSignal(this.form.controls.idMarca.valueChanges, { initialValue: 0 });
+  /** Marcas vinculadas à categoria escolhida; a marca já selecionada continua na lista para não sumir do campo. */
+  protected readonly marcasDaCategoria = computed(() => {
+    const categoria = Number(this.idCategoria());
+    const selecionada = Number(this.idMarca());
+    return this.marcas().filter((m) => this.vinculada(m, categoria) || m.id === selecionada);
+  });
+  /** Marca escolhida que não está vinculada à categoria (a API recusa, salvo produto antigo sem mudança). */
+  protected readonly marcaSemVinculo = computed(() => {
+    const categoria = Number(this.idCategoria());
+    const marca = this.marcas().find((m) => m.id === Number(this.idMarca()));
+    return categoria && marca && !this.vinculada(marca, categoria) ? marca : null;
+  });
+  protected readonly categoriaEscolhida = computed(() => Number(this.idCategoria()) > 0);
 
   constructor() {
     forkJoin({
@@ -117,6 +134,10 @@ export class ProdutoFormulario {
         this.saving.set(false);
       },
     });
+  }
+
+  private vinculada(marca: Marca, idCategoria: number): boolean {
+    return (marca.categorias ?? []).some((c) => c.id === idCategoria);
   }
 
   protected selecionarFornecedor(id: number, selecionado: boolean): void {

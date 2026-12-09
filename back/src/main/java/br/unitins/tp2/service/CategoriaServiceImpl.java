@@ -47,6 +47,8 @@ public class CategoriaServiceImpl implements CategoriaService {
             throw ValidationException.of("categoria",
                     "Esta categoria possui produtos vinculados. Altere a categoria dos produtos antes de excluir.");
         }
+        repository.getEntityManager().createNativeQuery("DELETE FROM marca_categoria WHERE categoria_id = :id")
+                .setParameter("id", id).executeUpdate();
         if (!repository.deleteById(id)) {
             throw new NotFoundException("Categoria nao encontrada.");
         }

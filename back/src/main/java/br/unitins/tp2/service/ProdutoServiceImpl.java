@@ -100,6 +100,8 @@ public class ProdutoServiceImpl implements ProdutoService {
         produto.setPreco(dto.preco());
         produto.setEstoque(dto.estoque());
         produto.setAtivo(dto.ativo());
+        Categoria categoriaAnterior = produto.getCategoria();
+        var marcaAnterior = produto.getMarca();
         Categoria categoria = findCategoria(dto.idCategoria());
         if (!Boolean.TRUE.equals(categoria.getAtivo()) && !mesmoId(produto.getCategoria(), categoria.getId())) {
             throw ValidationException.of("idCategoria", "Esta categoria está inativa. Escolha uma categoria ativa.");
@@ -114,6 +116,12 @@ public class ProdutoServiceImpl implements ProdutoService {
             }
             if (!Boolean.TRUE.equals(marca.getAtivo()) && !mesmoId(produto.getMarca(), marca.getId())) {
                 throw ValidationException.of("idMarca", "Esta marca está inativa. Escolha uma marca ativa.");
+            }
+            boolean vinculada = marca.getCategorias().stream().anyMatch(c -> c.getId().equals(categoria.getId()));
+            boolean semMudanca = mesmoId(marcaAnterior, marca.getId()) && mesmoId(categoriaAnterior, categoria.getId());
+            if (!vinculada && !semMudanca) {
+                throw ValidationException.of("idMarca", "A marca \"" + marca.getNome() + "\" não está vinculada à categoria \""
+                        + categoria.getNome() + "\". Vincule a categoria na tela da marca.");
             }
             produto.setMarca(marca);
         }

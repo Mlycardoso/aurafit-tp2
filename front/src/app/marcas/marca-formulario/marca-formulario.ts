@@ -1,6 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+
+import { Categoria } from '../../categorias/categoria.model';
+import { CategoriaService } from '../../categorias/categoria.service';
 
 import { getApiError } from '../../shared/api-error';
 import { avisoInativacao } from '../../shared/inativacao';
@@ -17,10 +21,12 @@ export class MarcaFormulario {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly service = inject(MarcaService);
+  private readonly categoriaService = inject(CategoriaService);
+  protected readonly categorias = signal<Categoria[]>([]);
 
   protected readonly id = Number(this.route.snapshot.paramMap.get('id')) || null;
   protected readonly saving = signal(false);
-  protected readonly loading = signal(!!this.id);
+  protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly loadFailed = signal(false);
   private ativoOriginal = false;
@@ -28,14 +34,22 @@ export class MarcaFormulario {
     nome: ['', [Validators.required, Validators.pattern(/\S/), Validators.minLength(2), Validators.maxLength(80)]],
     descricao: ['', [Validators.maxLength(255)]],
     ativo: [true],
+    idsCategorias: this.fb.nonNullable.control<number[]>([]),
   });
 
   constructor() {
-    if (this.id) {
-      this.service.findById(this.id).subscribe({
-        next: (marca) => {
-          this.form.patchValue({ nome: marca.nome, descricao: marca.descricao ?? '', ativo: marca.ativo });
-          this.ativoOriginal = marca.ativo;
+    forkJoin({
+      categorias: this.categoriaService.opcoes(),
+      marca: this.id ? this.service.findById(this.id) : of(null),
+    }).subscribe({
+        next: ({ categorias, marca }) => {
+          const vinculadas = marca?.categorias?.map((c) => c.id) ?? [];
+          // Vínculo novo só com categoria ativa; a inativa já vinculada continua visível.
+          this.categorias.set(categorias.filter((c) => c.ativo || vinculadas.includes(c.id)));
+          if (marca) {
+            this.form.patchValue({ nome: marca.nome, descricao: marca.descricao ?? '', ativo: marca.ativo, idsCategorias: vinculadas });
+            this.ativoOriginal = marca.ativo;
+          }
           this.loading.set(false);
         },
         error: (error) => {
@@ -44,7 +58,12 @@ export class MarcaFormulario {
           this.loading.set(false);
         },
       });
-    }
+  }
+
+  protected selecionarCategoria(id: number, selecionada: boolean): void {
+    const control = this.form.controls.idsCategorias;
+    control.setValue(selecionada ? [...new Set([...control.value, id])] : control.value.filter((v) => v !== id));
+    control.markAsDirty();
   }
 
   protected save(): void {
@@ -59,6 +78,7 @@ export class MarcaFormulario {
       nome: value.nome.trim(),
       descricao: value.descricao.trim() || null,
       ativo: value.ativo,
+      idsCategorias: value.idsCategorias,
     };
     this.saving.set(true);
     this.error.set('');

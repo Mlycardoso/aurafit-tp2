@@ -45,7 +45,7 @@ class ProdutoCadastroTest {
             .post("/categorias").then().statusCode(201).extract().path("id");
         int inativa = given().contentType("application/json").body(Map.of("nome", "Inativa " + sufixo, "ativo", false))
             .post("/categorias").then().statusCode(201).extract().path("id");
-        int marcaAtiva = given().contentType("application/json").body(Map.of("nome", "Marca ativa " + sufixo, "ativo", true))
+        int marcaAtiva = given().contentType("application/json").body(Map.of("nome", "Marca ativa " + sufixo, "ativo", true, "idsCategorias", List.of(ativa)))
             .post("/marcas").then().statusCode(201).extract().path("id");
         int marcaInativa = given().contentType("application/json").body(Map.of("nome", "Marca inativa " + sufixo, "ativo", false))
             .post("/marcas").then().statusCode(201).extract().path("id");

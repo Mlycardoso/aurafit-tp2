@@ -114,12 +114,20 @@ public class VitrineService {
 
     @Transactional
     public VitrineDTOs.Filtros filtros() {
+        return filtros(null);
+    }
+
+    /** Com {@code categoria}, o filtro de marcas traz so as marcas com produtos a venda daquele tipo. */
+    @Transactional
+    public VitrineDTOs.Filtros filtros(Long categoria) {
         String origem = ProdutoRepository.ORIGEM_A_VENDA + " where " + ProdutoRepository.CONDICAO_A_VENDA;
         List<Referencia> categorias = entityManager.createQuery(
                 "select distinct c.id, c.nome " + origem + " order by c.nome", Object[].class).getResultList()
                 .stream().map(r -> new Referencia((Long) r[0], (String) r[1])).toList();
-        List<Referencia> marcas = entityManager.createQuery(
-                "select distinct m.id, m.nome " + origem + " and m is not null order by m.nome", Object[].class).getResultList()
+        var consultaMarcas = entityManager.createQuery("select distinct m.id, m.nome " + origem + " and m is not null"
+                + (categoria == null ? "" : " and c.id = :categoria") + " order by m.nome", Object[].class);
+        if (categoria != null) consultaMarcas.setParameter("categoria", categoria);
+        List<Referencia> marcas = consultaMarcas.getResultList()
                 .stream().map(r -> new Referencia((Long) r[0], (String) r[1])).toList();
         List<String> sabores = entityManager.createQuery(
                 "select distinct p.sabor " + origem + " and p.sabor is not null order by p.sabor", String.class).getResultList();
