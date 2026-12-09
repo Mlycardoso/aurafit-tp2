@@ -679,6 +679,22 @@ select:focus {
   color: #aa234e;
   font-size: 12px;
 }
+.unavailable-tag {
+  width: fit-content;
+  border-radius: 12px;
+  padding: 4px 9px;
+  background: #eef0ef;
+  color: #4b524f;
+  font-size: 11px;
+  font-weight: 700;
+}
+.product-info .outline,
+.cart-info .outline {
+  min-height: 38px;
+  padding: 8px 14px;
+  width: fit-content;
+}
+.shipping-options { display: grid; gap: 6px; margin: 12px 0 6px; padding: 0; list-style: none; font-size: 13px; }
 .checkout-form {
   display: grid;
   gap: 18px;

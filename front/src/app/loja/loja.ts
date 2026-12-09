@@ -4,12 +4,13 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Params, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Subject, catchError, debounceTime, distinctUntilChanged, EMPTY, finalize, of, switchMap, tap, timeout } from 'rxjs';
+import { Subject, catchError, debounceTime, distinctUntilChanged, EMPTY, finalize, forkJoin, of, switchMap, tap, timeout } from 'rxjs';
 import { flavor, LojaState, MAX_QUANTIDADE, podeComprar, ShopProduct, weight } from './loja-state';
 import { API_BASE_URL, AuthService } from '../auth/auth.service';
 import { OpcaoEntrega, Pedido, PedidoService, TipoEntrega } from '../pedidos/pedido.service';
 import { CarrinhoValidado, ConsultaVitrine, FiltrosVitrine, ItemValidado, Ordem, VitrineService } from './vitrine.service';
 import { AdminBarra } from './admin-barra';
+import { ProdutoSugestoes } from './produto-sugestoes';
 
 export const PAGE_SIZE = 12;
 const ORDENS: Ordem[] = ['nome', 'menor-preco', 'maior-preco'];
@@ -29,7 +30,7 @@ function idPositivo(valor: string | null): number | null {
 
 @Component({
   selector: 'app-loja',
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, TitleCasePipe, AdminBarra],
+  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, TitleCasePipe, AdminBarra, ProdutoSugestoes],
   templateUrl: './loja.html',
   styleUrl: './loja.scss',
 })
@@ -50,6 +51,8 @@ export class Loja {
   readonly filtros = signal<FiltrosVitrine | null>(null);
   readonly selected = signal<ShopProduct | null>(null);
   readonly variantOptions = signal<ShopProduct[]>([]);
+  /** Outros produtos à venda da mesma categoria (fora as variantes do seletor), na página do produto. */
+  readonly sugestoes = signal<ShopProduct[]>([]);
   readonly carrinho = signal<CarrinhoValidado | null>(null);
   readonly validandoCarrinho = signal(false);
   readonly carrinhoErro = signal('');
@@ -169,7 +172,7 @@ export class Loja {
       this.productId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
       this.quantity.set(1);
       if (!['catalog', 'favorites', 'detail'].includes(this.view())) this.loading.set(false);
-      if (this.view() === 'checkout' && !this.opcoesEntrega().length) this.carregarOpcoesEntrega();
+      if ((this.view() === 'checkout' || this.view() === 'detail') && !this.opcoesEntrega().length) this.carregarOpcoesEntrega();
       window.scrollTo?.({ top: 0, behavior: 'instant' });
     });
 
@@ -210,12 +213,19 @@ export class Loja {
         this.error.set('');
         this.selected.set(null);
         this.variantOptions.set([]);
+        this.sugestoes.set([]);
         return this.vitrine.detalhar(id).pipe(
           timeout(20000),
           tap((produto) => { this.selected.set(produto); this.loading.set(false); }),
-          switchMap((produto) => this.vitrine.listar({ categoria: produto.categoria.id, marca: produto.marca?.id, pageSize: 100 })
-            .pipe(catchError(() => EMPTY))),
-          tap((pagina) => this.variantOptions.set(pagina.items)),
+          switchMap((produto) => forkJoin({
+            variantes: this.vitrine.listar({ categoria: produto.categoria.id, marca: produto.marca?.id, pageSize: 100 }),
+            categoria: this.vitrine.listar({ categoria: produto.categoria.id, ordenar: 'nome', pageSize: 12 }),
+          }).pipe(catchError(() => EMPTY))),
+          tap(({ variantes, categoria }) => {
+            this.variantOptions.set(variantes.items);
+            const noSeletor = new Set([this.productId(), ...variantes.items.map((v) => v.id)]);
+            this.sugestoes.set(categoria.items.filter((p) => !noSeletor.has(p.id)).slice(0, 4));
+          }),
           catchError((erro: unknown) => erro instanceof HttpErrorResponse && erro.status === 404
             ? (this.loading.set(false), EMPTY)
             : this.falhou('Não conseguimos carregar este produto. Tente novamente.')),

@@ -224,10 +224,15 @@
                     }<strong class="price">{{ p.preco | currency: 'BRL' }}</strong
                     ><a class="variant-link" [routerLink]="['/loja/produto', p.id]"
                       >Ver opções <span aria-hidden="true">→</span></a
-                    ><button class="buy" [disabled]="!podeComprar(p)" (click)="state.add(p)">
-                      {{ podeComprar(p) ? 'Adicionar' : disponibilidade(p)
-                      }}<img src="/icons/plus.svg" alt="" />
-                    </button>
+                    >@if (!p.vendavel) {
+                      <span class="unavailable-tag">Indisponível</span>
+                      <button class="outline" type="button" (click)="state.favorite(p.id)" [attr.aria-label]="'Remover ' + p.nome + ' dos favoritos'">Remover</button>
+                    } @else {
+                      <button class="buy" [disabled]="!podeComprar(p)" (click)="state.add(p)">
+                        {{ podeComprar(p) ? 'Adicionar' : disponibilidade(p)
+                        }}<img src="/icons/plus.svg" alt="" />
+                      </button>
+                    }
                   </div>
                 </article>
               }
@@ -342,7 +347,17 @@
                 @if (address()) {
                   <p>{{ address() }}</p>
                 }
-                <p class="muted">Cotação de frete e prazo ainda indisponíveis.</p>
+                @if (opcoesEntrega().length) {
+                  <ul class="shipping-options">
+                    @for (o of opcoesEntrega(); track o.tipo) {
+                      <li><strong>{{ o.nome }}</strong> · {{ o.frete | currency: 'BRL' }} · até {{ o.prazoEstimado | date: 'dd/MM/yyyy' }}
+                        ({{ o.diasUteis }} {{ o.diasUteis === 1 ? 'dia útil' : 'dias úteis' }})</li>
+                    }
+                  </ul>
+                  <p class="muted">Frete e prazo fixos da loja, iguais para qualquer CEP. O prazo é estimado a partir de hoje.</p>
+                } @else if (opcoesEntregaErro()) {
+                  <p class="muted">{{ opcoesEntregaErro() }}</p>
+                }
               </div>
               <details>
                 <summary>Informações do produto</summary>
@@ -353,6 +368,7 @@
               </details>
             </div>
           </div>
+          <app-produto-sugestoes [produtos]="sugestoes()" [categoria]="p.categoria.nome" />
         } @else {
           <div class="status">
             <h1>Produto não encontrado</h1>
@@ -394,6 +410,11 @@
                       <a [routerLink]="['/loja/produto', p.id]">{{ p.nome }}</a
                       ><small>{{ p.categoria.nome }}</small
                       ><strong>{{ p.preco | currency: 'BRL' }}</strong>
+                      @if (!p.vendavel) {
+                        <span class="unavailable-tag">Indisponível</span>
+                        <p class="error-text">Este produto não está mais à venda. Remova-o para finalizar o pedido.</p>
+                        <button class="outline" type="button" (click)="state.remove(row.id)">Remover do carrinho</button>
+                      } @else {
                       @if (row.item && !row.item.atende) {
                         <p class="error-text">
                           {{ row.item.mensagem }} Ajuste ou remova este item.
@@ -417,9 +438,14 @@
                           <img src="/icons/plus.svg" alt="" />
                         </button>
                       </div>
+                      }
                     </div>
                   } @else if (carrinho()?.itens?.length && !validandoCarrinho()) {
-                    <p>Produto não está mais disponível.</p>
+                    <div class="cart-info">
+                      <span class="unavailable-tag">Indisponível</span>
+                      <p class="error-text">Este produto não está mais disponível. Remova-o para finalizar o pedido.</p>
+                      <button class="outline" type="button" (click)="state.remove(row.id)">Remover do carrinho</button>
+                    </div>
                   } @else {
                     <p class="muted">Conferindo disponibilidade...</p>
                   }

@@ -46,6 +46,7 @@ describe('Loja', () => {
   beforeEach(async () => {
     localStorage.clear();
     vi.clearAllMocks();
+    pedidos.opcoesEntrega.mockReturnValue(of([]));
     vitrine.listar.mockReturnValue(of(pagina([produto(1), produto(2, { disponibilidade: 'ESGOTADO', limiteCompra: 0 })])));
     vitrine.filtros.mockReturnValue(of({
       categorias: [{ id: 1, nome: 'Concentrado' }], marcas: [{ id: 7, nome: 'Marca X' }],
@@ -212,5 +213,50 @@ describe('Loja', () => {
     expect(loja.frete()).toBe(0);
     (loja as unknown as { finalizarPedido(): void }).finalizarPedido();
     expect(pedidos.criar).not.toHaveBeenCalled();
+  });
+
+  it('favorito fora de venda mostra Indisponivel e permite remover', async () => {
+    const state = TestBed.inject(LojaState);
+    state.favorites.set([1, 9]);
+    vitrine.listar.mockReturnValue(of(pagina([produto(1), produto(9, { vendavel: false, limiteCompra: 0, disponibilidade: 'INDISPONIVEL' })])));
+    await abrir('/loja/favoritos');
+    expect(texto()).toContain('Indisponível');
+    const remover = harness.routeNativeElement!.querySelector('[aria-label="Remover Whey 9 900g dos favoritos"]') as HTMLButtonElement;
+    expect(remover.textContent?.trim()).toBe('Remover');
+    remover.click();
+    expect(state.favorites()).toEqual([1]);
+  });
+
+  it('item fora de venda no carrinho mostra Indisponivel e Remover, sem quantidade', async () => {
+    const state = TestBed.inject(LojaState);
+    state.cart.set([{ id: 9, quantity: 1 }]);
+    vitrine.validarCarrinho.mockReturnValue(of({
+      valido: false, subtotal: 0,
+      itens: [{ produtoId: 9, quantidade: 1, produto: produto(9, { vendavel: false, limiteCompra: 0, disponibilidade: 'INDISPONIVEL' }), atende: false, mensagem: 'Produto indisponível no momento.' }],
+    }));
+    const loja = await abrir('/loja/carrinho');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(texto()).toContain('Indisponível');
+    expect(harness.routeNativeElement!.querySelector('[aria-label^="Aumentar quantidade"]')).toBeNull();
+    expect(loja.cartInvalid()).toBe(true);
+    const remover = [...harness.routeNativeElement!.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Remover do carrinho')!;
+    remover.click();
+    expect(state.cart()).toEqual([]);
+  });
+
+  it('pagina do produto sugere outros da categoria e mostra frete e prazo fixos', async () => {
+    pedidos.opcoesEntrega.mockReturnValue(of([{ tipo: 'NORMAL', nome: 'Normal', frete: 14.9, diasUteis: 7, prazoEstimado: '2026-12-18' }]));
+    vitrine.detalhar.mockReturnValue(of(produto(1)));
+    vitrine.listar.mockImplementation((consulta: { marca?: number }) => of(consulta.marca
+      ? pagina([produto(1), produto(2)])
+      : pagina([produto(1), produto(2), produto(3, { marca: { id: 8, nome: 'Marca Y' } })])));
+    const loja = await abrir('/loja/produto/1');
+    expect(loja.sugestoes().map((p) => p.id)).toEqual([3]);
+    expect(texto()).toContain('Outras opções de Concentrado');
+    expect(texto()).toMatch(/Normal.*14[.,]90.*18[/]12[/]2026/);
+    expect(texto()).toContain('iguais para qualquer CEP');
+    expect(texto()).not.toContain('ainda indisponíveis');
   });
 });
