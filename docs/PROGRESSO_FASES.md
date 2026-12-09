@@ -160,11 +160,19 @@ O site não será publicado, então usaremos produtos e fotos reais das marcas, 
 10. ✅ `perf: cache imutavel da imagem versionada` (`682c2e5`)
 11. ✅ `docs: atualiza permissoes e contrato da vitrine` (inclui versionar este `docs/PROGRESSO_FASES.md`)
 
-**Próximos passos (os 11 commits estão feitos):**
-1. Validação da VPS: backup (`deploy/scripts/backup-db.sh`), `docker compose up -d --build` (builds um de cada vez se a memória apertar), todos healthy e só a porta 80, `flyway_schema_history` com 2 linhas, `kcadm get realms/aurafit` com a força bruta ativa, testes HTTP (login admin, rota autenticada, upload de imagem, `/api/vitrine/*`, `/api/produtos` com 401 sem login, cache da imagem), 429 do Nginx por curl com e-mail inexistente (nunca com o admin real) e esperar 1 min antes de logar de novo, backup e restart.
-2. Revisão de segurança dos endpoints e da V2.
-3. Remover os contêineres temporários de teste (`aurafit-test-pg`, `aurafit-test-s3`) e os volumes anônimos deles; conferir a memória do Docker.
-4. Resumo da fase e esperar aprovação.
+**Validação da Fase 1 (09/12/2026), concluída:**
+- Contêineres temporários de teste removidos com os volumes anônimos (`docker rm -f -v`); Docker com 3,7 GB de memória.
+- Backups: `backups/20261208-153730` (antes da V2) e `backups/20261209-142152` (depois).
+- O Docker Desktop estava fechado em 09/12; foi reaberto. Disco com cerca de 20 GB livres.
+- `docker compose up -d` com imagens `api` e `nginx` reconstruídas uma de cada vez: 5 serviços healthy, só a porta 80. Flyway: V1 e V2 com sucesso. `keycloak-init` aplicou a força bruta; `kcadm` confirma `bruteForceProtected=true`, `failureFactor=5`, 60 s a 900 s.
+- HTTP pelo Nginx: `/api/vitrine/produtos` e `/filtros` 200, DTO público sem `estoque`/`fornecedores`; `/api/produtos` e `/categorias/opcoes` 401 sem login e 200 com o admin; `pageSize=0` 400 em problem+json; `/pedidos/opcoes-entrega` com 14,90/7 e 29,90/2; `PATCH /fornecedores/{id}/inativar` e `DELETE` 401 sem login.
+- Upload de imagem num produto temporário `TESTE-FASE1` (catálogo da VPS está vazio): `?v=` atual → `immutable`, sem `v` → `no-cache`; imagem apagada pela API, produto e categoria apagados pelo banco (só os ids criados).
+- 429: 6 tentativas com e-mail inexistente passam, depois 429 problem+json com `Retry-After: 60`.
+- Restart da stack: todos healthy e login do admin 200.
+- Revisão de segurança: endpoints novos com anotação explícita (classe `@RolesAllowed("ADMIN")` + `@PermitAll` só nas leituras públicas); o limite do Nginx usa `$binary_remote_addr` (não confia em `X-Forwarded-For`); `?v=` só escolhe o cabeçalho de cache; V2 sem perda de dados além de duplicatas.
+- Observações para a Fase 2: o limite por IP não cobre `/auth/refresh`; a leitura pública de `/categorias` e `/marcas` ainda lista inativas (a vitrine usa `/vitrine/filtros`, que filtra).
+
+**Próximo passo:** resumo da Fase 1 e esperar aprovação.
 
 Na Fase 2 entram também os itens adiados: variante atual no seletor (U8), inativos no carrinho e nos favoritos com aviso, e as perguntas da Fase 2a já respondidas (senha 10 e endereço no cadastro).
 
