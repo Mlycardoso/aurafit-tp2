@@ -4,6 +4,11 @@
   font-synthesis: none;
 }
 
+/* Classes com display (ex.: .alert) nao podem anular o atributo hidden. */
+[hidden] {
+  display: none !important;
+}
+
 .profile-options {
   border: 0;
   padding: 0;

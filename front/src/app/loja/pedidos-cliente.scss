@@ -12,8 +12,8 @@
 .items { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e4eae6; }
 .linha, .total { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0; }
 .total { margin-top: 12px; font-size: 17px; }
-.badge { padding: 5px 9px; border-radius: 14px; background: #deeee7; color: #315745; font-size: 12px; white-space: nowrap; }
-.badge.enviado { background: #fde8ef; color: #8f1d43; }
+.badge { padding: 5px 9px; border-radius: 14px; background: #fff1d5; color: #75551a; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.badge.enviado { background: #deeee7; color: #315745; }
 .detalhes { color: #bc2457; font-weight: 700; }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .pagination a, .pagination span.off { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #d6dcd9; border-radius: 5px; color: #292d2c; text-decoration: none; }
