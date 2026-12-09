@@ -95,6 +95,11 @@ public class KeycloakClientImpl implements KeycloakClient {
         send("PUT", adminUrl() + "/users/" + segment(id), adminToken(), json(user), "application/json", 204);
     }
 
+    @Override public void setPassword(String id, String password) {
+        Map<String, Object> credential = Map.of("type", "password", "value", password, "temporary", false);
+        send("PUT", adminUrl() + "/users/" + segment(id) + "/reset-password", adminToken(), json(credential), "application/json", 204);
+    }
+
     @Override public void disableUser(String id) {
         UserAccount current = findUser(id);
         updateUser(id, current.name(), current.email(), false);

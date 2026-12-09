@@ -8,6 +8,6 @@ export const lojaRoutes: Routes = [
   { path: 'favoritos', loadComponent: () => import('./loja').then(m => m.Loja) },
   { path: 'checkout', canActivate: [authGuard, roleGuard], data: { roles: ['CLIENTE'] }, loadComponent: () => import('./loja').then(m => m.Loja) },
   { path: 'meus-pedidos', canActivate: [authGuard, roleGuard], data: { roles: ['CLIENTE'] }, loadComponent: () => import('./meus-pedidos').then(m => m.MeusPedidos) },
-  { path: 'conta', loadComponent: () => import('./loja').then(m => m.Loja) },
+  { path: 'conta', title: 'AuraFit | Minha conta', canActivate: [authGuard, roleGuard], data: { roles: ['CLIENTE'] }, loadComponent: () => import('./minha-conta').then(m => m.MinhaConta) },
   { path: '**', redirectTo: '' },
 ];

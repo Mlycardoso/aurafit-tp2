@@ -11,6 +11,8 @@ public interface KeycloakClient {
     UserAccount findUserByEmail(String email);
     void updateUser(String id, String name, String email, boolean enabled);
     void disableUser(String id);
+    /** Define uma nova senha permanente (nao temporaria). */
+    void setPassword(String id, String password);
     List<String> listRoles();
     List<String> listUserRoles(String id);
     void setRoles(String userId, List<String> roles);

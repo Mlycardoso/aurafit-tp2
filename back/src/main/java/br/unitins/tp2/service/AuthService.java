@@ -90,6 +90,59 @@ public class AuthService {
         return toAuthUser(local, name, email, roles);
     }
 
+    /** Cliente do usuario autenticado (nunca por id vindo do navegador). 404 se a conta nao tiver cliente. */
+    public ClienteResponseDTO meuCliente(SecurityContext context) {
+        return br.unitins.tp2.mapper.ClienteResponseMapper.toResponse(usuarioCliente(context).cliente);
+    }
+
+    @Transactional
+    public ClienteResponseDTO atualizarMeuCliente(SecurityContext context, AuthDTOs.ContaClienteRequest dto) {
+        Usuario usuario = usuarioCliente(context);
+        var atual = usuario.cliente;
+        // Telefone principal trocado; telefones extras cadastrados pelo admin sao mantidos.
+        var telefones = new java.util.ArrayList<String>();
+        telefones.add(dto.telefone());
+        for (String t : atual.telefones) if (!telefones.contains(t) && !t.equals(atual.telefone)) telefones.add(t);
+        var request = new ClienteRequestDTO(dto.nome().strip(), atual.email, dto.telefone(), dto.cep(),
+                dto.logradouro().strip(), dto.bairro().strip(), dto.numero().strip(),
+                dto.complemento() == null || dto.complemento().isBlank() ? null : dto.complemento().strip(),
+                atual.cpf, atual.dataNascimento, atual.ativo, telefones.subList(0, Math.min(5, telefones.size())));
+        clientes.update(atual.getId(), request);
+        if (!usuario.nome.equals(request.nome())) {
+            usuario.nome = request.nome();
+            var conta = keycloak.findUser(usuario.keycloakId);
+            // Keycloak por ultimo: se falhar, a transacao desfaz a alteracao local.
+            if (conta != null) keycloak.updateUser(conta.id(), request.nome(), conta.email(), conta.enabled());
+        }
+        return br.unitins.tp2.mapper.ClienteResponseMapper.toResponse(clientes.findById(atual.getId()));
+    }
+
+    /**
+     * Troca a senha do proprio cliente. A senha atual e conferida por login no Keycloak, entao falhas
+     * contam para o bloqueio por forca bruta do realm. A sessao aberta so para conferir e encerrada.
+     */
+    public void trocarSenha(SecurityContext context, AuthDTOs.TrocaSenhaRequest request) {
+        Usuario usuario = usuarioCliente(context);
+        if (request.novaSenha().equals(request.senhaAtual()))
+            throw ValidationException.of("novaSenha", "A nova senha deve ser diferente da atual.");
+        KeycloakClient.Token conferencia;
+        try {
+            conferencia = keycloak.login(usuario.email, request.senhaAtual());
+        } catch (KeycloakException e) {
+            if (e.getResponse().getStatus() == 401) throw ValidationException.of("senhaAtual", "Senha atual incorreta.");
+            throw e;
+        }
+        try { keycloak.logout(conferencia.refreshToken()); } catch (RuntimeException ignored) { /* sessao expira sozinha */ }
+        keycloak.setPassword(usuario.keycloakId, request.novaSenha());
+    }
+
+    private Usuario usuarioCliente(SecurityContext context) {
+        String id = context.getUserPrincipal() == null ? null : context.getUserPrincipal().getName();
+        Usuario local = id == null ? null : usuarios.find("keycloakId", id).firstResult();
+        if (local == null || local.cliente == null) throw new jakarta.ws.rs.NotFoundException();
+        return local;
+    }
+
     private AuthDTOs.UsuarioAuth toAuthUser(Usuario local, String name, String email, List<String> roles) {
         ClienteResponseDTO cliente = local == null || local.cliente == null ? null :
                 br.unitins.tp2.mapper.ClienteResponseMapper.toResponse(local.cliente);

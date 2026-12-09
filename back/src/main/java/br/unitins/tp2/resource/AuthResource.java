@@ -46,4 +46,23 @@ public class AuthResource {
 
     @GET @Path("/me") @RolesAllowed({"ADMIN", "CLIENTE"})
     public AuthDTOs.UsuarioAuth me(@Context SecurityContext context) { return service.me(context); }
+
+    // "Minha conta": sempre o cliente do token; nao existe id na URL.
+    @GET @Path("/me/cliente") @RolesAllowed("CLIENTE")
+    public br.unitins.tp2.dto.ClienteResponseDTO meuCliente(@Context SecurityContext context) {
+        return service.meuCliente(context);
+    }
+
+    @jakarta.ws.rs.PUT @Path("/me/cliente") @RolesAllowed("CLIENTE")
+    public br.unitins.tp2.dto.ClienteResponseDTO atualizarMeuCliente(@Context SecurityContext context,
+            @NotNull(message = "Informe os dados.") @Valid AuthDTOs.ContaClienteRequest request) {
+        return service.atualizarMeuCliente(context, request);
+    }
+
+    @POST @Path("/me/senha") @RolesAllowed("CLIENTE")
+    public Response trocarSenha(@Context SecurityContext context,
+            @NotNull(message = "Informe as senhas.") @Valid AuthDTOs.TrocaSenhaRequest request) {
+        service.trocarSenha(context, request);
+        return Response.noContent().build();
+    }
 }

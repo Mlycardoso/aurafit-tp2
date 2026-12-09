@@ -163,9 +163,7 @@ export class Loja {
               ? 'checkout'
               : path.endsWith('favoritos')
                 ? 'favorites'
-                : path.endsWith('conta')
-                  ? 'account'
-                  : 'catalog',
+                : 'catalog',
       );
       this.productId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
       this.quantity.set(1);

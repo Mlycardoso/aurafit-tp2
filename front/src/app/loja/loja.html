@@ -19,7 +19,7 @@
     <div class="header-actions">
       @if (auth.isAuthenticated()) {
         <span class="account-name">{{auth.usuario()?.nome}}</span>
-        @if (auth.roles().includes('CLIENTE')) { <a routerLink="/loja/meus-pedidos">Meus pedidos</a> }
+        @if (auth.roles().includes('CLIENTE')) { <a routerLink="/loja/conta">Minha conta</a><a routerLink="/loja/meus-pedidos">Meus pedidos</a> }
         <button type="button" class="account-action" (click)="sair()">Sair</button>
         @if (auth.isAdmin()) { <a routerLink="/admin" title="Administração">Admin</a> }
       } @else {
@@ -474,14 +474,6 @@
             </aside>
           </div>
         }
-      </section>
-    } @else if (view() === 'account') {
-      <section class="status section">
-        <span class="kicker">SEU ESPAÇO AURAFIT</span>
-        <h1>Minha conta</h1>
-        <p>O acesso à conta ainda não está disponível.</p>
-        <p>Por enquanto, seu carrinho e seus favoritos ficam neste navegador.</p>
-        <a class="primary" routerLink="/loja">Voltar para a loja</a>
       </section>
     }
   </main>

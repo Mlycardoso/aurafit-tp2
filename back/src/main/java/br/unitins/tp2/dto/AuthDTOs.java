@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public final class AuthDTOs {
@@ -20,6 +21,19 @@ public final class AuthDTOs {
             @NotBlank(message = "Informe a senha.")
             @Size(min = 10, max = 128, message = "A senha deve ter entre 10 e 128 caracteres.") String senha,
             @NotNull(message = "Informe os dados do cliente.") @Valid ClienteRequestDTO cliente) {}
+    /** Dados que o proprio cliente pode alterar. E-mail, CPF, nascimento e situacao ficam com o cadastro. */
+    public record ContaClienteRequest(
+            @NotBlank(message = "Informe seu nome completo.") @Size(min = 2, max = 120, message = "O nome deve ter de 2 a 120 caracteres.") String nome,
+            @NotBlank(message = "Informe o telefone.") @Pattern(regexp = "[0-9]{10,11}", message = "Informe um telefone com DDD.") String telefone,
+            @NotBlank(message = "Informe o CEP.") @Pattern(regexp = "[0-9]{8}", message = "Informe um CEP com 8 dígitos.") String cep,
+            @NotBlank(message = "Informe o logradouro.") @Size(max = 160, message = "O logradouro aceita até 160 caracteres.") String logradouro,
+            @NotBlank(message = "Informe o bairro.") @Size(max = 100, message = "O bairro aceita até 100 caracteres.") String bairro,
+            @NotBlank(message = "Informe o número.") @Size(max = 20, message = "O número aceita até 20 caracteres.") String numero,
+            @Size(max = 100, message = "O complemento aceita até 100 caracteres.") String complemento) {}
+    public record TrocaSenhaRequest(
+            @NotBlank(message = "Informe a senha atual.") String senhaAtual,
+            @NotBlank(message = "Informe a nova senha.")
+            @Size(min = 10, max = 128, message = "A senha deve ter entre 10 e 128 caracteres.") String novaSenha) {}
     public record UsuarioAuth(Long id, String nome, String email, List<String> roles, ClienteResponseDTO cliente) {}
     public record TokenResponse(String accessToken, String refreshToken, long expiresIn, UsuarioAuth usuario) {}
 }
