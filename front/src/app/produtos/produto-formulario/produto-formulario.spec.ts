@@ -42,3 +42,40 @@ describe('Marca do produto', () => {
     });
   }
 });
+
+describe('Seletores de categoria e marca', () => {
+  function criar(produto: object | null) {
+    TestBed.configureTestingModule({
+      imports: [ProdutoFormulario],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(produto ? { id: '1' } : {}) } } },
+        { provide: ProdutoService, useValue: { findById: () => of(produto) } },
+        { provide: CategoriaService, useValue: { opcoes: () => of([
+          { id: 1, nome: 'Atual inativa', ativo: false }, { id: 2, nome: 'Outra inativa', ativo: false }, { id: 3, nome: 'Ativa', ativo: true }]) } },
+        { provide: MarcaService, useValue: { opcoes: () => of([
+          { id: 7, nome: 'Marca atual inativa', ativo: false }, { id: 8, nome: 'Marca outra inativa', ativo: false }, { id: 9, nome: 'Marca ativa', ativo: true }]) } },
+        { provide: FornecedorService, useValue: { listarOpcoes: () => of([]) } },
+      ],
+    });
+    return TestBed.createComponent(ProdutoFormulario);
+  }
+  const opcoes = (el: HTMLElement, id: string) => [...el.querySelectorAll(`#${id} option`)].map((o) => o.textContent!.trim());
+
+  it('na edicao mantem o vinculo atual inativo, marcado, e esconde os outros inativos', async () => {
+    const fixture = criar({ nome: 'Whey', preco: 99, estoque: 1, ativo: true, categoria: { id: 1, nome: 'Atual inativa', ativo: false }, marca: { id: 7, nome: 'Marca atual inativa', ativo: false } });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(opcoes(el, 'categoria')).toEqual(['Selecione uma categoria', 'Atual inativa (inativa, vínculo atual)', 'Ativa']);
+    expect(opcoes(el, 'marca')).toEqual(['Sem marca informada', 'Marca atual inativa (inativa, vínculo atual)', 'Marca ativa']);
+    expect((el.querySelector('#categoria') as HTMLSelectElement).selectedOptions[0].textContent).toContain('Atual inativa');
+  });
+
+  it('no cadastro novo so oferece itens ativos', async () => {
+    const fixture = criar(null);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(opcoes(el, 'categoria')).toEqual(['Selecione uma categoria', 'Ativa']);
+    expect(opcoes(el, 'marca')).toEqual(['Sem marca informada', 'Marca ativa']);
+  });
+});

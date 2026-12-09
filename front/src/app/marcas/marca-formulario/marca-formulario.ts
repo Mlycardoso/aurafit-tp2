@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { getApiError } from '../../shared/api-error';
+import { avisoInativacao } from '../../shared/inativacao';
 import { MarcaPayload } from '../marca.model';
 import { MarcaService } from '../marca.service';
 
@@ -22,6 +23,7 @@ export class MarcaFormulario {
   protected readonly loading = signal(!!this.id);
   protected readonly error = signal('');
   protected readonly loadFailed = signal(false);
+  private ativoOriginal = false;
   protected readonly form = this.fb.nonNullable.group({
     nome: ['', [Validators.required, Validators.pattern(/\S/), Validators.minLength(2), Validators.maxLength(80)]],
     descricao: ['', [Validators.maxLength(255)]],
@@ -33,6 +35,7 @@ export class MarcaFormulario {
       this.service.findById(this.id).subscribe({
         next: (marca) => {
           this.form.patchValue({ nome: marca.nome, descricao: marca.descricao ?? '', ativo: marca.ativo });
+          this.ativoOriginal = marca.ativo;
           this.loading.set(false);
         },
         error: (error) => {
@@ -57,10 +60,27 @@ export class MarcaFormulario {
       descricao: value.descricao.trim() || null,
       ativo: value.ativo,
     };
-    const request = this.id ? this.service.update(this.id, payload) : this.service.create(payload);
-
     this.saving.set(true);
     this.error.set('');
+    if (this.id && this.ativoOriginal && !payload.ativo) {
+      const id = this.id;
+      this.service.produtosAVenda(id).subscribe({
+        next: (quantidade) => {
+          if (confirm(avisoInativacao('marca', payload.nome, quantidade))) this.enviar(payload);
+          else this.saving.set(false);
+        },
+        error: (error) => {
+          this.error.set(getApiError(error));
+          this.saving.set(false);
+        },
+      });
+      return;
+    }
+    this.enviar(payload);
+  }
+
+  private enviar(payload: MarcaPayload): void {
+    const request = this.id ? this.service.update(this.id, payload) : this.service.create(payload);
     request.subscribe({
       next: () => this.router.navigate(['/admin/marcas']),
       error: (error) => {

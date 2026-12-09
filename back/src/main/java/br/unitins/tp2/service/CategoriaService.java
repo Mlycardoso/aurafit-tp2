@@ -18,4 +18,6 @@ public interface CategoriaService {
     List<Categoria> findByNome(String nome, int page, int pageSize);
     long count();
     long count(String nome);
+    /** Quantos produtos a venda deixariam a loja se a categoria fosse inativada. */
+    long produtosAVenda(long id);
 }

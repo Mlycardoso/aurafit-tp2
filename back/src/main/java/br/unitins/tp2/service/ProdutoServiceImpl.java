@@ -100,7 +100,11 @@ public class ProdutoServiceImpl implements ProdutoService {
         produto.setPreco(dto.preco());
         produto.setEstoque(dto.estoque());
         produto.setAtivo(dto.ativo());
-        produto.setCategoria(findCategoria(dto.idCategoria()));
+        Categoria categoria = findCategoria(dto.idCategoria());
+        if (!Boolean.TRUE.equals(categoria.getAtivo()) && !mesmoId(produto.getCategoria(), categoria.getId())) {
+            throw ValidationException.of("idCategoria", "Esta categoria está inativa. Escolha uma categoria ativa.");
+        }
+        produto.setCategoria(categoria);
         if (dto.idMarca() == null) {
             produto.setMarca(null);
         } else {
@@ -108,8 +112,15 @@ public class ProdutoServiceImpl implements ProdutoService {
             if (marca == null) {
                 throw ValidationException.of("idMarca", "Marca nao encontrada.");
             }
+            if (!Boolean.TRUE.equals(marca.getAtivo()) && !mesmoId(produto.getMarca(), marca.getId())) {
+                throw ValidationException.of("idMarca", "Esta marca está inativa. Escolha uma marca ativa.");
+            }
             produto.setMarca(marca);
         }
+    }
+
+    private static boolean mesmoId(br.unitins.tp2.model.DefaultEntity atual, Long id) {
+        return atual != null && id.equals(atual.getId());
     }
 
     private Categoria findCategoria(Long idCategoria) {

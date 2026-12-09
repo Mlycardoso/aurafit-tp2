@@ -32,6 +32,21 @@ public class ProdutoRepository implements PanacheRepository<Produto> {
         return find("LOWER(nome) LIKE LOWER(?1) ORDER BY nome", "%" + nome + "%");
     }
 
+    /** Produtos hoje a venda na categoria; sao os que somem da loja se ela for inativada. */
+    public long contarAVendaNaCategoria(long idCategoria) {
+        return contarAVenda("c.id", idCategoria);
+    }
+
+    /** Produtos hoje a venda na marca; sao os que somem da loja se ela for inativada. */
+    public long contarAVendaNaMarca(long idMarca) {
+        return contarAVenda("m.id", idMarca);
+    }
+
+    private long contarAVenda(String campo, long id) {
+        return getEntityManager().createQuery("select count(p) " + ORIGEM_A_VENDA + " where "
+                + CONDICAO_A_VENDA + " and " + campo + " = :id", Long.class).setParameter("id", id).getSingleResult();
+    }
+
     /** Lista administrativa: {@code nome} null ignora o filtro de nome; {@code ativo} null traz ativos e inativos. */
     public PanacheQuery<Produto> buscar(String nome, Boolean ativo) {
         StringBuilder where = new StringBuilder("1 = 1");

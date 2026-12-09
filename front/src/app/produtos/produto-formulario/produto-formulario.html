@@ -51,11 +51,14 @@
           <select id="categoria" formControlName="idCategoria">
             <option [ngValue]="0" disabled>Selecione uma categoria</option>
             @for (categoria of categorias(); track categoria.id) {
-              <option [ngValue]="categoria.id">{{ categoria.nome }}{{ categoria.ativo ? '' : ' (inativa)' }}</option>
+              <option [ngValue]="categoria.id">{{ categoria.nome }}{{ categoria.ativo ? '' : ' (inativa, vínculo atual)' }}</option>
             }
           </select>
           @if (form.controls.idCategoria.touched && form.controls.idCategoria.invalid) {
             <small class="field-error">Selecione uma categoria.</small>
+          }
+          @if (categorias().length === 0) {
+            <small>Nenhuma categoria ativa. <a routerLink="/admin/categorias">Cadastre ou reative uma categoria</a>.</small>
           }
         </div>
         <div class="field">
@@ -63,11 +66,11 @@
           <select id="marca" formControlName="idMarca">
             <option [ngValue]="0">Sem marca informada</option>
             @for (marca of marcas(); track marca.id) {
-              <option [ngValue]="marca.id">{{ marca.nome }}{{ marca.ativo ? '' : ' (inativa)' }}</option>
+              <option [ngValue]="marca.id">{{ marca.nome }}{{ marca.ativo ? '' : ' (inativa, vínculo atual)' }}</option>
             }
           </select>
           @if (marcas().length === 0) {
-            <small>Nenhuma marca cadastrada.</small>
+            <small>Nenhuma marca ativa.</small>
           }
         </div>
         <div class="field">

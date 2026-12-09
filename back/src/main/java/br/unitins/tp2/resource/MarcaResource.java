@@ -58,6 +58,13 @@ public class MarcaResource {
         return service.opcoes().stream().map(MarcaResponseDTO::valueOf).toList();
     }
 
+    // Aviso antes de inativar: quantos produtos deixariam de aparecer na loja (somente ADMIN).
+    @GET
+    @Path("/{id}/produtos-a-venda")
+    public java.util.Map<String, Long> produtosAVenda(@PathParam("id") long id) {
+        return java.util.Map.of("quantidade", service.produtosAVenda(id));
+    }
+
     @GET
     @jakarta.annotation.security.PermitAll
     @Path("/count")

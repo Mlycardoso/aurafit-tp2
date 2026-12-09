@@ -17,19 +17,26 @@
     <input #searchInput type="search" placeholder="Buscar categoria pelo nome" (keyup.enter)="load(searchInput.value)" />
     <button class="btn btn-secondary" type="button" (click)="load(searchInput.value)">Buscar</button>
   </div>
-  <span class="result-count">{{ items().length }} registro(s)</span>
+  <label class="toolbar-filter">Situação
+    <select #situacaoSelect [value]="situacao()" (change)="mudarSituacao(situacaoSelect.value)">
+      <option value="todas">Todas</option>
+      <option value="ativas">Ativas</option>
+      <option value="inativas">Inativas</option>
+    </select>
+  </label>
+  <span class="result-count">{{ visiveis().length }} registro(s)</span>
 </section>
 
 <section class="data-panel">
   @if (loading()) {
     <div class="loading-state">Carregando categorias...</div>
-  } @else if (items().length === 0) {
+  } @else if (visiveis().length === 0) {
     <div class="empty-state">Nenhuma categoria encontrada.</div>
   } @else {
     <table>
       <thead><tr><th>Nome</th><th>Descrição</th><th>Situação</th><th aria-label="Ações"></th></tr></thead>
       <tbody>
-        @for (item of items(); track item.id) {
+        @for (item of visiveis(); track item.id) {
           <tr>
             <td class="entity-name">{{ item.nome }}</td>
             <td>{{ item.descricao || 'Sem descrição' }}</td>
@@ -37,6 +44,8 @@
             <td>
               <div class="actions">
                 <a class="icon-button" [routerLink]="['/admin/categorias/editar', item.id]" title="Editar categoria"><img src="icons/pencil.svg" alt="Editar" /></a>
+                <button class="btn btn-secondary" type="button" [disabled]="alterando() !== null" (click)="alternarSituacao(item)"
+                  [attr.aria-label]="(item.ativo ? 'Inativar categoria ' : 'Reativar categoria ') + item.nome">{{ item.ativo ? 'Inativar' : 'Reativar' }}</button>
                 <button class="icon-button danger" type="button" title="Excluir categoria" (click)="remove(item)"><img src="icons/trash-2.svg" alt="Excluir" /></button>
               </div>
             </td>

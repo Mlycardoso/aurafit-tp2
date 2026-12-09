@@ -81,6 +81,12 @@ public class MarcaServiceImpl implements MarcaService {
         return repository.searchByNome(nome).count();
     }
 
+    @Override
+    public long produtosAVenda(long id) {
+        findById(id);
+        return produtoRepository.contarAVendaNaMarca(id);
+    }
+
     private void validate(MarcaDTO dto, Long id) {
         if (repository.findByNomeExceptId(dto.nome().trim(), id) != null) {
             throw ValidationException.of("nome", "Ja existe uma marca cadastrada com esse nome.");

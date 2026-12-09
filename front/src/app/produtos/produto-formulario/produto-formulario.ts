@@ -59,8 +59,9 @@ export class ProdutoFormulario {
     }).subscribe({
         next: ({categorias, marcas, fornecedores, produto}) => {
           this.fornecedores.set(fornecedores);
-          this.marcas.set(marcas);
-          this.categorias.set(categorias);
+          // Vinculo novo so com itens ativos; o vinculo atual inativo continua visivel (a API aceita mante-lo).
+          this.marcas.set(marcas.filter((m) => m.ativo || m.id === produto?.marca?.id));
+          this.categorias.set(categorias.filter((c) => c.ativo || c.id === produto?.categoria.id));
           if (produto) {
           this.imagemUrl.set(produto.imagemUrl ?? null);
           this.form.patchValue({

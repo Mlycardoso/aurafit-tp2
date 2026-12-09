@@ -83,6 +83,12 @@ public class CategoriaServiceImpl implements CategoriaService {
         return repository.searchByNome(nome).count();
     }
 
+    @Override
+    public long produtosAVenda(long id) {
+        findById(id);
+        return produtos.contarAVendaNaCategoria(id);
+    }
+
     private void validate(CategoriaDTO dto, Long id) {
         if (repository.findByNomeExceptId(dto.nome().trim(), id) != null) {
             throw ValidationException.of("nome", "Ja existe uma categoria cadastrada com esse nome.");
