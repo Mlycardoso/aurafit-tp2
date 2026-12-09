@@ -1,5 +1,6 @@
 <div class="shop">
   <a class="skip" href="#conteudo" (click)="scrollTo('conteudo', $event)">Ir para o conteúdo</a>
+  <app-admin-barra [produtoId]="view() === 'detail' ? productId() : null" />
   <div class="announcement">Um universo de sabores. Só whey protein.</div>
   <header class="store-header">
     <a class="store-brand" routerLink="/loja" aria-label="AuraFit, início"
@@ -21,7 +22,6 @@
         <span class="account-name">{{auth.usuario()?.nome}}</span>
         @if (auth.roles().includes('CLIENTE')) { <a routerLink="/loja/conta">Minha conta</a><a routerLink="/loja/meus-pedidos">Meus pedidos</a> }
         <button type="button" class="account-action" (click)="sair()">Sair</button>
-        @if (auth.isAdmin()) { <a routerLink="/admin" title="Administração">Admin</a> }
       } @else {
         <a routerLink="/login" title="Entrar"><img src="/icons/user-round.svg" alt="" /><span>Entrar</span></a>
         <a routerLink="/registro" title="Criar conta"><span>Criar conta</span></a>

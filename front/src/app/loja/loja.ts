@@ -9,6 +9,7 @@ import { flavor, LojaState, MAX_QUANTIDADE, podeComprar, ShopProduct, weight } f
 import { API_BASE_URL, AuthService } from '../auth/auth.service';
 import { OpcaoEntrega, Pedido, PedidoService, TipoEntrega } from '../pedidos/pedido.service';
 import { CarrinhoValidado, ConsultaVitrine, FiltrosVitrine, ItemValidado, Ordem, VitrineService } from './vitrine.service';
+import { AdminBarra } from './admin-barra';
 
 export const PAGE_SIZE = 12;
 const ORDENS: Ordem[] = ['nome', 'menor-preco', 'maior-preco'];
@@ -28,7 +29,7 @@ function idPositivo(valor: string | null): number | null {
 
 @Component({
   selector: 'app-loja',
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, TitleCasePipe],
+  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, TitleCasePipe, AdminBarra],
   templateUrl: './loja.html',
   styleUrl: './loja.scss',
 })

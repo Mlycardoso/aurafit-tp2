@@ -5,35 +5,19 @@
         <span>AuraFit <small>Administração</small></span>
       </a>
 
-      <nav aria-label="Cadastros administrativos">
-        <span class="nav-label">Cadastros</span>
-        <a routerLink="/admin/fornecedores" routerLinkActive="active" (click)="closeMenu()">
-          <img src="icons/package-plus.svg" alt="" />Fornecedores
-        </a>
-        <a routerLink="/admin/usuarios" routerLinkActive="active" (click)="closeMenu()"
-          ><img src="icons/users.svg" alt="" />Usuários</a
-        >
-        <a routerLink="/admin/clientes" routerLinkActive="active" (click)="closeMenu()"
-          ><img src="icons/tags.svg" alt="" />Clientes</a
-        >
-        <a routerLink="/admin/pedidos" routerLinkActive="active" (click)="closeMenu()"
-          ><img src="icons/shopping-bag.svg" alt="" />Produtos vendidos</a
-        >
-        <a routerLink="/admin/produtos" routerLinkActive="active" (click)="closeMenu()">
-          <img src="icons/package-plus.svg" alt="" />
-          Produtos
-        </a>
-        <a routerLink="/admin/marcas" routerLinkActive="active" (click)="closeMenu()">
-          <img src="icons/package-plus.svg" alt="" />
-          Marcas
-        </a>
-        <a routerLink="/admin/categorias" routerLinkActive="active" (click)="closeMenu()">
-          <img src="icons/tags.svg" alt="" />
-          Categorias
-        </a>
+      <nav aria-label="Administração">
+        <span class="nav-label">Vendas</span>
+        <a routerLink="/admin/pedidos" routerLinkActive="active" (click)="closeMenu()"><img src="icons/clipboard-list.svg" alt="" />Pedidos</a>
+        <span class="nav-label">Catálogo</span>
+        <a routerLink="/admin/produtos" routerLinkActive="active" (click)="closeMenu()"><img src="icons/package.svg" alt="" />Produtos</a>
+        <a routerLink="/admin/categorias" routerLinkActive="active" (click)="closeMenu()"><img src="icons/folder-tree.svg" alt="" />Categorias</a>
+        <a routerLink="/admin/marcas" routerLinkActive="active" (click)="closeMenu()"><img src="icons/badge.svg" alt="" />Marcas</a>
+        <span class="nav-label">Pessoas</span>
+        <a routerLink="/admin/clientes" routerLinkActive="active" (click)="closeMenu()"><img src="icons/contact.svg" alt="" />Clientes</a>
+        <a routerLink="/admin/usuarios" routerLinkActive="active" (click)="closeMenu()"><img src="icons/user-cog.svg" alt="" />Usuários</a>
+        <span class="nav-label">Compras</span>
+        <a routerLink="/admin/fornecedores" routerLinkActive="active" (click)="closeMenu()"><img src="icons/truck.svg" alt="" />Fornecedores</a>
       </nav>
-
-      <div class="sidebar-footer"><a class="store-link" routerLink="/loja" (click)="closeMenu()"><img src="icons/arrow-up-right.svg" alt="" />Ver loja</a><span class="status-dot"></span></div>
     </aside>
 
     <button class="backdrop" aria-label="Fechar menu" (click)="closeMenu()"></button>
@@ -53,7 +37,7 @@
           <span>{{auth.usuario()?.nome || 'Administrador'}}</span>
         </div>
         <div class="topbar-actions">
-          <a class="store-link" routerLink="/loja" aria-label="Ver loja"><img src="icons/arrow-up-right.svg" alt="" />Ver loja</a>
+          <a class="store-link" routerLink="/loja"><img src="icons/store.svg" alt="" />Ver loja</a>
           <button type="button" class="logout-button" (click)="sair()">Sair</button>
         </div>
       </header>

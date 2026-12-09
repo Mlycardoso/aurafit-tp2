@@ -6,6 +6,9 @@
     <h1>{{ id ? 'Editar produto' : 'Novo produto' }}</h1>
     <p class="page-description">Cadastre as informações comerciais e vincule o produto a uma categoria.</p>
   </div>
+  @if (id) {
+    <a class="btn btn-secondary" [routerLink]="['/loja/produto', id]"><img src="icons/store.svg" alt="" />Ver na loja</a>
+  }
 </section>
 
 @if (id && !loading() && !loadFailed()) {
