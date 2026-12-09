@@ -9,6 +9,11 @@ public final class FornecedorResponseMapper {
     private FornecedorResponseMapper() {}
 
     public static FornecedorResponseDTO toResponse(Fornecedor fornecedor) {
+        return toResponse(fornecedor, null);
+    }
+
+    /** Com a quantidade de produtos vinculados (listagem administrativa). */
+    public static FornecedorResponseDTO toResponse(Fornecedor fornecedor, Long quantidadeProdutos) {
         var municipio = fornecedor.municipio;
         var estado = municipio.estado;
         return new FornecedorResponseDTO(
@@ -18,6 +23,7 @@ public final class FornecedorResponseMapper {
                 new MunicipioResponse(municipio.getId(), municipio.nome, municipio.codigoIbge,
                         new EstadoResponse(estado.getId(), estado.nome, estado.sigla)),
                 fornecedor.cnpj, fornecedor.ativo,
-                fornecedor.telefones.isEmpty() ? java.util.List.of(fornecedor.telefone) : java.util.List.copyOf(fornecedor.telefones));
+                fornecedor.telefones.isEmpty() ? java.util.List.of(fornecedor.telefone) : java.util.List.copyOf(fornecedor.telefones),
+                quantidadeProdutos);
     }
 }

@@ -18,9 +18,17 @@ public class FornecedorResource {
     public PageResponse<FornecedorResponseDTO> buscarTodos(
             @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
             @QueryParam("pageSize") @DefaultValue("10")
-            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
-        return PageResponse.of(service.findAll(page, pageSize), page, pageSize, service.count(),
-                FornecedorResponseMapper::toResponse);
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize,
+            @QueryParam("q") @jakarta.validation.constraints.Size(max = 120, message = "A busca deve ter no máximo 120 caracteres.") String q,
+            @QueryParam("uf") @Pattern(regexp = "[A-Za-z]{2}", message = "Informe a UF com 2 letras.") String uf,
+            @QueryParam("municipio") @jakarta.validation.constraints.Size(max = 120, message = "O município deve ter no máximo 120 caracteres.") String municipio,
+            @QueryParam("situacao") @DefaultValue("todos")
+            @Pattern(regexp = br.unitins.tp2.dto.FornecedorFiltro.SITUACOES, message = "Situação inválida. Use todos, ativos ou inativos.") String situacao,
+            @QueryParam("sort") @DefaultValue("nome")
+            @Pattern(regexp = br.unitins.tp2.dto.FornecedorFiltro.ORDENS, message = "Ordenação inválida.") String sort,
+            @QueryParam("dir") @DefaultValue("asc")
+            @Pattern(regexp = br.unitins.tp2.dto.FornecedorFiltro.DIRECOES, message = "Direção inválida. Use asc ou desc.") String dir) {
+        return service.buscar(new br.unitins.tp2.dto.FornecedorFiltro(q, uf, municipio, situacao, sort, dir), page, pageSize);
     }
     @GET @Path("/nome/{nome}")
     public PageResponse<FornecedorResponseDTO> buscarPorNome(@PathParam("nome") String nome,
@@ -49,6 +57,10 @@ public class FornecedorResource {
     @jakarta.ws.rs.PATCH @Path("{id}/inativar")
     public void inativar(@PathParam("id") long id) {
         service.delete(id);
+    }
+    @jakarta.ws.rs.PATCH @Path("{id}/reativar")
+    public void reativar(@PathParam("id") long id) {
+        service.reativar(id);
     }
     // Compatibilidade: DELETE tambem apenas inativa, preservando vinculos e historico.
     @DELETE @Path("{id}")
