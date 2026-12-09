@@ -28,3 +28,11 @@ input:focus { outline: 2px solid #268567; outline-offset: 1px; }
 .payment-note { padding: 12px 14px; border-left: 3px solid #a8cdbb; color: #56665b; background: #f3f7f4; font-size: 12px; line-height: 1.5; }
 .back { display: inline-flex; margin-top: 18px; text-decoration: none; }
 @media (max-width: 560px) { .auth-card { padding: 25px 20px; } .fields { grid-template-columns: 1fr; } }
+// Medidor de força da senha (orientação; o bloqueio é o mínimo de caracteres).
+.strength { display: grid; gap: 6px; color: #5b665f; font-size: 12px; }
+.strength-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.strength-bar i { height: 5px; border-radius: 3px; background: #e3e8e5; }
+.strength[data-nivel="1"] .strength-bar i:nth-child(-n+1) { background: #a21f4c; }
+.strength[data-nivel="2"] .strength-bar i:nth-child(-n+2) { background: #b86a12; }
+.strength[data-nivel="3"] .strength-bar i:nth-child(-n+3) { background: #2f7d5b; }
+.strength[data-nivel="4"] .strength-bar i { background: #246047; }

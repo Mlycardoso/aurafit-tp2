@@ -18,7 +18,7 @@ public final class AuthDTOs {
     public record LogoutRequest(@NotBlank(message = "Sessão inválida. Entre novamente.") String refreshToken) {}
     public record RegistroRequest(
             @NotBlank(message = "Informe a senha.")
-            @Size(min = 15, max = 128, message = "A senha deve ter entre 15 e 128 caracteres.") String senha,
+            @Size(min = 10, max = 128, message = "A senha deve ter entre 10 e 128 caracteres.") String senha,
             @NotNull(message = "Informe os dados do cliente.") @Valid ClienteRequestDTO cliente) {}
     public record UsuarioAuth(Long id, String nome, String email, List<String> roles, ClienteResponseDTO cliente) {}
     public record TokenResponse(String accessToken, String refreshToken, long expiresIn, UsuarioAuth usuario) {}

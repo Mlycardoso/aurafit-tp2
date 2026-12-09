@@ -6,7 +6,16 @@
     <div class="fields">
       <div class="field full"><label for="nome">Nome completo</label><input id="nome" formControlName="nome" autocomplete="name" /></div>
       <div class="field"><label for="email">E-mail</label><input id="email" type="email" formControlName="email" autocomplete="email" /></div>
-      <div class="field"><label for="senha">Senha (mínimo 15 caracteres)</label><input id="senha" type="password" formControlName="senha" autocomplete="new-password" /></div>
+      <div class="field full"><label for="senha">Senha (mínimo {{senhaMinima}} caracteres)</label>
+        <div class="password"><input id="senha" [type]="showPassword() ? 'text' : 'password'" formControlName="senha" autocomplete="new-password" aria-describedby="senha-forca" /><button type="button" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="showPassword()">{{showPassword() ? 'Ocultar' : 'Mostrar'}}</button></div>
+        <div id="senha-forca" class="strength" [attr.data-nivel]="forca().nivel" aria-live="polite">
+          <span class="strength-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <small><strong>Força: {{forca().rotulo}}.</strong> {{forca().dica}}</small>
+        </div>
+      </div>
+      <div class="field full"><label for="confirmacaoSenha">Confirme a senha</label><input id="confirmacaoSenha" [type]="showPassword() ? 'text' : 'password'" formControlName="confirmacaoSenha" autocomplete="new-password" />
+        @if (form.controls.confirmacaoSenha.touched && form.controls.confirmacaoSenha.hasError('diferente')) { <small class="field-error">As senhas não coincidem.</small> }
+      </div>
       <div class="field"><label for="telefone">Telefone com DDD</label><input id="telefone" inputmode="numeric" formControlName="telefone" autocomplete="tel" /></div>
       <div class="field"><label for="cep">CEP (somente números)</label><input id="cep" inputmode="numeric" formControlName="cep" autocomplete="postal-code" /></div>
       <div class="field full"><label for="logradouro">Logradouro</label><input id="logradouro" formControlName="logradouro" autocomplete="street-address" /></div>
