@@ -20,7 +20,10 @@ export class PedidoService {
   criar(tipoEntrega: TipoEntrega, itens: { produtoId: number; quantidade: number }[]) {
     return this.http.post<Pedido>(this.url, { tipoEntrega, itens });
   }
-  meus() { return this.http.get<Pedido[]>(this.url + '/meus'); }
+  /** Pedidos do cliente autenticado, do mais recente para o mais antigo. */
+  meus(page = 0, pageSize = 10) { return this.http.get<PageResponse<Pedido>>(this.url + '/meus', { params: { page, pageSize } }); }
+  /** Um pedido; o cliente só recebe os próprios (outro id responde 404). */
+  buscar(id: number) { return this.http.get<Pedido>(`${this.url}/${id}`); }
   /** Frete e prazo definidos no back-end (fonte única). */
   opcoesEntrega() { return this.http.get<OpcaoEntrega[]>(this.url + '/opcoes-entrega'); }
   listar(page: number, pageSize: number, status?: StatusPedido | '', nome?: string) {

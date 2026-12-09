@@ -40,7 +40,12 @@ public class PedidoResource {
     public java.util.List<PedidoDTOs.OpcaoEntrega> opcoesEntrega() { return service.opcoesEntrega(); }
 
     @GET @Path("/meus") @RolesAllowed("CLIENTE")
-    public java.util.List<PedidoDTOs.Response> mine(@Context SecurityContext context) { return service.mine(context); }
+    public PageResponse<PedidoDTOs.Response> mine(@Context SecurityContext context,
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("10")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
+        return service.mine(context, page, pageSize);
+    }
 
     @GET @RolesAllowed("ADMIN")
     public PageResponse<PedidoDTOs.Response> list(@QueryParam("status") StatusPedido status,

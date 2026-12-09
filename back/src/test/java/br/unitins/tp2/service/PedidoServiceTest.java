@@ -137,6 +137,23 @@ class PedidoServiceTest {
         assertNotNull(em.find(Cliente.class, fixture.cliente.getId()));
     }
 
+    @Test @TestTransaction
+    void meusPedidosSaoPaginadosDoMaisRecente() {
+        Fixture fixture = fixture(10);
+        var primeiro = comprar(fixture, 1);
+        var segundo = comprar(fixture, 1);
+        var terceiro = comprar(fixture, 1);
+        var pagina0 = service.mine(context(fixture.subject), 0, 2);
+        assertEquals(3, pagina0.totalItems());
+        assertEquals(2, pagina0.totalPages());
+        assertEquals(List.of(terceiro.id(), segundo.id()), pagina0.items().stream().map(PedidoDTOs.Response::id).toList());
+        var pagina1 = service.mine(context(fixture.subject), 1, 2);
+        assertEquals(List.of(primeiro.id()), pagina1.items().stream().map(PedidoDTOs.Response::id).toList());
+        // Outro cliente nao ve estes pedidos.
+        Fixture outro = fixture(1);
+        assertEquals(0, service.mine(context(outro.subject), 0, 10).totalItems());
+    }
+
     private PedidoDTOs.Response comprar(Fixture fixture, int quantidade) {
         return service.create(new PedidoDTOs.CreateRequest(TipoEntrega.NORMAL,
                 List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), quantidade))), context(fixture.subject));

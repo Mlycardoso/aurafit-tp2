@@ -82,10 +82,12 @@ public class PedidoService {
     }
 
     @Transactional
-    public List<PedidoDTOs.Response> mine(SecurityContext context) {
+    public PageResponse<PedidoDTOs.Response> mine(SecurityContext context, int page, int size) {
         Usuario usuario = usuarioAutenticado(context);
-        if (usuario.cliente == null) return List.of();
-        return pedidos.find("cliente.id = ?1 order by dataHora desc", usuario.cliente.getId()).list().stream().map(PedidoService::response).toList();
+        if (usuario.cliente == null) return PageResponse.of(List.<Pedido>of(), page, size, 0, PedidoService::response);
+        long clienteId = usuario.cliente.getId();
+        var result = pedidos.find("cliente.id = ?1 order by dataHora desc, id desc", clienteId);
+        return PageResponse.of(result.page(page, size).list(), page, size, pedidos.count("cliente.id", clienteId), PedidoService::response);
     }
 
     @Transactional

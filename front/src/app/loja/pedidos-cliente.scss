@@ -1,0 +1,27 @@
+// "Meus pedidos" e detalhe do pedido do cliente.
+:host { display: block; min-height: 100vh; background: #fff; color: #292d2c; }
+.page { max-width: 1100px; margin: auto; padding: 42px 24px; }
+.back { color: #bc2457; font-weight: 700; text-decoration: none; }
+.eyebrow { margin: 22px 0 6px; color: #bc2457; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+.orders { display: grid; gap: 12px; margin: 26px 0; padding: 0; list-style: none; }
+.order { padding: 18px 20px; border: 1px solid #dce7df; border-top: 3px solid #a8cdbb; border-radius: 5px; }
+.order-head { display: flex; justify-content: space-between; gap: 14px; align-items: start; }
+.order h2 { margin: 0 0 6px; font-size: 18px; }
+.order h2 a { color: inherit; }
+.muted, small { color: #5b665f; }
+.items { margin-top: 14px; padding-top: 10px; border-top: 1px solid #e4eae6; }
+.linha, .total { display: flex; justify-content: space-between; gap: 12px; margin: 6px 0; }
+.total { margin-top: 12px; font-size: 17px; }
+.badge { padding: 5px 9px; border-radius: 14px; background: #deeee7; color: #315745; font-size: 12px; white-space: nowrap; }
+.badge.enviado { background: #fde8ef; color: #8f1d43; }
+.detalhes { color: #bc2457; font-weight: 700; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.pagination a, .pagination span.off { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid #d6dcd9; border-radius: 5px; color: #292d2c; text-decoration: none; }
+.pagination span.off { color: #a3aca6; }
+.grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; margin-top: 22px; align-items: start; }
+address { font-style: normal; line-height: 1.6; }
+@media (max-width: 700px) {
+  .page { padding: 28px 16px; }
+  .order-head { flex-direction: column; }
+  .grid { grid-template-columns: 1fr; }
+}
