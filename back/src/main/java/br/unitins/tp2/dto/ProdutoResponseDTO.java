@@ -17,15 +17,22 @@ public record ProdutoResponseDTO(
         MarcaResponseDTO marca,
         java.util.List<FornecedorResumo> fornecedores, String sku, String sabor, Integer pesoGramas, String imagemUrl,
         String gtin,
-        NutricaoResponseDTO nutricao) {
+        NutricaoResponseDTO nutricao,
+        Boolean zeroLactose, Boolean vegano, Boolean semAcucar, String ingredientes,
+        /** So no detalhe, na criacao e na edicao; nas listas fica null (a colecao e lazy). */
+        java.util.List<AlergenoDTO> alergenos) {
 
     public record FornecedorResumo(Long id, String nome, boolean ativo) {}
 
     public static ProdutoResponseDTO valueOf(Produto produto) {
-        return valueOf(produto, null);
+        return montar(produto, null, false);
     }
 
     public static ProdutoResponseDTO valueOf(Produto produto, ProdutoNutricao nutricao) {
+        return montar(produto, nutricao, true);
+    }
+
+    private static ProdutoResponseDTO montar(Produto produto, ProdutoNutricao nutricao, boolean detalhe) {
         return new ProdutoResponseDTO(
                 produto.getId(),
                 produto.getNome(),
@@ -39,6 +46,8 @@ public record ProdutoResponseDTO(
                         .map(f -> new FornecedorResumo(f.getId(), f.nome, f.ativo)).toList(), produto.getSku(), produto.getSabor(), produto.getPesoGramas(),
                 produto.getImagemChave() == null ? null : "/produtos/" + produto.getId() + "/imagem?v=" + produto.getImagemChave().substring(produto.getImagemChave().lastIndexOf('/') + 1),
                 produto.getGtin(),
-                NutricaoResponseDTO.valueOf(nutricao));
+                NutricaoResponseDTO.valueOf(nutricao),
+                produto.getZeroLactose(), produto.getVegano(), produto.getSemAcucar(), produto.getIngredientes(),
+                detalhe ? AlergenoDTO.lista(produto.getAlergenos()) : null);
     }
 }

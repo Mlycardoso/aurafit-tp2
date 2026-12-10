@@ -1,3 +1,4 @@
+import { AlergenoDeclarado } from '../shared/composicao';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
@@ -30,6 +31,13 @@ export interface ProdutoVitrine {
   gtin?: string | null;
   /** Só no detalhe (/vitrine/produtos/{id}); nas listas e no carrinho vem null. */
   nutricao?: NutricaoVitrine | null;
+  /** Selos (null = não informado); também nas listas. */
+  zeroLactose?: boolean | null;
+  vegano?: boolean | null;
+  semAcucar?: boolean | null;
+  /** Só no detalhe. */
+  ingredientes?: string | null;
+  alergenos?: AlergenoDeclarado[] | null;
 }
 
 /** Tabela nutricional pública, por porção, com os cálculos feitos pela API. */

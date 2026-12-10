@@ -37,7 +37,14 @@ public final class VitrineDTOs {
             int limiteCompra,
             String gtin,
             /** So no detalhe ({@code /vitrine/produtos/{id}}); nas listas e no carrinho fica null. */
-            NutricaoVitrine nutricao) {}
+            NutricaoVitrine nutricao,
+            /** Selos (null = nao informado); colunas do produto, presentes tambem nas listas. */
+            Boolean zeroLactose,
+            Boolean vegano,
+            Boolean semAcucar,
+            /** So no detalhe; nas listas e no carrinho ficam null. */
+            String ingredientes,
+            List<AlergenoDTO> alergenos) {}
 
     /**
      * Tabela nutricional publica, por porcao, com os calculos para a loja. Sem datas de importacao ou atualizacao.

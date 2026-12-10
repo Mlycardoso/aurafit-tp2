@@ -14,6 +14,7 @@ import java.util.Set;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import br.unitins.tp2.dto.AlergenoDTO;
 import br.unitins.tp2.dto.PageResponse;
 import br.unitins.tp2.dto.VitrineDTOs;
 import br.unitins.tp2.dto.VitrineDTOs.Disponibilidade;
@@ -114,7 +115,7 @@ public class VitrineService {
     public ProdutoVitrine detalhar(long id) {
         Produto produto = produtos.findByIdOptional(id)
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado."));
-        return paraVitrine(produto, nutricoes.findById(produto.getId()));
+        return paraVitrine(produto, nutricoes.findById(produto.getId()), true);
     }
 
     @Transactional
@@ -167,10 +168,11 @@ public class VitrineService {
     }
 
     public ProdutoVitrine paraVitrine(Produto produto) {
-        return paraVitrine(produto, null);
+        return paraVitrine(produto, null, false);
     }
 
-    private ProdutoVitrine paraVitrine(Produto produto, ProdutoNutricao nutricao) {
+    /** {@code detalhe}: inclui ingredientes e alergenos (colecao lazy, lida so no detalhe). */
+    private ProdutoVitrine paraVitrine(Produto produto, ProdutoNutricao nutricao, boolean detalhe) {
         boolean vendavel = produto.estaAVenda();
         Disponibilidade disponibilidade = disponibilidade(produto, vendavel);
         boolean compravel = disponibilidade == Disponibilidade.DISPONIVEL || disponibilidade == Disponibilidade.ULTIMAS_UNIDADES;
@@ -179,7 +181,10 @@ public class VitrineService {
                 new Referencia(produto.getCategoria().getId(), produto.getCategoria().getNome()),
                 produto.getMarca() == null ? null : new Referencia(produto.getMarca().getId(), produto.getMarca().getNome()),
                 disponibilidade, vendavel, compravel ? limitePorItem : 0,
-                produto.getGtin(), paraVitrine(nutricao, produto.getPesoGramas()));
+                produto.getGtin(), paraVitrine(nutricao, produto.getPesoGramas()),
+                produto.getZeroLactose(), produto.getVegano(), produto.getSemAcucar(),
+                detalhe ? produto.getIngredientes() : null,
+                detalhe ? AlergenoDTO.lista(produto.getAlergenos()) : null);
     }
 
     static VitrineDTOs.NutricaoVitrine paraVitrine(ProdutoNutricao n, Integer pesoGramas) {

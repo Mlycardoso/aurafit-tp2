@@ -167,6 +167,19 @@ public class ProdutoServiceImpl implements ProdutoService {
         produto.setSabor(normalize(dto.sabor()));
         produto.setPesoGramas(dto.pesoGramas());
         produto.setGtin(normalize(dto.gtin()));
+        produto.setZeroLactose(dto.zeroLactose());
+        produto.setVegano(dto.vegano());
+        produto.setSemAcucar(dto.semAcucar());
+        produto.setIngredientes(normalize(dto.ingredientes()));
+        if (dto.alergenos() != null) {
+            var novos = dto.alergenos().stream()
+                    .map(a -> new br.unitins.tp2.model.AlergenoProduto(a.alergeno(), a.tipo())).toList();
+            if (novos.stream().map(br.unitins.tp2.model.AlergenoProduto::getAlergeno).distinct().count() != novos.size()) {
+                throw ValidationException.of("alergenos", "Não repita o mesmo alergênico.");
+            }
+            produto.getAlergenos().clear();
+            produto.getAlergenos().addAll(novos);
+        }
         produto.setNome(dto.nome().trim());
         produto.setDescricao(normalize(dto.descricao()));
         produto.setPreco(dto.preco());

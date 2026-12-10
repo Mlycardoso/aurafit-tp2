@@ -152,6 +152,33 @@
             }
           }
         </fieldset>
+        <fieldset class="full-field composition-fieldset">
+          <legend>Composição e alergênicos</legend>
+          <p class="nutrition-source">Preencha conforme o rótulo. "Não informado" é diferente de "Não": use-o quando o rótulo não declarar.</p>
+          <div class="form-grid three-columns">
+            @for (s of selos; track s.nome) {
+              <div class="field"><label [for]="s.nome">{{ s.rotulo }}</label>
+                <select [id]="s.nome" [formControlName]="s.nome">
+                  <option value="">Não informado</option><option value="sim">Sim</option><option value="nao">Não</option>
+                </select>
+              </div>
+            }
+          </div>
+          <div class="field"><label for="ingredientes">Ingredientes (opcional)</label>
+            <textarea id="ingredientes" formControlName="ingredientes" maxlength="4000" rows="3" placeholder="Como no rótulo, na mesma ordem"></textarea>
+            <small>{{ form.controls.ingredientes.value.length }}/4000 caracteres</small>
+          </div>
+          <div class="allergen-grid" formGroupName="alergenos" role="group" aria-labelledby="alergenos-titulo">
+            <p id="alergenos-titulo" class="allergen-title">Alergênicos declarados no rótulo</p>
+            @for (a of alergenosOpcoes; track a.valor) {
+              <div class="field"><label [for]="'alergeno-' + a.valor">{{ a.nome }}</label>
+                <select [id]="'alergeno-' + a.valor" [formControlName]="a.valor">
+                  <option value="">Não declarado</option><option value="CONTEM">Contém</option><option value="PODE_CONTER">Pode conter</option>
+                </select>
+              </div>
+            }
+          </div>
+        </fieldset>
         <fieldset class="full-field">
           <legend>Fornecedores</legend>
           @for (fornecedor of fornecedores(); track fornecedor.id) {

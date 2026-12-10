@@ -193,3 +193,43 @@ describe('GTIN e tabela nutricional', () => {
     expect(el.textContent).toContain('Informe a porção em gramas');
   });
 });
+
+describe('Composição e alergênicos', () => {
+  it('carrega selos, ingredientes e alergênicos e envia a lista completa', async () => {
+    const update = vi.fn().mockReturnValue(of({ id: 1 }));
+    TestBed.configureTestingModule({
+      imports: [ProdutoFormulario],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+        { provide: ProdutoService, useValue: { update, findById: () => of({
+          nome: 'Whey', preco: 99, estoque: 1, ativo: true, categoria: { id: 1, nome: 'Concentrado', ativo: true }, marca: null,
+          zeroLactose: true, vegano: false, semAcucar: null, ingredientes: 'Proteína do soro do leite.',
+          alergenos: [{ alergeno: 'LEITE', tipo: 'CONTEM' }] }) } },
+        { provide: CategoriaService, useValue: { opcoes: () => of([{ id: 1, nome: 'Concentrado', ativo: true }]) } },
+        { provide: MarcaService, useValue: { opcoes: () => of([]) } },
+        { provide: FornecedorService, useValue: { listarOpcoes: () => of([]) } },
+      ],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(ProdutoFormulario);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const sel = (id: string) => el.querySelector('#' + id) as HTMLSelectElement;
+    expect(sel('zeroLactose').value).toBe('sim');
+    expect(sel('vegano').value).toBe('nao');
+    expect(sel('semAcucar').value).toBe('');
+    expect(sel('alergeno-LEITE').value).toBe('CONTEM');
+    const soja = sel('alergeno-SOJA');
+    soja.value = 'PODE_CONTER';
+    soja.dispatchEvent(new Event('change'));
+    const vegano = sel('vegano');
+    vegano.value = '';
+    vegano.dispatchEvent(new Event('change'));
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(update).toHaveBeenCalledWith(1, expect.objectContaining({
+      zeroLactose: true, vegano: null, semAcucar: null, ingredientes: 'Proteína do soro do leite.',
+      alergenos: [{ alergeno: 'LEITE', tipo: 'CONTEM' }, { alergeno: 'SOJA', tipo: 'PODE_CONTER' }] }));
+  });
+});

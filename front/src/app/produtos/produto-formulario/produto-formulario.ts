@@ -12,6 +12,7 @@ import { MarcaService } from '../../marcas/marca.service';
 import { Fornecedor, FornecedorService } from '../../fornecedores/fornecedor.service';
 import { getApiError } from '../../shared/api-error';
 import { gtinValidator } from '../../shared/gtin';
+import { ALERGENOS, AlergenoDeclarado, SeloForm, TipoAlergeno, seloDoForm, seloParaForm } from '../../shared/composicao';
 import { FonteNutricao, Nutricao, NutricaoPayload, NutricaoValores, avisosNutricao } from '../nutricao';
 import { ProdutoPayload } from '../produto.model';
 import { ProdutoService } from '../produto.service';
@@ -31,6 +32,10 @@ const gramas = (obrigatorio: boolean) => [
     .nutrient-sub { border-left: 2px solid #deeee7; padding-left: 12px; }
     .alert.warning { background: #fff8e8; border-color: #f0d9a6; color: #75551a; margin: 16px 0 0; }
     .nutrition-warnings ul { margin: 6px 0 0; padding-left: 18px; }
+    .composition-fieldset > * + * { margin-top: 12px; }
+    .three-columns, .allergen-grid { display: grid; gap: 12px 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .allergen-title { font-weight: 700; grid-column: 1 / -1; margin: 4px 0 0; }
+    @media (max-width: 640px) { .three-columns, .allergen-grid { grid-template-columns: minmax(0, 1fr); } }
   `,
 })
 export class ProdutoFormulario {
@@ -64,6 +69,13 @@ export class ProdutoFormulario {
     idsFornecedores: this.fb.nonNullable.control<number[]>([]),
     ativo: [true],
     gtin: ['', gtinValidator],
+    // Composição: selos tri-estado ('' = não informado) e um campo por alergênico ('' = não declarado).
+    zeroLactose: this.fb.nonNullable.control<SeloForm>(''),
+    vegano: this.fb.nonNullable.control<SeloForm>(''),
+    semAcucar: this.fb.nonNullable.control<SeloForm>(''),
+    ingredientes: ['', Validators.maxLength(4000)],
+    alergenos: this.fb.nonNullable.group(
+      Object.fromEntries(ALERGENOS.map((a) => [a.valor, this.fb.nonNullable.control<'' | TipoAlergeno>('')]))),
     temNutricao: [false],
     // Desabilitado enquanto "Informar tabela nutricional" estiver desmarcado (fica fora da validação).
     nutricao: this.fb.group({
@@ -96,6 +108,12 @@ export class ProdutoFormulario {
     { nome: 'sodioMg', rotulo: 'Sódio (mg)', obrigatorio: false },
   ];
   /** Fonte e data da tabela carregada; mantidas ao salvar (uma tabela nova é MANUAL). */
+  protected readonly alergenosOpcoes = ALERGENOS;
+  protected readonly selos: { nome: 'zeroLactose' | 'vegano' | 'semAcucar'; rotulo: string }[] = [
+    { nome: 'zeroLactose', rotulo: 'Zero lactose' },
+    { nome: 'vegano', rotulo: 'Vegano' },
+    { nome: 'semAcucar', rotulo: 'Sem açúcar' },
+  ];
   protected readonly fonteNutricao = signal<FonteNutricao>('MANUAL');
   protected readonly importadoEm = signal<string | null>(null);
 
@@ -153,6 +171,11 @@ export class ProdutoFormulario {
             idsFornecedores: produto.fornecedores?.map(f => f.id) ?? [],
             ativo: produto.ativo,
             gtin: produto.gtin ?? '',
+            zeroLactose: seloParaForm(produto.zeroLactose),
+            vegano: seloParaForm(produto.vegano),
+            semAcucar: seloParaForm(produto.semAcucar),
+            ingredientes: produto.ingredientes ?? '',
+            alergenos: Object.fromEntries((produto.alergenos ?? []).map((a) => [a.alergeno, a.tipo])),
           });
           if (produto.nutricao) this.carregarNutricao(produto.nutricao);
           }
@@ -187,6 +210,15 @@ export class ProdutoFormulario {
       ativo: value.ativo,
       gtin: value.gtin.trim() || null,
       nutricao: value.temNutricao ? this.nutricaoPayload() : null,
+      zeroLactose: seloDoForm(value.zeroLactose),
+      vegano: seloDoForm(value.vegano),
+      semAcucar: seloDoForm(value.semAcucar),
+      ingredientes: value.ingredientes.trim() || null,
+      // Sempre a lista completa (o formulário carregou a atual): campo vazio = não declarado.
+      alergenos: ALERGENOS.flatMap((a): AlergenoDeclarado[] => {
+        const tipo = value.alergenos[a.valor];
+        return tipo ? [{ alergeno: a.valor, tipo }] : [];
+      }),
     };
     const salvar = this.id ? this.service.update(this.id, payload) : this.service.create(payload);
     // Desmarcar a tabela de um produto que já tinha uma: remove depois de salvar o produto.

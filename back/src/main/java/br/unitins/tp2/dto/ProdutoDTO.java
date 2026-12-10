@@ -46,5 +46,16 @@ public record ProdutoDTO(
                 message = "O GTIN deve ter 8, 12, 13 ou 14 dígitos, sem espaços ou pontuação.") String gtin,
 
         /** Tabela nutricional; null ou omitida preserva a atual (para remover, DELETE /produtos/{id}/nutricao). */
-        @jakarta.validation.Valid NutricaoDTO nutricao) {
+        @jakarta.validation.Valid NutricaoDTO nutricao,
+
+        /** Selos (V6): null = nao informado; e gravado como veio (inclusive null). */
+        Boolean zeroLactose,
+        Boolean vegano,
+        Boolean semAcucar,
+
+        @Length(max = 4000, message = "Os ingredientes devem ter no máximo 4000 caracteres.") String ingredientes,
+
+        /** null ou omitida preserva; [] remove todos; lista preenchida substitui (sem repetir alergeno). */
+        @jakarta.validation.constraints.Size(max = 20, message = "Informe no máximo 20 alergênicos.")
+        java.util.List<@NotNull(message = "Alergênico inválido.") @jakarta.validation.Valid AlergenoDTO> alergenos) {
 }

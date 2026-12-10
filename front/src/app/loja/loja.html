@@ -366,6 +366,10 @@
                   <p>Informações nutricionais ainda não cadastradas. Consulte o rótulo do fabricante.</p>
                 }
               </details>
+              <details class="composition-details" open>
+                <summary>Ingredientes e alergênicos</summary>
+                <app-composicao-produto [produto]="p" />
+              </details>
               @if (p.nutricao; as nutricao) {
                 <details class="nutrition-details" open>
                   <summary>Tabela nutricional</summary>
