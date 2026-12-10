@@ -1,0 +1,68 @@
+{
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "aurafit.emails",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "aurafit.emails.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "aurafit.emails",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-dead-letter-exchange": "aurafit.emails.dlx",
+        "x-dead-letter-routing-key": "email"
+      }
+    },
+    {
+      "name": "aurafit.emails.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "classic",
+        "x-message-ttl": 1209600000
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "aurafit.emails",
+      "vhost": "/",
+      "destination": "aurafit.emails",
+      "destination_type": "queue",
+      "routing_key": "email",
+      "arguments": {}
+    },
+    {
+      "source": "aurafit.emails.dlx",
+      "vhost": "/",
+      "destination": "aurafit.emails.dlq",
+      "destination_type": "queue",
+      "routing_key": "email",
+      "arguments": {}
+    }
+  ]
+}

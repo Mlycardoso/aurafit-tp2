@@ -1,0 +1,7 @@
+# AuraFit - painéis web da VPS local, só para desenvolvimento e demonstração (opcional).
+# Uso: docker compose -f docker-compose.yml -f compose.dev.yaml up -d
+# Portas apenas em 127.0.0.1; o docker-compose.yml principal continua publicando só o Nginx.
+services:
+  rabbitmq:
+    ports:
+      - "127.0.0.1:15672:15672"
