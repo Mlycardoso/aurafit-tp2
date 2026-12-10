@@ -47,7 +47,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
 - Restrinja DTOs ao necessario; nunca retorne senha/hash.
 
 ## Pedidos e estoque
-- `PedidoService.create` usa o cliente vinculado ao usuario autenticado, exige cliente ativo e produto a venda (`estaAVenda()`), valida o estoque com `LockModeType.PESSIMISTIC_WRITE` e baixa a quantidade na mesma transacao. Estoque insuficiente ou produto indisponivel responde 422.
+- `PedidoService.create` usa o cliente vinculado ao usuario autenticado, exige cliente ativo e produto a venda (`estaAVenda()`), valida o estoque com `LockModeType.PESSIMISTIC_WRITE` e baixa a quantidade na mesma transacao. Estoque insuficiente ou produto indisponivel responde 422. Antes de travar qualquer produto, o pedido aplica o mesmo limite da vitrine (`aurafit.loja.limite-por-item`, 10) somando linhas repetidas do mesmo produto; acima disso, 422.
 - O pedido guarda snapshots de nome do cliente, endereco, nome do produto, SKU e preco unitario. Nao recalcule nem altere pedidos antigos a partir do cadastro atual.
 - Frete e prazo sao fixos e vivem so em `TipoEntrega` (exposto em `GET /pedidos/opcoes-entrega`): NORMAL R$ 14,90 em 7 dias uteis; RAPIDA R$ 29,90 em 2 dias uteis; sabado e domingo nao contam, feriados nao sao considerados. A mensagem de estoque insuficiente nao revela a quantidade.
 - Status `PENDENTE` -> `ENVIADO` (V7): `PATCH /pedidos/{id}/enviar` trava o pedido, grava `dataEnvio` e, se ja estiver enviado, responde 409 (`ConflitoException`, problem+json). Pedidos enviados antes da V7 ficam com `dataEnvio` null. O banco recusa pendente com `dataenvio`. Reabrir pedido enviado ainda nao existe.

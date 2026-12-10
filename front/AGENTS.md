@@ -12,7 +12,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `front/`.
 ## Autenticacao e sessao
 - `auth/auth.service.ts` chama somente a API (`/auth/login`, `/auth/registro`, `/auth/refresh`, `/auth/logout`, `/auth/me`); o navegador nao fala com o Keycloak.
 - O access token fica em memoria; o refresh token fica em `sessionStorage` (por aba) e a sessao e restaurada no `provideAppInitializer`. Abrir uma nova aba sem `opener` nao herda a sessao. Nunca guarde senha no navegador nem mova tokens para `localStorage` sem decisao explicita.
-- `auth.interceptor.ts` envia o bearer apenas para a URL da API, tenta um refresh apos 401 e leva a `/acesso-negado` em 403.
+- `auth.interceptor.ts` envia o bearer apenas para a URL da API, tenta um refresh apos 401 e leva a `/acesso-negado` em 403. Refresh recusado encerra a sessao; 429 no refresh (limite do Nginx, mais folgado que o do login) so falha a chamada e mantem a sessao.
 - `authGuard`, `roleGuard` (com `data.roles`) e `guestGuard` protegem as rotas. Eles melhoram a navegacao, mas a autorizacao real e a do back-end.
 - `/admin` exige `ADMIN`; `/loja/checkout` e `/loja/meus-pedidos` exigem `CLIENTE`.
 

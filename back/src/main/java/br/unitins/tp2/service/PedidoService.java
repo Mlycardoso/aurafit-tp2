@@ -27,6 +27,7 @@ import br.unitins.tp2.repository.PedidoRepository;
 import br.unitins.tp2.repository.ProdutoRepository;
 import br.unitins.tp2.repository.UsuarioRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -41,8 +42,16 @@ public class PedidoService {
     @Inject UsuarioRepository usuarios;
     @Inject EntityManager entityManager;
 
+    /** Mesmo limite da vitrine e do carrinho (`aurafit.loja.limite-por-item`), somando linhas repetidas do mesmo produto. */
+    @ConfigProperty(name = "aurafit.loja.limite-por-item", defaultValue = "10")
+    int limitePorItem;
+
     @Transactional
     public PedidoDTOs.Response create(PedidoDTOs.CreateRequest request, SecurityContext context) {
+        Map<Long, Integer> porProduto = new HashMap<>();
+        for (PedidoDTOs.ItemRequest item : request.itens())
+            if (porProduto.merge(item.produtoId(), item.quantidade(), Integer::sum) > limitePorItem)
+                throw new UnprocessableException("Limite de " + limitePorItem + " unidades por produto em cada pedido. Diminua a quantidade e tente novamente.");
         Usuario usuario = usuarioAutenticado(context);
         Cliente cliente = usuario.cliente;
         if (cliente == null || !cliente.ativo) throw new NotFoundException("Cadastro de cliente não encontrado.");

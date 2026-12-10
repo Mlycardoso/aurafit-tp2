@@ -33,6 +33,8 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
         context: request.context.set(RETRIED, true),
       }))),
       catchError((refreshError) => {
+        // 429 = limite de renovações do Nginx: a sessão continua válida, só esta chamada falha.
+        if (refreshError instanceof HttpErrorResponse && refreshError.status === 429) return throwError(() => refreshError);
         auth.limparSessao();
         void router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
         return throwError(() => refreshError);

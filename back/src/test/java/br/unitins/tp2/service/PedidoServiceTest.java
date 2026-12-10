@@ -164,6 +164,20 @@ class PedidoServiceTest {
     }
 
     @Test @TestTransaction
+    void limiteDeDezUnidadesPorProdutoSomaLinhasRepetidasENaoBaixaEstoque() {
+        Fixture fixture = fixture(30);
+        var acima = assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> comprar(fixture, 11));
+        assertTrue(String.valueOf(acima.getResponse().getEntity()).startsWith("Limite de 10 unidades por produto"));
+        long id = fixture.produto.getId();
+        assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> service.create(
+                new PedidoDTOs.CreateRequest(TipoEntrega.NORMAL,
+                        List.of(new PedidoDTOs.ItemRequest(id, 6), new PedidoDTOs.ItemRequest(id, 5))), context(fixture.subject)));
+        assertEquals(30, fixture.produto.getEstoque());
+        comprar(fixture, 10);
+        assertEquals(20, fixture.produto.getEstoque());
+    }
+
+    @Test @TestTransaction
     void produtoDeCategoriaInativaNaoPodeSerComprado() {
         Fixture fixture = fixture(10);
         Categoria categoria = new Categoria();
