@@ -14,6 +14,11 @@ public record ImportacaoOpenFoodFactsDTO(
         String marca,
         /** null quando o Open Food Facts nao informa a porcao em gramas. fonte = OPEN_FOOD_FACTS. */
         NutricaoDTO nutricao,
+        /**
+         * Valores por 100 g, quando o Open Food Facts os tem (null se nenhum). Sem a porcao, o admin informa a
+         * porcao do rotulo e a tela calcula a tabela por porcao a partir destes valores.
+         */
+        Por100g por100g,
         String ingredientes,
         List<AlergenoDTO> alergenos,
         /** Tags de alergenos fora da lista controlada (ex.: en:mustard), para o admin avaliar. */
@@ -25,4 +30,11 @@ public record ImportacaoOpenFoodFactsDTO(
         List<String> avisos,
         LocalDateTime importadoEm,
         String atribuicao) {
+
+    /** Valores por 100 g do produto (sodio em mg); campos sem informacao ficam null. */
+    public record Por100g(java.math.BigDecimal valorEnergeticoKcal, java.math.BigDecimal carboidratosG,
+            java.math.BigDecimal acucaresTotaisG, java.math.BigDecimal acucaresAdicionadosG, java.math.BigDecimal proteinasG,
+            java.math.BigDecimal gordurasTotaisG, java.math.BigDecimal gordurasSaturadasG, java.math.BigDecimal gordurasTransG,
+            java.math.BigDecimal fibraAlimentarG, java.math.BigDecimal sodioMg) {
+    }
 }

@@ -100,8 +100,11 @@ public class ImportacaoOpenFoodFactsService {
 
         BigDecimal porcao = porcao(p);
         NutricaoDTO nutricao = null;
+        ImportacaoOpenFoodFactsDTO.Por100g por100g = por100g(p.path("nutriments"));
         if (porcao == null) {
-            avisos.add("O Open Food Facts não informa a porção em gramas: preencha a tabela nutricional pelo rótulo.");
+            avisos.add(por100g == null
+                    ? "O Open Food Facts não informa a porção em gramas: preencha a tabela nutricional pelo rótulo."
+                    : "O Open Food Facts não informa a porção em gramas. Informe a porção do rótulo para calcular a tabela a partir dos valores por 100 g.");
         } else {
             JsonNode n = p.path("nutriments");
             Conversor c = new Conversor(n, porcao);
@@ -154,8 +157,35 @@ public class ImportacaoOpenFoodFactsService {
             avisos.add("Os ingredientes foram cortados em 4000 caracteres.");
 
         String nome = p.path("product_name_pt").asText("").isBlank() ? p.path("product_name").asText(null) : p.path("product_name_pt").asText();
-        return new ImportacaoOpenFoodFactsDTO(gtin, texto(nome, 200), texto(p.path("brands").asText(null), 200), nutricao,
+        return new ImportacaoOpenFoodFactsDTO(gtin, texto(nome, 200), texto(p.path("brands").asText(null), 200), nutricao, por100g,
                 ingredientesCortados, listaAlergenos, naoMapeados, zeroLactose, vegano, semAcucar, avisos, importadoEm, ATRIBUICAO);
+    }
+
+    /** Valores por 100 g (kcal pelo kJ e sodio pelo sal quando faltarem); null se nao houver nenhum. */
+    static ImportacaoOpenFoodFactsDTO.Por100g por100g(JsonNode n) {
+        BigDecimal kcal = cem(n, "energy-kcal");
+        if (kcal == null) {
+            BigDecimal kj = cem(n, "energy-kj");
+            kcal = kj == null ? null : kj.divide(new BigDecimal("4.184"), 6, RoundingMode.HALF_UP);
+        }
+        BigDecimal sodioG = cem(n, "sodium");
+        if (sodioG == null) {
+            BigDecimal sal = cem(n, "salt");
+            sodioG = sal == null ? null : sal.divide(new BigDecimal("2.5"), 6, RoundingMode.HALF_UP);
+        }
+        BigDecimal sodioMg = sodioG == null ? null : sodioG.multiply(BigDecimal.valueOf(1000));
+        List<BigDecimal> valores = java.util.Arrays.asList(kcal, cem(n, "carbohydrates"), cem(n, "sugars"), cem(n, "added-sugars"),
+                cem(n, "proteins"), cem(n, "fat"), cem(n, "saturated-fat"), cem(n, "trans-fat"), cem(n, "fiber"), sodioMg);
+        if (valores.stream().allMatch(java.util.Objects::isNull)) return null;
+        List<BigDecimal> r = valores.stream().map(v -> v == null ? null : v.setScale(2, RoundingMode.HALF_UP)).toList();
+        return new ImportacaoOpenFoodFactsDTO.Por100g(r.get(0), r.get(1), r.get(2), r.get(3), r.get(4), r.get(5), r.get(6),
+                r.get(7), r.get(8), r.get(9));
+    }
+
+    /** {@code <campo>_100g}; negativo vira null. */
+    private static BigDecimal cem(JsonNode n, String campo) {
+        BigDecimal v = numero(n.path(campo + "_100g"));
+        return v == null || v.signum() < 0 ? null : v;
     }
 
     static boolean temDados(JsonNode p) {

@@ -91,9 +91,26 @@ public class ImportacaoOpenFoodFactsServiceTest {
         var r = service.preVisualizar(semPorcao);
         assertNull(r.nutricao());
         assertEquals("Soro de leite", r.ingredientes());
-        assertTrue(r.avisos().get(0).contains("não informa a porção"));
-        assertNull(service.preVisualizar(ml).nutricao());
+        assertTrue(r.avisos().get(0).contains("Informe a porção do rótulo"), r.avisos().get(0));
+        // Sem a porcao, os valores por 100 g vao para a tela calcular a tabela com a porcao informada pelo admin.
+        assertEquals(0, new java.math.BigDecimal("80").compareTo(r.por100g().proteinasG()));
+        assertNull(r.por100g().carboidratosG());
+        var semNada = service.preVisualizar(ml);
+        assertNull(semNada.nutricao());
+        assertNull(semNada.por100g());
+        assertTrue(semNada.avisos().get(0).contains("preencha a tabela nutricional pelo rótulo"));
         assertTrue(String.join(" ", service.preVisualizar(inconsistente).avisos()).contains("Proteína maior que a porção"));
+    }
+
+    @Test
+    void por100gUsaKjESalQuandoFaltamEIgnoraNegativos() {
+        String g = gtin("200000000006");
+        fake.cadastrar(g, "{\"product_name\":\"Whey teste\",\"nutriments\":{\"energy-kj_100g\":1673.6,\"salt_100g\":0.25,"
+            + "\"proteins_100g\":80,\"fat_100g\":-1}}");
+        var p = service.preVisualizar(g).por100g();
+        assertEquals(0, new BigDecimal("400").compareTo(p.valorEnergeticoKcal()));
+        assertEquals(0, new BigDecimal("100").compareTo(p.sodioMg()), "sal / 2,5 = sódio; g → mg");
+        assertNull(p.gordurasTotaisG());
     }
 
     @Test

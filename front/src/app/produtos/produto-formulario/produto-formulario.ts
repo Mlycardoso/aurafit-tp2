@@ -17,6 +17,8 @@ import { FonteNutricao, Nutricao, NutricaoPayload, NutricaoValores, avisosNutric
 import { ProdutoPayload } from '../produto.model';
 import { ProdutoService } from '../produto.service';
 import { ProdutoImagem } from '../produto-imagem';
+import { AplicacaoOff, ValoresAtuais } from '../importacao-off';
+import { ImportacaoOffPainel } from '../importacao-off-painel';
 
 const DUAS_CASAS = /^\d+(\.\d{1,2})?$/;
 const gramas = (obrigatorio: boolean) => [
@@ -24,7 +26,7 @@ const gramas = (obrigatorio: boolean) => [
 
 @Component({
   selector: 'app-produto-formulario',
-  imports: [ReactiveFormsModule, RouterLink, ProdutoImagem, DatePipe],
+  imports: [ReactiveFormsModule, RouterLink, ProdutoImagem, DatePipe, ImportacaoOffPainel],
   templateUrl: './produto-formulario.html',
   styles: `
     .nutrition-fieldset .form-grid { margin-top: 12px; }
@@ -35,6 +37,8 @@ const gramas = (obrigatorio: boolean) => [
     .composition-fieldset > * + * { margin-top: 12px; }
     .three-columns, .allergen-grid { display: grid; gap: 12px 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .allergen-title { font-weight: 700; grid-column: 1 / -1; margin: 4px 0 0; }
+    .off-busca { align-self: flex-start; margin-top: 4px; }
+    .alert.success { background: #eef8f2; border-color: #b8dfc7; color: #1f5e3a; grid-column: 1 / -1; margin: 0; }
     @media (max-width: 640px) { .three-columns, .allergen-grid { grid-template-columns: minmax(0, 1fr); } }
   `,
 })
@@ -115,6 +119,10 @@ export class ProdutoFormulario {
     { nome: 'semAcucar', rotulo: 'Sem açúcar' },
   ];
   protected readonly fonteNutricao = signal<FonteNutricao>('MANUAL');
+  /** Busca no Open Food Facts em pré-visualização; um objeto novo por busca recria o painel. */
+  private readonly importacao = signal<{ gtin: string; atual: ValoresAtuais } | null>(null);
+  protected readonly importacoes = computed(() => { const i = this.importacao(); return i ? [i] : []; });
+  protected readonly avisoImportacao = signal('');
   protected readonly importadoEm = signal<string | null>(null);
 
   private readonly temNutricao = toSignal(this.form.controls.temNutricao.valueChanges, { initialValue: false });
@@ -264,6 +272,58 @@ export class ProdutoFormulario {
       sodioMg: opcional(n.sodioMg),
       fonte: this.fonteNutricao(),
       importadoEm: this.fonteNutricao() === 'OPEN_FOOD_FACTS' ? this.importadoEm() : null,
+    };
+  }
+
+  /** GTIN preenchido e válido: libera "Buscar no Open Food Facts". */
+  protected gtinPronto(): boolean {
+    const c = this.form.controls.gtin;
+    return !!c.value.trim() && c.valid;
+  }
+
+  protected buscarOpenFoodFacts(): void {
+    const c = this.form.controls.gtin;
+    c.markAsTouched();
+    if (!this.gtinPronto()) return;
+    this.avisoImportacao.set('');
+    this.importacao.set({ gtin: c.value.trim(), atual: this.valoresAtuais() });
+  }
+
+  protected descartarImportacao(): void { this.importacao.set(null); }
+
+  /** Leva a pré-visualização para o formulário; nada é gravado até salvar o produto. */
+  protected aplicarImportacao(a: AplicacaoOff): void {
+    const f = this.form.controls;
+    if (a.nutricao) {
+      f.temNutricao.setValue(true);
+      const { fonte, importadoEm, ...valores } = a.nutricao;
+      f.nutricao.patchValue({ ...valores, medidaCaseira: valores.medidaCaseira || f.nutricao.controls.medidaCaseira.value });
+      f.nutricao.markAllAsTouched();
+      this.fonteNutricao.set(fonte);
+      this.importadoEm.set(importadoEm ?? null);
+    }
+    if (a.ingredientes !== null) f.ingredientes.setValue(a.ingredientes);
+    if (a.zeroLactose) f.zeroLactose.setValue('sim');
+    if (a.vegano) f.vegano.setValue('sim');
+    if (a.semAcucar) f.semAcucar.setValue('sim');
+    if (a.alergenos) {
+      const declarados = a.alergenos;
+      const valores: Record<string, '' | TipoAlergeno> = Object.fromEntries(ALERGENOS.map((x) =>
+        [x.valor, declarados.find((d) => d.alergeno === x.valor)?.tipo ?? '']));
+      f.alergenos.setValue(valores);
+    }
+    this.form.markAsDirty();
+    this.importacao.set(null);
+    this.avisoImportacao.set('Dados do Open Food Facts aplicados ao formulário. Revise os campos e clique em Salvar para gravar.');
+  }
+
+  private valoresAtuais(): ValoresAtuais {
+    const v = this.form.getRawValue();
+    return {
+      nutricao: v.temNutricao ? v.nutricao : null,
+      ingredientes: v.ingredientes,
+      alergenos: v.alergenos,
+      zeroLactose: v.zeroLactose, vegano: v.vegano, semAcucar: v.semAcucar,
     };
   }
 

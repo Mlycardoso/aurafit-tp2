@@ -5,6 +5,7 @@ import { API_BASE_URL } from '../auth/auth.service';
 
 import { PageResponse } from '../shared/page-response.model';
 import { Produto, ProdutoPayload } from './produto.model';
+import { ImportacaoOff } from './importacao-off';
 
 export type SituacaoProduto = 'todos' | 'ativos' | 'inativos';
 
@@ -32,6 +33,11 @@ export class ProdutoService {
 
   update(id: number, payload: ProdutoPayload): Observable<Produto> {
     return this.http.put<Produto>(`${this.url}/${id}`, payload);
+  }
+
+  /** Pré-visualização do Open Food Facts pelo GTIN (a API consulta; nada é gravado). */
+  importarOpenFoodFacts(gtin: string): Observable<ImportacaoOff> {
+    return this.http.get<ImportacaoOff>(`${API_BASE_URL}/nutricao/importar/${encodeURIComponent(gtin)}`);
   }
 
   /** Remove a tabela nutricional (enviar nutricao null no update apenas a preserva). */

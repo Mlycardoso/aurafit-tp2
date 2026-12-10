@@ -54,7 +54,13 @@
           } @else if (form.controls.gtin.touched && form.controls.gtin.hasError('gtinVerificador')) {
             <small class="field-error">O dígito verificador não confere. Confira o código no rótulo.</small>
           }
+          <button type="button" class="btn btn-secondary off-busca" [disabled]="!gtinPronto()" (click)="buscarOpenFoodFacts()">Buscar no Open Food Facts</button>
         </div>
+        @for (imp of importacoes(); track imp) {
+          <app-importacao-off-painel class="full-field" [gtin]="imp.gtin" [atual]="imp.atual"
+            (aplicar)="aplicarImportacao($event)" (descartar)="descartarImportacao()" />
+        }
+        @if (avisoImportacao()) { <div class="alert success" role="status">{{ avisoImportacao() }}</div> }
         <div class="field">
           <label for="categoria">Categoria</label>
           <select id="categoria" formControlName="idCategoria">

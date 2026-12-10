@@ -233,3 +233,95 @@ describe('Composição e alergênicos', () => {
       alergenos: [{ alergeno: 'LEITE', tipo: 'CONTEM' }, { alergeno: 'SOJA', tipo: 'PODE_CONTER' }] }));
   });
 });
+
+describe('Importacao do Open Food Facts no formulario', () => {
+  const resposta = {
+    gtin: '7891234567895', nomeProduto: 'Whey Teste', marca: null, nutricao: null,
+    por100g: { valorEnergeticoKcal: 400, carboidratosG: 10, acucaresTotaisG: null, acucaresAdicionadosG: null, proteinasG: 80,
+      gordurasTotaisG: 5, gordurasSaturadasG: null, gordurasTransG: null, fibraAlimentarG: null, sodioMg: 100 },
+    ingredientes: 'Proteína do soro do leite (fictício).', alergenos: [{ alergeno: 'LEITE', tipo: 'CONTEM' }], alergenosNaoMapeados: [],
+    zeroLactose: null, vegano: null, semAcucar: true, avisos: [], importadoEm: '2026-12-10T15:00:00', atribuicao: 'Open Food Facts (ODbL).',
+  };
+
+  it('busca pelo GTIN, aplica ao formulario so depois de confirmar e salva com a fonte OFF', async () => {
+    const create = vi.fn().mockReturnValue(of({ id: 9 }));
+    const importarOpenFoodFacts = vi.fn().mockReturnValue(of(resposta));
+    TestBed.configureTestingModule({
+      imports: [ProdutoFormulario],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+        { provide: ProdutoService, useValue: { create, importarOpenFoodFacts } },
+        { provide: MarcaService, useValue: { opcoes: () => of([]) } },
+        { provide: FornecedorService, useValue: { listarOpcoes: () => of([]) } },
+        { provide: CategoriaService, useValue: { opcoes: () => of([{ id: 1, nome: 'Concentrado', ativo: true }]) } },
+      ],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(ProdutoFormulario);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const botao = (texto: string) => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes(texto)) as HTMLButtonElement;
+    const digitar = (sel: string, valor: string) => {
+      const i = el.querySelector(sel) as HTMLInputElement; i.value = valor; i.dispatchEvent(new Event('input')); fixture.detectChanges();
+    };
+
+    expect(botao('Buscar no Open Food Facts').disabled).toBe(true);
+    digitar('#gtin', '7891234567890');
+    expect(botao('Buscar no Open Food Facts').disabled).toBe(true);
+    digitar('#gtin', '7891234567895');
+    botao('Buscar no Open Food Facts').click();
+    fixture.detectChanges();
+    expect(importarOpenFoodFacts).toHaveBeenCalledWith('7891234567895');
+    expect(el.querySelector('app-importacao-off-painel')).toBeTruthy();
+    // Nada muda no formulario so por buscar.
+    expect((el.querySelector('#temNutricao') as HTMLInputElement).checked).toBe(false);
+
+    digitar('#off-porcao', '30');
+    botao('Aplicar ao formulário').click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-importacao-off-painel')).toBeNull();
+    expect(el.textContent).toContain('clique em Salvar para gravar');
+    expect((el.querySelector('#temNutricao') as HTMLInputElement).checked).toBe(true);
+    expect((el.querySelector('#porcaoG') as HTMLInputElement).value).toBe('30');
+    expect(el.textContent).toContain('Fonte: Open Food Facts');
+    expect(create).not.toHaveBeenCalled();
+
+    digitar('#nome', 'Whey importado');
+    digitar('#preco', '99.9');
+    const categoria = el.querySelector('#categoria') as HTMLSelectElement;
+    categoria.selectedIndex = 1; categoria.dispatchEvent(new Event('change')); fixture.detectChanges();
+    el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      gtin: '7891234567895', ingredientes: 'Proteína do soro do leite (fictício).', semAcucar: true, vegano: null,
+      alergenos: [{ alergeno: 'LEITE', tipo: 'CONTEM' }],
+      nutricao: expect.objectContaining({ porcaoG: 30, proteinasG: 24, valorEnergeticoKcal: 120, sodioMg: 30,
+        fonte: 'OPEN_FOOD_FACTS', importadoEm: '2026-12-10T15:00:00' }),
+    }));
+  });
+
+  it('descartar fecha a pre-visualizacao sem alterar nada', async () => {
+    TestBed.configureTestingModule({
+      imports: [ProdutoFormulario],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
+        { provide: ProdutoService, useValue: { importarOpenFoodFacts: () => of(resposta) } },
+        { provide: MarcaService, useValue: { opcoes: () => of([]) } },
+        { provide: FornecedorService, useValue: { listarOpcoes: () => of([]) } },
+        { provide: CategoriaService, useValue: { opcoes: () => of([]) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(ProdutoFormulario);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const gtin = el.querySelector('#gtin') as HTMLInputElement;
+    gtin.value = '7891234567895'; gtin.dispatchEvent(new Event('input')); fixture.detectChanges();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Buscar no Open Food Facts'))!.click();
+    fixture.detectChanges();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Descartar'))!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('app-importacao-off-painel')).toBeNull();
+    expect((el.querySelector('#ingredientes') as HTMLTextAreaElement).value).toBe('');
+  });
+});

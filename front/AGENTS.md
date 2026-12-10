@@ -29,6 +29,9 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `front/`.
 - Preserve busca ao digitar com cancelamento de requisicoes anteriores. Reinicie a pagina ao mudar filtro e ajuste-a ao remover o ultimo item.
 - Teste CEP valido, inexistente e indisponivel; nao mantenha municipio/UF confirmados para um CEP que foi alterado.
 
+## Importacao do Open Food Facts (admin)
+- No formulario do produto, "Buscar no Open Food Facts" (GTIN valido) abre `produtos/importacao-off-painel.ts`: comparacao atual x importado, avisos de sanidade, alergenicos fora da lista destacados, atribuicao ODbL. So "Aplicar ao formulario" altera os campos; nada e gravado ate salvar o produto. Regras puras em `produtos/importacao-off.ts`: sem a porcao, pede a porcao do rotulo e calcula pela tabela por 100 g; selos so viram "Sim"; campos sem dados (ingredientes, alergenicos, medida caseira) mantem o atual.
+
 ## Loja, carrinho e pedidos
 - Carrinho e favoritos persistem no `localStorage` por ID de produto; nao os apresente como sincronizados com a conta.
 - A loja usa so a API publica `/vitrine` (`loja/vitrine.service.ts`): busca, filtros, ordenacao e paginacao no servidor, com o estado na URL; o carrinho e validado em `POST /vitrine/carrinho/validar`. Nao use `ProdutoService` (`/produtos`, somente ADMIN) na loja.
