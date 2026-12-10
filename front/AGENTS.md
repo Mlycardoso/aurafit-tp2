@@ -59,6 +59,7 @@ npm test -- --watch=false
 npm run build
 ```
 
+- A suite roda inteira de uma vez (`npm test -- --watch=false`). `vitest-base.config.ts` (lido por `runnerConfig: true` no `angular.json`) limita o Vitest a 3 workers: com um worker por nucleo, cada um com jsdom, a falta de memoria causava timeouts aleatorios de 5 s. Nao aumente o tempo limite para esconder lentidao.
 - `npm ci` instala as dependencias do lockfile; nao e necessario repeti-lo em toda alteracao.
 - Use o CLI local pelos scripts npm, sem exigir instalacao global.
 - O acesso usual em desenvolvimento e `http://127.0.0.1:4200/loja` ou `/admin`; na VPS local, `http://localhost/loja`. Nao encerre um servidor desconhecido para liberar porta.
