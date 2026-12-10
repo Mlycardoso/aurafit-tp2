@@ -20,6 +20,7 @@ public class AuthService {
     @Inject KeycloakClient keycloak;
     @Inject UsuarioRepository usuarios;
     @Inject ClienteService clientes;
+    @Inject CepService ceps;
 
     @Transactional
     public AuthDTOs.TokenResponse login(String email, String password) {
@@ -60,6 +61,9 @@ public class AuthService {
         String email = customer.email().strip().toLowerCase(Locale.ROOT);
         if (usuarios.find("lower(email)", email).firstResult() != null)
             throw new KeycloakException(409, "Já existe um usuário com este e-mail.");
+        // Confirma o CEP antes de criar a conta no Keycloak: com o ViaCEP fora do ar (503), nada e criado
+        // e o cliente pode tentar de novo com o mesmo e-mail (o banco desfaz, mas o Keycloak nao).
+        ceps.consultar(customer.cep());
         var account = keycloak.createUser(customer.nome(), email, request.senha(), false);
         keycloak.setRoles(account.id(), List.of(Perfil.CLIENTE.name()));
         var normalized = new ClienteRequestDTO(customer.nome().strip(), email, customer.telefone(), customer.cep(),

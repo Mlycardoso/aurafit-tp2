@@ -6,6 +6,7 @@ import { Subscription, finalize } from 'rxjs';
 import { AuthService, MUITAS_TENTATIVAS } from './auth.service';
 import { SENHA_MAXIMA, SENHA_MINIMA, forcaSenha, senhasIguais } from './senha-forca';
 import { errosPorCampo, focarPrimeiroInvalido } from '../shared/form-erros';
+import { CEP_INDISPONIVEL, erroConsultaCep } from '../shared/api-error';
 
 /** Mensagem do navegador para cada campo (a API repete a validação). */
 const MENSAGENS: Record<string, string> = {
@@ -50,6 +51,8 @@ export class Registro {
   readonly cidade = signal('');
   readonly consultandoCep = signal(false);
   readonly cepErro = signal('');
+  /** 503 ao salvar (CEP não confirmado agora): o alerta oferece "Tentar novamente" sem perder o que foi digitado. */
+  readonly podeTentarDeNovo = signal(false);
   private consultaCep?: Subscription;
 
   constructor() {
@@ -67,20 +70,23 @@ export class Registro {
     });
   }
 
-  consultarCep(): void {
+  /** Confirma o CEP na API; `depois` roda só se confirmar (usado para continuar o envio). */
+  consultarCep(depois?: () => void): void {
     const cep = this.form.controls.cep.value;
     this.consultaCep?.unsubscribe();
     this.consultandoCep.set(true); this.cepErro.set('');
     this.consultaCep = this.auth.consultarCep(cep).subscribe({
       next: (endereco) => {
-        this.form.patchValue({ logradouro: endereco.logradouro, bairro: endereco.bairro });
+        // Não sobrescreve o que o cliente já digitou (ex.: nova tentativa depois do serviço de CEP voltar).
+        const { logradouro, bairro } = this.form.getRawValue();
+        this.form.patchValue({ logradouro: logradouro || endereco.logradouro, bairro: bairro || endereco.bairro });
         this.cidade.set(`${endereco.municipio} / ${endereco.uf}`);
         this.cepConfirmado.set(cep);
         this.consultandoCep.set(false);
+        depois?.();
       },
       error: (e) => {
-        this.cepErro.set(e.status === 400 ? 'CEP não encontrado. Confira os números.'
-          : 'Não foi possível consultar o CEP agora. Tente novamente.');
+        this.cepErro.set(erroConsultaCep(e));
         this.consultandoCep.set(false);
       },
     });
@@ -104,12 +110,13 @@ export class Registro {
       return;
     }
     if (this.cepConfirmado() !== this.form.controls.cep.value) {
-      if (!this.consultandoCep() && !this.cepErro()) this.consultarCep();
-      this.cepErro.set(this.cepErro() || 'Aguarde a confirmação do CEP para continuar.');
-      setTimeout(() => document.getElementById('cep')?.focus());
+      // Tenta confirmar de novo (o serviço de CEP pode ter voltado); os dados digitados ficam no formulário.
+      if (this.consultandoCep()) { this.cepErro.set('Aguarde a confirmação do CEP para continuar.'); return; }
+      this.consultarCep(() => this.submit());
+      if (!this.cepConfirmado()) setTimeout(() => document.getElementById('cep')?.focus());
       return;
     }
-    this.busy.set(true); this.error.set(''); this.errosApi.set({});
+    this.busy.set(true); this.error.set(''); this.errosApi.set({}); this.podeTentarDeNovo.set(false);
     const value = this.form.getRawValue();
     const payload = { senha: value.senha, cliente: { nome: value.nome.trim(), email: value.email.trim(), telefone: value.telefone,
       cep: value.cep, logradouro: value.logradouro.trim(), bairro: value.bairro.trim(), numero: value.numero.trim(),
@@ -119,7 +126,9 @@ export class Registro {
       error: (error) => {
         const porCampo = errosPorCampo(error, { telefones: 'telefone' });
         this.errosApi.set(porCampo);
+        this.podeTentarDeNovo.set(error.status === 503);
         this.error.set(error.status === 409 ? 'Este e-mail já possui uma conta.'
+          : error.status === 503 ? (error.error?.detail ?? CEP_INDISPONIVEL)
           : error.status === 429 ? MUITAS_TENTATIVAS
           : error.status === 0 ? 'Não foi possível conectar à loja. Tente novamente.'
           : Object.keys(porCampo).length ? 'Corrija os campos destacados.'

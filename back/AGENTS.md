@@ -58,6 +58,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
 - Clientes e fornecedores usam CepService; no salvamento o servidor confirma o CEP e reutiliza municipio pelo codigo IBGE e estado pela UF.
 - Nao confie em municipio/estado enviados pelo navegador nem crie duplicatas a cada endereco.
 - Preserve erros de CEP inexistente e indisponibilidade externa; nao grave endereco parcialmente confirmado.
+- ViaCEP fora do ar, com erro ou tempo esgotado (`aurafit.cep.timeout-segundos`): `CepService` lanca `ServicoExternoException` -> 503 em problem+json com `CepService.INDISPONIVEL` ("Nao foi possivel confirmar o CEP agora. Seus dados foram mantidos; ..."). Nada e gravado; o cadastro (`/auth/registro`) confirma o CEP antes de criar a conta no Keycloak, para nao deixar conta orfa. CEPs confirmados ficam em cache em memoria (`aurafit.cep.cache-horas`, 24 h) e continuam funcionando com o ViaCEP fora. Municipio e estado seguem vindo so do servidor: nao ha preenchimento manual nem segundo provedor. Nos testes, `CepServiceFake.FORA_DO_AR` (99999000) simula a queda.
 - CPF/CNPJ atualmente possuem verificacoes de formato e regras de duplicidade; nao apresente isso como verificacao de digitos ou consulta a Receita Federal.
 - CNPJ aceita formato alfanumerico conforme o DTO atual. Nao restrinja novamente a apenas numeros sem requisito e analise.
 

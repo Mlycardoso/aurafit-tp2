@@ -80,9 +80,39 @@ describe('Registro', () => {
     auth.consultarCep.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 503 })));
     const registro = TestBed.createComponent(Registro).componentInstance;
     registro.form.controls.cep.setValue('01001000');
-    expect(registro.cepErro()).toContain('Tente novamente');
+    expect(registro.cepErro()).toContain('Não foi possível confirmar o CEP agora');
     registro.consultarCep();
     expect(registro.cepConfirmado()).toBe('01001000');
+  });
+
+  it('ao enviar com o cep ainda nao confirmado consulta de novo e mantem os dados', () => {
+    auth.consultarCep.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 503 })));
+    const registro = TestBed.createComponent(Registro).componentInstance;
+    preencher(registro, '1234567890');
+    expect(registro.cepErro()).toContain('Não foi possível confirmar o CEP agora');
+    registro.form.patchValue({ logradouro: 'Rua digitada', bairro: 'Bairro digitado' });
+    registro.submit();
+    expect(auth.consultarCep).toHaveBeenCalledTimes(2);
+    expect(auth.registrar).toHaveBeenCalledTimes(1);
+    expect(auth.registrar.mock.calls[0][0].cliente.logradouro).toBe('Rua digitada');
+    expect(registro.form.controls.nome.value).toBe('Cliente Teste');
+  });
+
+  it('cadastro com 503 mostra a mensagem da API, mantem os dados e oferece tentar novamente', () => {
+    auth.registrar.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 503, error: { detail: 'Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.' } })));
+    const fixture = TestBed.createComponent(Registro);
+    const registro = fixture.componentInstance;
+    preencher(registro, '1234567890');
+    registro.submit();
+    fixture.detectChanges();
+    expect(registro.error()).toBe('Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.');
+    expect(registro.form.controls.email.value).toBe('cliente@exemplo.test');
+    expect(registro.form.controls.senha.value).toBe('1234567890');
+    const botao = [...fixture.nativeElement.querySelectorAll('.alert button')].find((b: HTMLButtonElement) => b.textContent.includes('Tentar novamente')) as HTMLButtonElement;
+    expect(botao).toBeTruthy();
+    botao.click();
+    expect(auth.registrar).toHaveBeenCalledTimes(2);
+    expect(registro.error()).toBe('');
   });
 
   it('mostra no campo o erro devolvido pela API', () => {

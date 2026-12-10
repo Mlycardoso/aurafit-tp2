@@ -2,6 +2,7 @@ package br.unitins.tp2;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.HashMap;
 import java.util.List;
@@ -92,6 +93,44 @@ class ContaClienteResourceTest {
                 .body("complemento", is("Apto 3")).body("telefone", is("11988887777"))
                 .body("email", is(email)).body("cpf", nullValue()).body("ativo", is(true));
         given().get("/auth/me").then().statusCode(200).body("nome", is("Cliente Conta Editado"));
+    }
+
+    @Inject br.unitins.tp2.service.KeycloakClient keycloak;
+    private static final String MENSAGEM_CEP =
+            "Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.";
+
+    @Test
+    void cadastroComViaCepForaDoArResponde503SemCriarContaEPermiteTentarDeNovo() {
+        email = UUID.randomUUID() + "@example.com";
+        Map<String, Object> cliente = new HashMap<>(Map.of("nome", "Cliente Cep", "email", email, "telefone", "63999999999",
+                "cep", CepServiceFake.FORA_DO_AR, "logradouro", "Rua Teste", "bairro", "Centro", "numero", "1",
+                "telefones", List.of("63999999999")));
+        given().contentType("application/json").body(Map.of("senha", SENHA, "cliente", cliente)).post("/auth/registro")
+                .then().statusCode(503).contentType("application/problem+json").body("detail", is(MENSAGEM_CEP));
+        // Nada criado: nem no banco, nem no Keycloak (o e-mail continua livre).
+        assertNull(QuarkusTransaction.requiringNew().call(() -> usuarios.find("email", email).firstResult()));
+        assertNull(keycloak.findUserByEmail(email));
+        cliente.put("cep", "01001000");
+        given().contentType("application/json").body(Map.of("senha", SENHA, "cliente", cliente)).post("/auth/registro")
+                .then().statusCode(201);
+    }
+
+    @Test
+    @TestSecurity(user = PRINCIPAL, roles = {"CLIENTE"})
+    void minhaContaComViaCepForaDoArResponde503ENaoAlteraNada() {
+        criarConta();
+        var dto = dados();
+        dto.put("cep", CepServiceFake.FORA_DO_AR);
+        given().contentType("application/json").body(dto).put("/auth/me/cliente").then().statusCode(503)
+                .contentType("application/problem+json").body("detail", is(MENSAGEM_CEP));
+        given().get("/auth/me/cliente").then().statusCode(200)
+                .body("nome", is("Cliente Conta")).body("numero", is("10")).body("cep", is("01001000"));
+    }
+
+    @Test
+    void consultaDeCepComViaCepForaDoArResponde503() {
+        given().get("/clientes/cep/" + CepServiceFake.FORA_DO_AR).then().statusCode(503)
+                .contentType("application/problem+json").body("detail", is(MENSAGEM_CEP));
     }
 
     @Test

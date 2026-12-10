@@ -52,6 +52,35 @@ describe('MinhaConta', () => {
     expect(conta.atualizar.mock.calls[0][0].cep).toBe('20040002');
   });
 
+  it('salvar com 503 mostra a mensagem da API, mantem os dados e oferece tentar novamente', () => {
+    conta.atualizar.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 503, error: { detail: 'Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.' } })));
+    const fixture = TestBed.createComponent(MinhaConta);
+    const tela = fixture.componentInstance;
+    fixture.detectChanges();
+    tela.dados.patchValue({ numero: '321' });
+    tela.salvarDados();
+    fixture.detectChanges();
+    expect(tela.dadosErro()).toBe('Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.');
+    expect(tela.dados.controls.numero.value).toBe('321');
+    const botao = [...fixture.nativeElement.querySelectorAll('.alert button')].find((b: HTMLButtonElement) => b.textContent.includes('Tentar novamente')) as HTMLButtonElement;
+    botao.click();
+    expect(conta.atualizar).toHaveBeenCalledTimes(2);
+    expect(conta.atualizar.mock.calls[1][0].numero).toBe('321');
+    expect(tela.dadosMsg()).toContain('Dados salvos');
+  });
+
+  it('cep fora do ar avisa com a mensagem da API e salvar consulta de novo', () => {
+    auth.consultarCep.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 503, error: { detail: 'Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.' } })));
+    const tela = TestBed.createComponent(MinhaConta).componentInstance;
+    tela.dados.controls.cep.setValue('20040002');
+    tela.dados.patchValue({ logradouro: 'Rua digitada', bairro: 'Centro' });
+    expect(tela.cepErro()).toBe('Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.');
+    tela.salvarDados();
+    expect(auth.consultarCep).toHaveBeenCalledTimes(2);
+    expect(conta.atualizar).toHaveBeenCalledTimes(1);
+    expect(conta.atualizar.mock.calls[0][0].logradouro).toBe('Rua digitada');
+  });
+
   it('senha atual incorreta aparece no campo', () => {
     conta.trocarSenha.mockReturnValue(throwError(() => new HttpErrorResponse({
       status: 400, error: { errors: [{ field: 'senhaAtual', message: 'Senha atual incorreta.' }] },

@@ -13,7 +13,7 @@
       <section class="bloco" aria-labelledby="dados-titulo">
         <h2 id="dados-titulo">Dados e endereço de entrega</h2>
         <p class="muted">E-mail: <strong>{{ cadastro()?.email }}</strong>. Para trocar o e-mail ou o CPF, fale com a loja.</p>
-        @if (dadosErro()) { <div class="alert" role="alert">{{ dadosErro() }}</div> }
+        @if (dadosErro()) { <div class="alert" role="alert">{{ dadosErro() }}@if (podeTentarDeNovo()) { <button type="button" class="text-action" [disabled]="salvando()" (click)="salvarDados()">Tentar novamente</button> }</div> }
         @if (dadosMsg()) { <div class="ok" role="status">{{ dadosMsg() }}</div> }
         <form #dadosRef [formGroup]="dados" (ngSubmit)="salvarDados()" novalidate>
           <div class="campos">

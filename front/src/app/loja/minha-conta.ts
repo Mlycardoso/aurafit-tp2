@@ -6,6 +6,7 @@ import { Subscription, finalize } from 'rxjs';
 import { AuthService, MUITAS_TENTATIVAS } from '../auth/auth.service';
 import { SENHA_MAXIMA, SENHA_MINIMA, forcaSenha, senhasIguais } from '../auth/senha-forca';
 import { errosPorCampo, focarPrimeiroInvalido } from '../shared/form-erros';
+import { CEP_INDISPONIVEL, erroConsultaCep } from '../shared/api-error';
 import { ContaCliente, ContaService } from './conta.service';
 
 const MENSAGENS: Record<string, string> = {
@@ -50,6 +51,8 @@ export class MinhaConta {
   readonly cepConfirmado = signal('');
   readonly cidade = signal('');
   readonly consultandoCep = signal(false);
+  /** 503 ao salvar (CEP não confirmado agora): o alerta oferece "Tentar novamente" sem perder o que foi digitado. */
+  readonly podeTentarDeNovo = signal(false);
   readonly cepErro = signal('');
   private consultaCep?: Subscription;
 
@@ -97,19 +100,23 @@ export class MinhaConta {
       numero: c.numero, complemento: c.complemento ?? '' }, { emitEvent: false });
   }
 
-  consultarCep(): void {
+  /** Confirma o CEP na API; `depois` roda só se confirmar (usado para continuar o salvamento). */
+  consultarCep(depois?: () => void): void {
     const cep = this.dados.controls.cep.value;
     this.consultaCep?.unsubscribe();
     this.consultandoCep.set(true); this.cepErro.set('');
     this.consultaCep = this.auth.consultarCep(cep).subscribe({
       next: (e) => {
-        this.dados.patchValue({ logradouro: e.logradouro, bairro: e.bairro }, { emitEvent: false });
+        // Não sobrescreve o que o cliente já digitou (ex.: nova tentativa depois do serviço de CEP voltar).
+        const { logradouro, bairro } = this.dados.getRawValue();
+        this.dados.patchValue({ logradouro: logradouro || e.logradouro, bairro: bairro || e.bairro }, { emitEvent: false });
         this.cidade.set(`${e.municipio} / ${e.uf}`);
         this.cepConfirmado.set(cep);
         this.consultandoCep.set(false);
+        depois?.();
       },
       error: (e) => {
-        this.cepErro.set(e.status === 400 ? 'CEP não encontrado. Confira os números.' : 'Não foi possível consultar o CEP agora. Tente novamente.');
+        this.cepErro.set(erroConsultaCep(e));
         this.consultandoCep.set(false);
       },
     });
@@ -136,12 +143,13 @@ export class MinhaConta {
     if (this.salvando()) return;
     if (this.dados.invalid) { setTimeout(() => focarPrimeiroInvalido(this.dadosRef()?.nativeElement ?? null)); return; }
     if (this.cepConfirmado() !== this.dados.controls.cep.value) {
-      if (!this.consultandoCep() && !this.cepErro()) this.consultarCep();
-      this.cepErro.set(this.cepErro() || 'Aguarde a confirmação do CEP para salvar.');
+      // Tenta confirmar de novo (o serviço de CEP pode ter voltado); os dados digitados ficam no formulário.
+      if (this.consultandoCep()) { this.cepErro.set('Aguarde a confirmação do CEP para salvar.'); return; }
+      this.consultarCep(() => this.salvarDados());
       return;
     }
     const v = this.dados.getRawValue();
-    this.salvando.set(true); this.dadosErro.set(''); this.dadosMsg.set('');
+    this.salvando.set(true); this.dadosErro.set(''); this.dadosMsg.set(''); this.podeTentarDeNovo.set(false);
     this.conta.atualizar({ nome: v.nome.trim(), telefone: v.telefone, cep: v.cep, logradouro: v.logradouro.trim(),
       bairro: v.bairro.trim(), numero: v.numero.trim(), complemento: v.complemento.trim() || null })
       .pipe(finalize(() => this.salvando.set(false))).subscribe({
@@ -153,7 +161,9 @@ export class MinhaConta {
         error: (e) => {
           const porCampo = errosPorCampo(e, { telefones: 'telefone' });
           this.dadosErrosApi.set(porCampo);
-          this.dadosErro.set(Object.keys(porCampo).length ? 'Corrija os campos destacados.' : 'Não foi possível salvar agora. Tente novamente.');
+          this.podeTentarDeNovo.set(e.status === 503);
+          this.dadosErro.set(e.status === 503 ? (e.error?.detail ?? CEP_INDISPONIVEL)
+            : Object.keys(porCampo).length ? 'Corrija os campos destacados.' : 'Não foi possível salvar agora. Tente novamente.');
           setTimeout(() => focarPrimeiroInvalido(this.dadosRef()?.nativeElement ?? null));
         },
       });

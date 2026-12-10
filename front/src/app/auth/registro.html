@@ -1,7 +1,7 @@
 <main class="auth-shell"><section class="auth-card wide" aria-labelledby="register-title">
   <a class="brand" routerLink="/loja"><img src="/logo-aurafit.png" alt="" /><span>AuraFit<small>WHEY, DO SEU JEITO.</small></span></a>
   <p class="eyebrow">Boas-vindas</p><h1 id="register-title">Crie sua conta.</h1><p class="intro">Cadastre seus dados e o endereço para acompanhar suas compras.</p>
-  <div #alertaRef class="alert" role="alert" aria-live="assertive" tabindex="-1" [hidden]="!error()">{{error()}}</div>
+  <div #alertaRef class="alert" role="alert" aria-live="assertive" tabindex="-1" [hidden]="!error()">{{error()}}@if (podeTentarDeNovo()) { <button type="button" class="text-action" [disabled]="busy()" (click)="submit()">Tentar novamente</button> }</div>
   <form #formRef [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <fieldset class="fields">
       <legend>Seus dados</legend>

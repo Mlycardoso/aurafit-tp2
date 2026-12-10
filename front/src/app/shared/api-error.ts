@@ -9,3 +9,15 @@ export function getApiError(error: unknown): string {
   }
   return 'Não foi possível concluir a operação.';
 }
+
+/** Texto padrão do 503 da consulta de CEP (a API manda o mesmo em `detail`). */
+export const CEP_INDISPONIVEL = 'Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.';
+
+/** Mensagem da consulta de CEP: 400 = não encontrado; 503 = serviço de CEP fora do ar (texto da API). */
+export function erroConsultaCep(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    if (error.status === 400) return 'CEP não encontrado. Confira os números.';
+    if (error.status === 503) return error.error?.detail ?? CEP_INDISPONIVEL;
+  }
+  return 'Não foi possível consultar o CEP agora. Tente novamente.';
+}
