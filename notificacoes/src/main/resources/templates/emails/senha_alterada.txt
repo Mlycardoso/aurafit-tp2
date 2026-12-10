@@ -1,0 +1,9 @@
+{#include emails/base.txt}
+{#rotulo}Segurança da conta{/rotulo}
+{#titulo}Sua senha foi alterada{/titulo}
+{#corpo}
+Olá{#if nome}, {nome}{/if}. A senha da sua conta na AuraFit foi alterada em {d.alteradaEm.dataHora} (horário de Brasília). Por segurança, encerramos as sessões que estavam abertas.
+
+Não foi você? Redefina a senha agora mesmo: {d.urlRecuperar}
+{/corpo}
+{/include}

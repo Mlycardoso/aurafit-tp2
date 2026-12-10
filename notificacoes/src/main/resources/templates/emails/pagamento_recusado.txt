@@ -1,0 +1,12 @@
+{#include emails/base.txt}
+{#rotulo}Pedido #{d.pedido.numero}{/rotulo}
+{#titulo}Pagamento não aprovado{/titulo}
+{#corpo}
+Olá{#if nome}, {nome}{/if}. O pagamento do seu pedido por {d.forma.formaPagamento} não foi aprovado.{#if d.motivo} Motivo: {d.motivo}.{/if}
+Abra o pedido para ver o que fazer em seguida.
+
+{#include emails/_pedido.txt /}
+
+Ver pedido: {d.pedido.urlPedido}
+{/corpo}
+{/include}

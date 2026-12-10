@@ -2,7 +2,7 @@
 
 ## Escopo e leitura
 - A AuraFit e uma loja especializada exclusivamente em whey protein.
-- Este repositorio contem duas aplicacoes independentes: Angular em `front/` e API Quarkus em `back/`, comunicando-se por HTTP. A pasta `deploy/` e o `docker-compose.yml` montam a VPS local.
+- Este repositorio contem tres aplicacoes independentes: Angular em `front/` e API Quarkus em `back/`, comunicando-se por HTTP, e o servico de e-mails `notificacoes/` (Quarkus), que recebe eventos da API pela fila do RabbitMQ. A pasta `deploy/` e o `docker-compose.yml` montam a VPS local.
 - Leia este arquivo e o `AGENTS.md` da pasta afetada antes de editar. As instrucoes locais complementam as gerais e prevalecem em detalhes do seu escopo, sem substituir instrucoes superiores.
 - Examine o codigo, configuracoes e testes atuais; nao use conversas antigas, README ou documentos de `docs/` como unica fonte de verdade.
 
@@ -11,7 +11,7 @@
 - Perfis `ADMIN` e `CLIENTE` (roles do realm `aurafit`). A API aplica `@RolesAllowed`/`@PermitAll` em cada resource; os guards do Angular so melhoram a navegacao e nao substituem a verificacao no back-end.
 - Pedidos: o CLIENTE cria pedido com entrega NORMAL ou RAPIDA; o estoque e validado e baixado na mesma transacao, com lock pessimista; o pedido guarda snapshots de cliente, endereco, nome, SKU e preco. O ADMIN lista pedidos e marca como ENVIADO.
 - Imagens de produto em armazenamento S3 compativel (RustFS na VPS local).
-- VPS local: `docker-compose.yml` com Nginx (unico servico publicado), API em perfil `prod`, PostgreSQL 18, Keycloak, RustFS e a tarefa `keycloak-init`. Guia em `docs/DEPLOY_VPS_LOCAL.md`.
+- VPS local: `docker-compose.yml` com Nginx (unico servico publicado), API em perfil `prod`, PostgreSQL 18 (bancos da loja, do Keycloak e do `notificacoes`), Keycloak, RustFS, RabbitMQ, `notificacoes`, Mailpit (SMTP de teste) e as tarefas `keycloak-init` e `db-init`. Guia em `docs/DEPLOY_VPS_LOCAL.md`.
 - O Angular obtem a URL da API de `front/src/environments/`: `http://localhost:8080` em desenvolvimento e `/api` no build de producao, atras do Nginx.
 
 ## Mapa
@@ -25,6 +25,7 @@
 - `back/src/main/java/br/unitins/tp2/`: resources, services, repositories, models, DTOs, mappers e integracoes (Keycloak, CEP, S3).
 - `back/src/main/resources/`: configuracao; `db/migration/` contem as migrations Flyway do perfil `prod`.
 - `back/src/test/`: testes da API e substitutos (`CepServiceFake`, `KeycloakClientFake`).
+- `notificacoes/`: servico Quarkus de e-mails (fila `aurafit.emails` -> SMTP), com templates, idempotencia e DLQ; instrucoes em `notificacoes/AGENTS.md`.
 - `keycloak/aurafit-realm.json`: realm importado na primeira subida do Keycloak.
 - `deploy/`: Nginx, inicializacao do Postgres e do Keycloak, e scripts da VPS (setup, backup, restauracao, troca de senha do admin).
 - `docs/`: guia da VPS, avaliacao do site, kit de SEO e analise de concorrencia.

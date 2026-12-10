@@ -5,3 +5,6 @@ services:
   rabbitmq:
     ports:
       - "127.0.0.1:15672:15672"
+  mailpit:
+    ports:
+      - "127.0.0.1:8025:8025"

@@ -6,3 +6,5 @@ Dockerfile      text eol=lf
 docker-compose.yml text eol=lf
 .env.example    text eol=lf
 *.sql           text eol=lf
+deploy/rabbitmq/definitions.json text eol=lf
+deploy/rabbitmq/enabled_plugins  text eol=lf

@@ -1,6 +1,6 @@
 # AuraFit - VPS local de produção (Docker Compose).
 # Único serviço publicado no host: nginx (${HTTP_PORT:-80}).
-# Banco, Keycloak, RustFS, RabbitMQ e API ficam na rede privada "interna" (sem acesso externo).
+# Banco, Keycloak, RustFS, RabbitMQ, notificacoes, Mailpit e API ficam na rede privada "interna" (sem acesso externo).
 # Antes da primeira subida: bash deploy/scripts/setup-vps.sh   (gera o .env)
 # Guia completo: docs/DEPLOY_VPS_LOCAL.md
 name: aurafit
@@ -127,6 +127,66 @@ services:
       timeout: 10s
       retries: 12
       start_period: 60s
+    networks: [interna]
+    logging: *logging
+
+  # Tarefa a cada subida (idempotente): banco e usuario "notificacoes" no mesmo PostgreSQL.
+  db-init:
+    image: postgres:18
+    restart: "no"
+    entrypoint: ["/bin/bash", "/opt/aurafit/db-init.sh"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aurafit}
+      POSTGRES_USER: ${POSTGRES_USER:-aurafit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      NOTIFICACOES_DB_PASSWORD: ${NOTIFICACOES_DB_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+    volumes:
+      - ./deploy/postgres/db-init.sh:/opt/aurafit/db-init.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [interna]
+    logging: *logging
+
+  # SMTP de teste: captura todos os e-mails (nada sai para a internet). Painel 8025 so pelo
+  # compose.dev.yaml, em 127.0.0.1. Guarda ate 500 mensagens; reiniciar o contêiner apaga a caixa.
+  mailpit:
+    image: axllent/mailpit:v1.28
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: "500"
+    mem_limit: 64m
+    security_opt: ["no-new-privileges:true"]
+    networks: [interna]
+    logging: *logging
+
+  # Servico de e-mails (Fase 2.5): consome aurafit.emails, envia pelo SMTP (Mailpit na VPS local) e
+  # descarta duplicatas pelo eventoId (banco notificacoes). Falha persistente vai para aurafit.emails.dlq.
+  notificacoes:
+    build:
+      context: ./notificacoes
+    image: aurafit/notificacoes:local
+    restart: unless-stopped
+    environment:
+      QUARKUS_PROFILE: prod
+      JAVA_OPTS: "-XX:MaxRAMPercentage=70"
+      DB_URL: jdbc:postgresql://db:5432/notificacoes
+      DB_USERNAME: notificacoes
+      DB_PASSWORD: ${NOTIFICACOES_DB_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-aurafit}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    # So a rede interna: banco, RabbitMQ e SMTP. Com um SMTP real na nuvem, ver docs/DEPLOY_VPS_LOCAL.md.
     networks: [interna]
     logging: *logging
 

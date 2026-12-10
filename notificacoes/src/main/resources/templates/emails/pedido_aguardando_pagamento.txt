@@ -1,0 +1,20 @@
+{#include emails/base.txt}
+{#rotulo}Pedido #{d.pedido.numero}{/rotulo}
+{#titulo}Falta só o pagamento{/titulo}
+{#corpo}
+Olá{#if nome}, {nome}{/if}. Seu pedido foi registrado e aguarda o pagamento por {d.forma.formaPagamento} até {d.expiraEm.dataHora} (horário de Brasília). Depois desse prazo, o pedido expira.
+{#if d.pixCopiaECola}
+
+Pix copia e cola:
+{d.pixCopiaECola}
+{/if}
+{#if d.boletoUrl}
+
+Boleto: {d.boletoUrl}
+{/if}
+
+{#include emails/_pedido.txt /}
+
+Ver pedido: {d.pedido.urlPedido}
+{/corpo}
+{/include}

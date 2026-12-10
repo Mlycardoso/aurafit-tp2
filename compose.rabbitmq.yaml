@@ -1,4 +1,4 @@
-# AuraFit - RabbitMQ para o modo de desenvolvimento (quarkus dev), no padrao do compose.keycloak.yaml.
+# AuraFit - RabbitMQ e Mailpit para o modo de desenvolvimento (quarkus dev), no padrao do compose.keycloak.yaml.
 # Portas so em 127.0.0.1: 5672 (AMQP) e 15672 (painel). Credenciais em back/.env (iniciar-rabbitmq.ps1).
 name: aurafit-rabbitmq
 services:
@@ -21,5 +21,13 @@ services:
       - ./deploy/rabbitmq/iniciar.sh:/opt/aurafit/iniciar.sh:ro
     mem_limit: 384m
     stop_grace_period: 30s
+  # SMTP de teste do modo dev: o notificacoes (quarkus dev) envia para 127.0.0.1:1025; caixa em http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.28
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    mem_limit: 64m
 volumes:
   rabbitmq_data:

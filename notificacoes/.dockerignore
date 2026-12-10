@@ -1,0 +1,6 @@
+.env*
+*.log
+target/
+.vscode/
+Dockerfile
+.dockerignore

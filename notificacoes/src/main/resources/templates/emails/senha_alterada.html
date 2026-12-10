@@ -1,0 +1,9 @@
+{#include emails/base.html}
+{#rotulo}Segurança da conta{/rotulo}
+{#titulo}Sua senha foi alterada{/titulo}
+{#corpo}
+<p style="margin:0 0 12px;">Olá{#if nome}, {nome}{/if}. A senha da sua conta na AuraFit foi alterada em {d.alteradaEm.dataHora} (horário de Brasília). Por segurança, encerramos as sessões que estavam abertas.</p>
+<p style="margin:0 0 12px;"><b>Não foi você?</b> Redefina a senha agora mesmo.</p>
+{#include emails/_botao.html url=d.urlRecuperar texto="Redefinir senha" /}
+{/corpo}
+{/include}

@@ -1,0 +1,16 @@
+{#include emails/base.html}
+{#rotulo}Pedido #{d.pedido.numero}{/rotulo}
+{#titulo}Falta só o pagamento{/titulo}
+{#corpo}
+<p style="margin:0 0 12px;">Olá{#if nome}, {nome}{/if}. Seu pedido foi registrado e aguarda o pagamento por <b>{d.forma.formaPagamento}</b> até <b>{d.expiraEm.dataHora}</b> (horário de Brasília). Depois desse prazo, o pedido expira.</p>
+{#if d.pixCopiaECola}
+<p style="margin:0 0 12px;">Pix copia e cola:</p>
+<p style="margin:0 0 12px;padding:12px;border:1px solid #d4dad5;border-radius:6px;background:#f8f9f5;font-family:Consolas,'Courier New',monospace;font-size:13px;word-break:break-all;">{d.pixCopiaECola}</p>
+{/if}
+{#if d.boletoUrl}
+{#include emails/_botao.html url=d.boletoUrl texto="Abrir boleto" /}
+{/if}
+{#include emails/_pedido.html /}
+{#include emails/_botao.html url=d.pedido.urlPedido texto="Ver pedido" /}
+{/corpo}
+{/include}

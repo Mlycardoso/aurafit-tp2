@@ -1,0 +1,12 @@
+{#for item in d.pedido.itens}
+- {item.nome}{#if item.sku} (SKU {item.sku}){/if}: {item.quantidade} × {item.precoUnitario.reais} = {item.subtotal.reais}
+{/for}
+Subtotal: {d.pedido.subtotal.reais}
+Frete ({d.pedido.tipoEntrega.entrega}): {d.pedido.frete.reais}
+Total: {d.pedido.total.reais}
+{#if d.pedido.prazoEntrega}
+Previsão de entrega: {d.pedido.prazoEntrega.data}
+{/if}
+{#if d.pedido.cidade}
+Entrega em: {d.pedido.cidade}{#if d.pedido.uf}/{d.pedido.uf}{/if}
+{/if}

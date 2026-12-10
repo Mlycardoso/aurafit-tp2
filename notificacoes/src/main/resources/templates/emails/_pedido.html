@@ -1,0 +1,17 @@
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 0;font-size:15px;">
+{#for item in d.pedido.itens}
+<tr>
+<td style="padding:10px 0;border-top:1px solid #d4dad5;">{item.nome}{#if item.sku}<br><span style="font-size:13px;color:#52615a;">SKU {item.sku}</span>{/if}<br><span style="font-size:13px;color:#52615a;">{item.quantidade} × {item.precoUnitario.reais}</span></td>
+<td align="right" style="padding:10px 0;border-top:1px solid #d4dad5;white-space:nowrap;vertical-align:top;">{item.subtotal.reais}</td>
+</tr>
+{/for}
+<tr><td style="padding:10px 0;border-top:1px solid #d4dad5;color:#52615a;">Subtotal</td><td align="right" style="padding:10px 0;border-top:1px solid #d4dad5;">{d.pedido.subtotal.reais}</td></tr>
+<tr><td style="padding:10px 0;border-top:1px solid #d4dad5;color:#52615a;">Frete ({d.pedido.tipoEntrega.entrega})</td><td align="right" style="padding:10px 0;border-top:1px solid #d4dad5;">{d.pedido.frete.reais}</td></tr>
+<tr><td style="padding:10px 0;border-top:1px solid #d4dad5;font-weight:700;">Total</td><td align="right" style="padding:10px 0;border-top:1px solid #d4dad5;font-weight:700;">{d.pedido.total.reais}</td></tr>
+{#if d.pedido.prazoEntrega}
+<tr><td style="padding:10px 0;border-top:1px solid #d4dad5;color:#52615a;">Previsão de entrega</td><td align="right" style="padding:10px 0;border-top:1px solid #d4dad5;">{d.pedido.prazoEntrega.data}</td></tr>
+{/if}
+{#if d.pedido.cidade}
+<tr><td style="padding:10px 0;border-top:1px solid #d4dad5;color:#52615a;">Entrega em</td><td align="right" style="padding:10px 0;border-top:1px solid #d4dad5;">{d.pedido.cidade}{#if d.pedido.uf}/{d.pedido.uf}{/if}</td></tr>
+{/if}
+</table>
