@@ -1,7 +1,7 @@
 # AuraFit: progresso das fases de implementação
 
 Arquivo de controle do trabalho. **Leia antes de qualquer ação ao retomar.**
-Última atualização: 08/12/2026, durante a Fase 1 (commits 1 a 5 feitos; atualização final do plano registrada).
+Última atualização: 10/12/2026, no fechamento da Fase 2.5 (aguardando aprovação).
 
 **Ordem final das fases:** 0 ✓, 1 ✓, 2, 2.5, 3, 3.5, 4, 5, 6 (opcional).
 
@@ -14,7 +14,7 @@ Documentos de referência: `docs/AVALIACAO_SITE.md` (itens a–g, problemas S/P/
 | 0 | Preparação: AGENTS.md atualizados, docs registrados, dados de teste removidos da VPS | `feat/fase-0-preparacao` (commits `46a93b6`, `aa57433`) | **Concluída e aprovada**. Sem merge |
 | 1 | Segurança, consistência e base (itens 1.1 a 1.9) | `feat/fase-1-seguranca` (12 commits, até `8380fbd`) | **Concluída e aprovada** (09/12). Sem merge |
 | 2 | Itens obrigatórios a–g e "Minha conta" | `feat/fase-2-obrigatorios` (a partir da fase 1) | **Concluída e aprovada** (10/12). Sem merge |
-| 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | **Em andamento** (plano aprovado em 10/12) |
+| 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | **Concluída, aguardando aprovação** (10/12). Sem merge |
 | 2.6 | Checkout completo com Mercado Pago (sandbox), frete por CEP e cupons | `feat/fase-2.6-checkout` (a partir da 2.5) | Pendente: **plano (modelo de dados, status, endpoints e telas) para aprovação antes de começar** |
 | 3 | Vitrine, SEO (só itens 1 a 6 do `docs/SEO_AURAFIT.md`, sem SSR), desempenho, limite de CEP, páginas institucionais e aviso de cookies | `feat/fase-3-vitrine-seo` | Pendente |
 | 3.5 | Layout, design system e animações (refinar a identidade, não redesenhar) | `feat/fase-3.5-design` | Pendente |
@@ -44,14 +44,18 @@ Não perguntar de novo.
 4. **API pública da loja separada com prefixo `/vitrine`** (`/vitrine/produtos`, `/vitrine/produtos/{id}`, `/vitrine/filtros`, `/vitrine/carrinho/validar`), com DTO público. **`/produtos` passa a ser só ADMIN** (DTO completo, filtro de situação).
 5. **Produto fora de venda acessado por link direto:** `200` com `vendavel: false`; a tela mostra "Indisponível". Esses produtos ficam **fora do sitemap** e a página recebe **`<meta name="robots" content="noindex">`** (implementar com o SEO da Fase 3).
 6. **Branches empilhadas:** cada fase nasce da branch da fase anterior, começando em `feat/fase-0-preparacao`. Entram na `main` em ordem, **só quando o usuário pedir**.
-7. **Recuperação de senha movida para a Fase 2.5** (SMTP do realm no Mailpit, `resetPasswordAllowed`, via `keycloak-init`, sem segredo no Git).
+7. **Recuperação de senha movida para a Fase 2.5.** Feita pela API (opção C, ver "Fase 2.5"), não pelas páginas do Keycloak: o 2.5.5 original (SMTP do realm e `resetPasswordAllowed`) foi substituído.
 8. **Fase 2.5 = e-mails via RabbitMQ** com serviço separado `notificacoes/` e Mailpit. Especificação final na seção "Fase 2.5" abaixo. Recomendação já dada ao usuário para a publicação após o commit: **outbox** (tabela na mesma transação + `quarkus-scheduler`), porque a compra não pode falhar com o RabbitMQ fora e a mensagem precisa ser reenviada. Medir a memória da stack (Docker com cerca de 3,6 GB), avisar se precisar aumentar e fazer os builds um de cada vez.
 9. Fase 0: dados de teste removidos **pelo banco**, após backup (`backups/20261208-143227`). Testes do back com **contêineres temporários** de Postgres 18 (384 MB) e RustFS (256 MB) em 127.0.0.1, removidos depois, junto com seus volumes anônimos. **Nunca tocar nos volumes `evolution_*`** (outro projeto).
 10. **Fase 1, acréscimos:** versionar este `docs/PROGRESSO_FASES.md` no commit de documentação (11). No fim da fase, remover os contêineres temporários de teste e os volumes deles e confirmar a memória livre do Docker (cerca de 3,6 GB no total), porque a Fase 2.5 adiciona serviços.
 11. **Limpeza:** `front/public/produtos/`, `docs/design/gerar-embalagens.js` e `docs/design/catalogo-aurafit-fotos.jpg` eram testes de outra ferramenta, descartados pelo usuário. Não versionar; apagados em 08/12 com autorização. A pasta `docs/design/` volta a ser usada na Fase 3.5 (capturas de antes e depois).
 12. **Proposta visual aprovada (10/12/2026):** `docs/design/proposta/` (revisão 2) é a **referência visual oficial da Fase 3.5**; começar por `docs/design/proposta/index.html` e pelas capturas em `capturas/` (1440 e 375 px). Versionada em commit próprio (`f72a027`). O `docs/design/AuraFit-proposta-v2.zip` repete a pasta e fica no `.gitignore`. Fora dos commits: `configurar-keycloak.ps1`, `front-dev.log` e `_to_delete/`.
 13. **Limite por IP na consulta de CEP: começo da Fase 3** (ver "Fase 3: acréscimo").
-14. **Mudança de escopo (10/12/2026): a AuraFit passa a funcionar como loja de verdade.** A regra "nunca simule pagamento" valia para a primeira entrega; pagamento e recursos de e-commerce entram no escopo (Fase 2.6). Regra registrada nos três `AGENTS.md`: *O pagamento usa o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders. Dados de cartão nunca passam pelo back-end nem são armazenados: só o token do Mercado Pago, a bandeira e os 4 últimos dígitos. Credenciais só no .env. O valor cobrado é sempre calculado pelo back-end.* README, `KEYCLOAK.md` e `INTEGRACOES-LOJA.md` dizem que o pagamento ainda não está implementado e entra na 2.6.
+14. **Mudança de escopo (10/12/2026): a AuraFit passa a funcionar como loja de verdade.** A regra "nunca simule pagamento" valia para a primeira entrega; pagamento e recursos de e-commerce entram no escopo (Fase 2.6). Regra registrada nos três `AGENTS.md`: *O pagamento usa o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders. Dados de cartão nunca passam pelo back-end nem são armazenados: só o token do Mercado Pago, a bandeira e os 4 últimos dígitos. Credenciais só no .env. O valor cobrado é sempre calculado pelo back-end.* README, `KEYCLOAK.md` e `INTEGRACOES-LOJA.md` dizem que o pagamento ainda não está implementado e entra na 2.6. Na Fase 2.5, esses três docs passaram a ter a regra completa (gateway simulado com selo "modo demonstração", credenciais só no `.env`, nenhum status sem o gateway).
+15. **Fase 2.5, decisões do fechamento (10/12/2026):**
+    - Correção do cadastro no Keycloak real: sobrenome opcional (`deploy/keycloak/user-profile.json`) e separação do nome completo, com testes unitários. No Keycloak de dev, só o script separado `corrigir-perfil-keycloak.ps1`, que a Emily roda uma vez. `configurar-keycloak.ps1` não muda.
+    - RabbitMQ com usuários próprios: a API só publica, e o `notificacoes` só consome a fila e lê/republica a DLQ.
+    - Troca de senha em "Minha conta" avisa por e-mail (outbox) e encerra as outras sessões, mantendo a atual.
 
 ## Fase 2.6: checkout completo com Mercado Pago, frete e cupons (decidido em 10/12/2026)
 
@@ -103,6 +107,28 @@ A API publica mensagens de e-mail numa fila do RabbitMQ; um serviço separado de
 - **2.5.6 Testes:** conector em memória (smallrye-in-memory) na API e no `notificacoes`; ponta a ponta na VPS (cadastro e pedido geram e-mails no Mailpit); resiliência: parar o `notificacoes`, fazer um pedido, conferir a mensagem esperando na fila, subir o serviço e conferir o envio.
 - **2.5.7 Docs:** fluxo, filas, Mailpit, reprocessamento da DLQ e roteiro de demonstração no `DEPLOY_VPS_LOCAL.md` e no `README`.
 - Os itens 4.7 (e-mails) e 4.8 (tempo real) da Fase 4 passam a se apoiar nesta fase. Ao fim, validação completa da VPS e aprovação.
+
+### Resultado da Fase 2.5 (10/12/2026)
+
+**Commits** (branch `feat/fase-2.5-emails`): `c6f10ae` outbox (V8), `4a518b5` publicação com confirmação, `b2d37b5` serviço `notificacoes`, `ea3415a` cadastro com sobrenome opcional, `a3c25c7` painéis do `compose.dev`, `0843606` recuperação de senha (V9), `f3afaf0` separação do nome e `corrigir-perfil-keycloak.ps1`, `7d0f1c8` troca de senha com aviso e encerramento das outras sessões, `c22b259` usuários próprios do RabbitMQ, `83e76ab` banco antes do Keycloak na troca de senha, e o commit de docs (`docs/EMAILS.md`, `DEPLOY_VPS_LOCAL.md`, README, `KEYCLOAK.md`, `INTEGRACOES-LOJA.md`, este arquivo).
+
+**Verificado na revisão atual:**
+- Suítes completas: back com 134 testes, `notificacoes` com 7 e front com 172 testes em 35 arquivos, além do build de produção.
+- VPS: todos os serviços healthy, só a porta 80 publicada, V9 aplicada.
+- E2E: cadastro, pedido e "enviado" geram e-mail no Mailpit em 2 a 9 s. Na troca de senha, a outra sessão recebe 401, a atual continua válida e o aviso chega. Recuperação: 16 de 16 verificações.
+- `notificacoes` parado: a mensagem espera na fila e é enviada 7 s depois de ele voltar.
+- RabbitMQ parado: o pedido responde 201 (218 ms), o evento fica no outbox e é publicado quando a fila volta.
+- DLQ: o shovel de reprocessamento funciona (testado antes dos usuários próprios; ele usa a conexão interna do broker, que não depende deles).
+- Usuários do RabbitMQ: `aurafit-api` e `aurafit-notificacoes` sem acesso ao painel (401), com permissões conferidas.
+- Memória em repouso: `rabbitmq` 115 MB de 384, `notificacoes` 168 de 256, `mailpit` 7 de 64.
+- E-mails de pedido conferidos em 375 px, sem rolagem horizontal.
+- Limpeza: contas `e2e-…@example.com` removidas do Keycloak e do banco, junto com produtos, pedidos, outbox, `email_enviado` e Mailpit. Contêineres temporários de teste removidos com os volumes. Backups `backups/20261210-172726` (antes da V9), `20261210-181948` e `20261210-183721` (antes da limpeza).
+
+**Pronto para a Fase 2.6:** tipos `PEDIDO_AGUARDANDO_PAGAMENTO` (Pix copia-e-cola ou link do boleto), `PAGAMENTO_APROVADO`, `PAGAMENTO_RECUSADO` e `PEDIDO_CANCELADO` (EXPIRADO/CANCELADO). Eles já estão no enum, no CHECK da V8, nos records de `EmailEventos`, na validação e nos templates do `notificacoes` (testados) e em `docs/EMAILS.md`. A 2.6 só precisa chamar `emails.registrar(...)` nas transições de pagamento.
+
+**Pendências observadas:**
+- O Keycloak registra o e-mail (username) nos eventos LOGIN_ERROR do próprio log. É o comportamento padrão dele, não vem da API. Pode ser reduzido no log do Keycloak numa fase futura.
+- O Docker Desktop perdeu o snapshot do `rustfs` num `docker compose restart` (o exec falhava). O container foi recriado sem perda de dados.
 
 ## Fase 3.5: layout, design system e animações (entre a Fase 3 e a Fase 4)
 

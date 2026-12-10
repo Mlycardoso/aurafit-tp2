@@ -116,7 +116,7 @@ Quarkus roda como OIDC service, valida bearer JWT e lê roles em `realm_access/r
 - Só produto à venda pode ser comprado: produto ativo, categoria ativa e marca ativa (ou sem marca). A mensagem de estoque insuficiente não revela a quantidade disponível.
 - O pedido guarda endereço, nome, preço, nome de produto e SKU como snapshots. Estoque é validado e baixado na mesma transação, com lock pessimista por produto. Estoque insuficiente ou mais de 10 unidades do mesmo produto retornam 422.
 - O status inicia como `PENDENTE`; marcar como enviado muda para `ENVIADO` e grava a data de envio; repetir a ação responde 409 sem alterar o pedido.
-- Pagamento: ainda não implementado; a interface informa que nenhuma cobrança foi feita. Na Fase 2.6 entra o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders. Dados de cartão nunca passam pelo back-end nem são armazenados: só o token do Mercado Pago, a bandeira e os 4 últimos dígitos. Credenciais só no `.env`. O valor cobrado é sempre calculado pelo back-end.
+- Pagamento: ainda não implementado; a interface informa que nenhuma cobrança foi feita. Na Fase 2.6 entra o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders. Dados de cartão nunca passam pelo back-end nem são armazenados: só o token do Mercado Pago, a bandeira e os 4 últimos dígitos. Credenciais só no `.env`. O valor cobrado é sempre calculado pelo back-end, e nenhum status de pagamento aparece sem vir do gateway configurado. O gateway simulado (`PAGAMENTO_GATEWAY` no `.env`) serve para demonstração e testes; com ele ativo, a interface mostra o selo "modo demonstração". As rotas de pagamento seguirão as mesmas regras de role desta página (pedido só do próprio CLIENTE).
 
 ## Testes
 

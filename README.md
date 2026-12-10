@@ -18,7 +18,14 @@ A AuraFit é uma plataforma web para uma loja especializada exclusivamente em wh
 
 A identidade visual combina rosa, verde-menta e superfícies claras, com foco na apresentação dos produtos e na facilidade de navegação.
 
-**Status:** loja e administração com autenticação Keycloak, criação e acompanhamento de pedidos. O pagamento ainda não está implementado e nenhuma cobrança é feita; ele entra na Fase 2.6, com o Mercado Pago em modo teste (sandbox) pelo Checkout Transparente/API Orders (Pix, cartão de crédito e boleto), frete por CEP e cupons.
+**Status:** loja e administração com autenticação Keycloak, criação e acompanhamento de pedidos, e e-mails transacionais (Fase 2.5): boas-vindas, pedido recebido, pedido enviado, recuperação e alteração de senha.
+
+**Pagamento:** ainda não está implementado, e nenhuma cobrança é feita. Ele entra na Fase 2.6, com o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders (Pix, cartão de crédito e boleto), junto com o frete por tabela e os cupons.
+
+- Dados de cartão nunca passam pelo back-end nem são armazenados: só o token do Mercado Pago, a bandeira e os 4 últimos dígitos.
+- Credenciais só no `.env`.
+- O valor cobrado é sempre calculado pelo back-end, e nenhum status de pagamento aparece sem vir do gateway configurado.
+- O gateway simulado (`PAGAMENTO_GATEWAY` no `.env`) serve para demonstração e testes; com ele ativo, a interface mostra o selo "modo demonstração".
 
 ## Recursos Atuais
 
@@ -40,6 +47,9 @@ A identidade visual combina rosa, verde-menta e superfícies claras, com foco na
 - Carrinho e favoritos armazenados no navegador.
 - Consulta de endereço por CEP, seleção de entrega e finalização do pedido.
 - Acompanhamento de pedidos pelo cliente e pela administração.
+- "Minha conta": dados do cliente e troca de senha. A troca encerra as outras sessões e avisa por e-mail.
+- Recuperação de senha por link de uso único enviado por e-mail.
+- E-mails transacionais pelo serviço `notificacoes`, via fila RabbitMQ (veja [docs/EMAILS.md](docs/EMAILS.md)).
 - Interface adaptada para computador e celular.
 
 As imagens conceituais de whey são ilustrativas. Consulte o [guia de autenticação Keycloak](KEYCLOAK.md), os [detalhes da loja](INTEGRACOES-LOJA.md) e o [guia S3](TRABALHO-05-S3.md).
@@ -51,6 +61,7 @@ As imagens conceituais de whey são ilustrativas. Consulte o [guia de autentica�
 | Front-end | Angular 22, TypeScript, SCSS e RxJS |
 | Back-end | Java 25, Quarkus e API REST |
 | Persistência | PostgreSQL e Hibernate ORM com Panache |
+| Mensageria e e-mail | RabbitMQ (outbox na API), serviço Quarkus `notificacoes`, templates Qute e SMTP (Mailpit na VPS local) |
 | Documentação da API | OpenAPI e Swagger UI |
 | Testes | Vitest, JUnit e RestAssured |
 
@@ -69,10 +80,16 @@ aurafit-tp2/
 │       ├── clientes/      Cadastro de clientes e endereço
 │       ├── usuarios/      Cadastro de usuários e perfis
 │       └── shared/        Recursos compartilhados
-└── back/                  API Quarkus e testes de integração
+├── back/                  API Quarkus e testes de integração
+├── notificacoes/          Serviço Quarkus de e-mails (fila -> SMTP)
+└── deploy/                Nginx, RabbitMQ, Keycloak, Postgres e scripts da VPS local
 ```
 
-Front-end e back-end são aplicações independentes, mantidas no mesmo repositório. O Angular se comunica com a API por HTTP; a API aplica as regras de negócio e acessa o PostgreSQL.
+Front-end, API e `notificacoes` são aplicações independentes, mantidas no mesmo repositório:
+
+- o Angular se comunica com a API por HTTP;
+- a API aplica as regras de negócio, acessa o PostgreSQL e publica os eventos de e-mail no RabbitMQ;
+- o `notificacoes` consome esses eventos e envia os e-mails.
 
 ## Acesso Local
 
@@ -85,7 +102,7 @@ bash deploy/scripts/setup-vps.sh
 docker compose up -d --build
 ```
 
-Loja em `http://localhost/loja` e administração em `http://localhost/admin`. Administrador inicial: `admin@aurafit.local`, com a senha `AURAFIT_ADMIN_PASSWORD` do `.env` (troque com `bash deploy/scripts/trocar-senha-admin.sh`). Comandos de operação, backup, restauração e o checklist para a nuvem estão em [docs/DEPLOY_VPS_LOCAL.md](docs/DEPLOY_VPS_LOCAL.md).
+Loja em `http://localhost/loja` e administração em `http://localhost/admin`. Administrador inicial: `admin@aurafit.local`, com a senha `AURAFIT_ADMIN_PASSWORD` do `.env` (troque com `bash deploy/scripts/trocar-senha-admin.sh`). Comandos de operação, backup, restauração, e-mails (fila, DLQ e Mailpit) e o checklist para a nuvem estão em [docs/DEPLOY_VPS_LOCAL.md](docs/DEPLOY_VPS_LOCAL.md). Para ver os e-mails capturados, suba os painéis locais com `docker compose -f docker-compose.yml -f compose.dev.yaml up -d` e abra `http://127.0.0.1:8025`.
 
 ### Execução pelo VS Code
 
@@ -93,9 +110,10 @@ Subida local no Windows/PowerShell, nesta ordem:
 
 1. Inicie o Docker Desktop e o PostgreSQL local (banco `topicos2db`, usuário `topicos2`).
 2. Na raiz, `./iniciar-storage.ps1`.
-3. Na raiz, `./iniciar-keycloak.ps1` e depois `./configurar-keycloak.ps1`; a segunda etapa grava a configuração necessária em `back/.env` e exibe a senha do admin uma vez. Veja [KEYCLOAK.md](KEYCLOAK.md).
+3. Na raiz, `./iniciar-keycloak.ps1` e depois `./configurar-keycloak.ps1`; a segunda etapa grava a configuração necessária em `back/.env` e exibe a senha do admin uma vez. Na primeira vez, rode também `./corrigir-perfil-keycloak.ps1` (sobrenome opcional no cadastro). Veja [KEYCLOAK.md](KEYCLOAK.md).
 4. Em `back/`, `./mvnw.cmd quarkus:dev`. `DB_USERNAME`, `DB_PASSWORD` e `DB_URL` podem ser definidos no ambiente; os padrões são para desenvolvimento local. No modo dev o schema vem do Hibernate, não do Flyway; a cada subida, a API recria os vínculos marca/categoria a partir dos produtos existentes (a mesma carga da migration V3), sem duplicar.
 5. Em `front/`, `npm start -- --host 127.0.0.1`.
+6. Opcional, para os e-mails: `./iniciar-rabbitmq.ps1` na raiz (RabbitMQ e Mailpit locais) e `./mvnw.cmd quarkus:dev` em `notificacoes/` (porta 8081). Os e-mails aparecem em http://localhost:8025. Sem o RabbitMQ, a loja funciona normalmente e os e-mails esperam no outbox.
 
 Para configurar storage e seus limites de upload, veja [TRABALHO-05-S3.md](TRABALHO-05-S3.md).
 Se o login de uma instalação antiga falhar ao salvar o perfil `ADMIN`, consulte [Banco antigo: erro ao salvar o perfil ADMIN](KEYCLOAK.md#banco-antigo-erro-ao-salvar-o-perfil-admin).
@@ -106,5 +124,6 @@ Se o login de uma instalação antiga falhar ao salvar o perfil `ADMIN`, consult
 | Administração | http://localhost:4200/admin (requer role ADMIN) |
 | Swagger UI | http://localhost:8080/q/swagger-ui/ |
 | Keycloak | http://127.0.0.1:8081 |
+| Mailpit (opcional) | http://localhost:8025 |
 
 O Keycloak usa volume persistente em modo de desenvolvimento. A configuração não deve ser exposta publicamente como produção.
