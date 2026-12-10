@@ -4,6 +4,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `notificacoes/`.
 
 ## O que e
 - Aplicacao Quarkus 3.38.3 / Java 25 separada da API (Fase 2.5). Consome a fila `aurafit.emails` do RabbitMQ e envia os e-mails por SMTP (Mailpit na VPS local). Nao tem endpoint HTTP alem de `/q/health`.
+- Na VPS, entra no RabbitMQ com usuario proprio (`RABBITMQ_NOTIFICACOES_USER`, padrao `aurafit-notificacoes`): le `aurafit.emails` e `aurafit.emails.dlq` e pode publicar so no exchange `aurafit.emails` (para republicar da DLQ); nao declara nada (configure `^$`). Os usuarios sao criados a cada boot por `deploy/rabbitmq/iniciar.sh`.
 - Pacote base `br.unitins.aurafit.notificacoes`. Sem Hibernate: JDBC simples numa tabela so.
 - O contrato das mensagens (envelope versao 1) esta em `Eventos.java`, espelho de `back/.../dto/EmailEventos.java`, e em `docs/EMAILS.md`. Mudou um campo? Mude os tres juntos. Campos desconhecidos sao ignorados (a API pode acrescentar campos antes deste servico).
 

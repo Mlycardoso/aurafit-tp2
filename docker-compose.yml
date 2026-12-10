@@ -102,7 +102,8 @@ services:
     logging: *logging
 
   # Fila de e-mails (Fase 2.5). Topologia em deploy/rabbitmq/definitions.json, importada por
-  # iniciar.sh a cada boot; usuario da aplicacao criado no primeiro boot a partir do .env.
+  # iniciar.sh a cada boot. O administrador (RABBITMQ_USER) nasce no primeiro boot; os usuarios da API e
+  # do notificacoes, com permissoes minimas, sao criados/atualizados a cada boot a partir do .env.
   # A API NAO depende dele para subir: o outbox guarda os e-mails enquanto ele estiver fora.
   rabbitmq:
     image: rabbitmq:4.2-management-alpine
@@ -113,6 +114,11 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-aurafit}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      # Usuarios proprios da API (so publica) e do notificacoes (so consome), criados por iniciar.sh.
+      AURAFIT_API_USER: ${RABBITMQ_API_USER:-aurafit-api}
+      AURAFIT_API_PASSWORD: ${RABBITMQ_API_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      AURAFIT_NOTIFICACOES_USER: ${RABBITMQ_NOTIFICACOES_USER:-aurafit-notificacoes}
+      AURAFIT_NOTIFICACOES_PASSWORD: ${RABBITMQ_NOTIFICACOES_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./deploy/rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-aurafit.conf:ro
@@ -176,8 +182,8 @@ services:
       DB_PASSWORD: ${NOTIFICACOES_DB_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
       PUBLIC_URL: ${PUBLIC_URL:-http://localhost}
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USER: ${RABBITMQ_USER:-aurafit}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      RABBITMQ_USER: ${RABBITMQ_NOTIFICACOES_USER:-aurafit-notificacoes}
+      RABBITMQ_PASSWORD: ${RABBITMQ_NOTIFICACOES_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
       SMTP_HOST: mailpit
       SMTP_PORT: "1025"
     depends_on:
@@ -215,8 +221,8 @@ services:
       S3_CREATE_BUCKET: "true"
       OPENFOODFACTS_CONTATO: ${OPENFOODFACTS_CONTATO:-}
       RABBITMQ_HOST: rabbitmq
-      RABBITMQ_USER: ${RABBITMQ_USER:-aurafit}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      RABBITMQ_USER: ${RABBITMQ_API_USER:-aurafit-api}
+      RABBITMQ_PASSWORD: ${RABBITMQ_API_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
     depends_on:
       db:
         condition: service_healthy
