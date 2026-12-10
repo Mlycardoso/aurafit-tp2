@@ -43,6 +43,8 @@ while IFS= read -r line || [ -n "$line" ]; do
       value="$current"
     elif [ -n "$default" ]; then
       value="$default"
+    elif [ "$key" = "OPENFOODFACTS_CONTATO" ]; then
+      value=""   # opcional e preenchido pelo usuário (e-mail de contato); não é segredo nem é gerado
     else
       value="$(generate "$key")"; generated+=("$key")
     fi
@@ -66,6 +68,7 @@ if [ "${#generated[@]}" -gt 0 ]; then
 else
   ok "Nenhum segredo novo precisou ser gerado"
 fi
+[ -n "$(env_value OPENFOODFACTS_CONTATO)" ] || info "OPENFOODFACTS_CONTATO vazio: preencha no .env um e-mail de contato para o User-Agent do Open Food Facts (opcional)."
 info "Chaves criptográficas: a API não assina tokens (o Keycloak emite e assina os JWT"
 info "e guarda as próprias chaves no banco dele), então não há chave RSA para gerar."
 

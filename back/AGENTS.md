@@ -10,7 +10,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
 - Repository: consultas e persistencia com Panache.
 - Model: entidades e relacionamentos.
 - DTOs/mappers: contratos de entrada/saida e conversao, sem expor entidades indiscriminadamente.
-- Integracoes externas ficam atras de services substituiveis nos testes: `KeycloakClient`, `CepService` e `ImagemStorage` (S3).
+- Integracoes externas ficam atras de services substituiveis nos testes: `KeycloakClient`, `CepService`, `ImagemStorage` (S3) e `OpenFoodFactsClient`.
 - Use os mecanismos existentes de `ValidationException`, `UnprocessableException` e os exception mappers. Erros saem como `application/problem+json` (`Problem`), sem stack trace, token ou secret. Nao substitua esses contratos por strings ou respostas genericas.
 
 ## Autenticacao e autorizacao
@@ -21,7 +21,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
   - publico: `/vitrine/*` (DTO `VitrineDTOs.ProdutoVitrine`, sem estoque exato nem fornecedores), leitura de `/categorias` e `/marcas` (exceto `/opcoes`), `GET /produtos/{id}/imagem`, `GET /pedidos/opcoes-entrega`, consultas de CEP e `/auth/login|registro|refresh`;
   - ADMIN ou CLIENTE: `/auth/logout`, `/auth/me` e `GET /pedidos/{id}` (o CLIENTE so ve os proprios pedidos; pedido de outro cliente responde 404);
   - CLIENTE: `POST /pedidos` e `GET /pedidos/meus`;
-  - ADMIN: leitura e escrita de `/produtos` (lista com `situacao=ativos|inativos|todos`), `/categorias/opcoes`, `/marcas/opcoes`, escrita de catalogo, imagens, `/fornecedores`, `/clientes`, `/usuarios`, `GET /pedidos` e `PATCH /pedidos/{id}/enviar`.
+  - ADMIN: leitura e escrita de `/produtos` (lista com `situacao=ativos|inativos|todos`), `/categorias/opcoes`, `/marcas/opcoes`, escrita de catalogo, imagens, `/fornecedores`, `/clientes`, `/usuarios`, `GET /pedidos`, `PATCH /pedidos/{id}/enviar` e `GET /nutricao/importar/{gtin}`.
 - A loja nunca usa `/produtos`: qualquer dado novo para a vitrine entra no DTO publico, sem expor estoque exato, fornecedores ou dados administrativos.
 - Regra unica de produto a venda: `Produto.estaAVenda()` (produto, categoria e marca ativos; marca opcional) e, em JPQL, `ProdutoRepository.ORIGEM_A_VENDA` + `CONDICAO_A_VENDA` (com `left join` da marca). Mantenha as duas iguais.
 - Paginacao: `page` com `@Min(0)` e `pageSize` com `@Min(1) @Max(100)`, usando as mensagens de `resource/Paginacao`.
@@ -39,6 +39,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
 - `gtin` e opcional (null ou vazio remove), so digitos (8, 12, 13 ou 14), com digito verificador conferido por `service/Gtin` e unico quando preenchido (indice parcial na V5).
 - Tabela nutricional (`ProdutoNutricao`, 1:1, chave = id do produto, V5): vai em `ProdutoDTO.nutricao`; null/omitida preserva, `DELETE /produtos/{id}/nutricao` remove. O banco so recusa porcao <= 0, valores negativos e proteina > porcao; regras de sanidade (proteina 50-95%, kcal ~ 4P+4C+9G) sao avisos do admin, nao bloqueio. `importadoEm` e obrigatorio para `OPEN_FOOD_FACTS`. A vitrine expoe a tabela e os calculos so no detalhe, sem datas internas.
 - Composicao (V6): `zeroLactose`, `vegano`, `semAcucar` sao Boolean com null = nao informado (gravados como vierem); `ingredientes` ate 4000 caracteres; `alergenos` (lista controlada `Alergeno` com `TipoAlergeno` CONTEM/PODE_CONTER, colecao lazy `produto_alergeno`) segue a semantica de `idsFornecedores` e so e lida no detalhe, na criacao e na edicao.
+- Importacao do Open Food Facts (`GET /nutricao/importar/{gtin}`, ADMIN): apenas pre-visualizacao (`ImportacaoOpenFoodFactsDTO`) com tabela, ingredientes, alergenicos, selos e avisos; nada e gravado, o admin revisa e salva pelo `ProdutoDTO` com fonte `OPEN_FOOD_FACTS`. `OpenFoodFactsClient` usa User-Agent `AuraFit-TP/1.0 (projeto academico; <OPENFOODFACTS_CONTATO>)` (o e-mail vem do `.env` e nunca vai para logs), timeout curto, sem redirect e limite de 2 MB; o service mantem cache em memoria (60 min achados, 10 min nao achados) e limite de chamadas por minuto (`aurafit.openfoodfacts.*`). Falhas viram `ServicoExternoException` (404 nao encontrado, 429 limite com `Retry-After`, 503 indisponivel), em problem+json com mensagem amigavel.
 - `PATCH /produtos/{id}/inativar` e o DELETE legado inativam, sem apagar fisicamente. Preserve estoque, relacionamentos e reativacao por edicao. Fornecedor segue a mesma regra (`PATCH /fornecedores/{id}/inativar` e DELETE legado). Cliente com pedidos nao pode ser excluido (400 orientando inativar).
 - Nao acrescente cascade de exclusao que apague marcas, categorias ou fornecedores ao alterar produtos.
 - Delimite transacoes para escritas atomicas. Garanta que colecoes lazy estejam acessiveis durante o mapeamento da resposta; o update de ProdutoResource tem transacao abrangendo a conversao.
@@ -87,6 +88,7 @@ Execute a partir de `back/`, com JDK 25 e PostgreSQL disponiveis:
 - No perfil test o OIDC fica desligado; use `@TestSecurity` e o `KeycloakClientFake` para simular usuarios e roles.
 - Ha credenciais locais no arquivo de configuracao. Nao replique valores em documentacao/logs nem use essa configuracao para publicacao.
 - `CepServiceFake` substitui o servico externo nos testes; sucesso desses testes nao comprova disponibilidade real do ViaCEP.
+- `OpenFoodFactsClientFake` substitui a API do Open Food Facts nos testes; os testes nunca chamam a API real.
 - Cubra cadastro, edicao, consulta, filtros, paginacao, dados invalidos, vinculos, omissao/lista vazia, exclusao protegida, inativacao e autorizacao (401/403/404 por perfil) conforme o escopo.
 - Limpe apenas registros ficticios criados pelo teste no esquema isolado. Produtos inativos ainda existem: considere isso na limpeza e em restricoes relacionais.
 - Nao execute suites ou comandos destrutivos apenas para conferir documentacao. Relate quando testes nao forem executados.
