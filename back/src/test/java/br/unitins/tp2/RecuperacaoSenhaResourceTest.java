@@ -101,6 +101,13 @@ class RecuperacaoSenhaResourceTest {
         assertNotEquals(token, salvos.get(0).tokenHash, "o banco guarda so o hash");
         assertTrue(salvos.get(0).expiraEm.isBefore(OffsetDateTime.now().plusMinutes(31)));
 
+        // Keycloak recusa a troca: o link continua valido e nenhum aviso e gravado (rollback).
+        keycloak.falharProximoSetPassword();
+        redefinir(token, NOVA).statusCode(503);
+        assertNotEquals(NOVA, keycloak.senha(keycloakId));
+        assertEquals(0, emails(TipoEmail.SENHA_ALTERADA).size(), "falha no Keycloak desfaz o aviso");
+        assertFalse(keycloak.sessoesEncerradas(keycloakId));
+
         redefinir(token, NOVA).statusCode(204);
         assertEquals(NOVA, keycloak.senha(keycloakId));
         assertTrue(keycloak.sessoesEncerradas(keycloakId));

@@ -84,8 +84,13 @@ public class RecuperacaoSenhaService {
             throw ValidationException.of("token", LINK_INVALIDO);
         }
         Usuario usuario = pedido.usuario;
-        keycloak.setPassword(usuario.keycloakId, novaSenha);
+        // Banco antes do Keycloak: se o banco falhar, a senha nao muda; se o Keycloak falhar, o link
+        // continua valido e o aviso e desfeito (rollback).
         pedidos.update("encerradoEm = ?1 where usuario = ?2 and encerradoEm is null", agora, usuario);
+        emails.registrar(TipoEmail.SENHA_ALTERADA, usuario.email, usuario.nome,
+                new EmailEventos.SenhaAlterada(agora, emails.url("/recuperar-senha")));
+        io.quarkus.hibernate.orm.panache.Panache.flush();
+        keycloak.setPassword(usuario.keycloakId, novaSenha);
         try {
             keycloak.logoutSessions(usuario.keycloakId);
         } catch (RuntimeException e) {
@@ -93,8 +98,6 @@ public class RecuperacaoSenhaService {
             Log.warnf("Senha redefinida, mas as sessoes do usuario %d nao foram encerradas: %s",
                     usuario.getId(), e.getClass().getSimpleName());
         }
-        emails.registrar(TipoEmail.SENHA_ALTERADA, usuario.email, usuario.nome,
-                new EmailEventos.SenhaAlterada(agora, emails.url("/recuperar-senha")));
     }
 
     /** Pedidos com mais de 7 dias ja nao servem para nada (nem para o limite por hora). */

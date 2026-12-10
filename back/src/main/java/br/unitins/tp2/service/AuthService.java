@@ -144,9 +144,11 @@ public class AuthService {
             throw e;
         }
         try { keycloak.logout(conferencia.refreshToken()); } catch (RuntimeException ignored) { /* sessao expira sozinha */ }
-        keycloak.setPassword(usuario.keycloakId, request.novaSenha());
+        // Banco antes do Keycloak: se o outbox falhar, a senha nao muda; se o Keycloak falhar, o aviso e desfeito.
         emails.registrar(TipoEmail.SENHA_ALTERADA, usuario.email, usuario.nome,
                 new EmailEventos.SenhaAlterada(java.time.OffsetDateTime.now(), emails.url("/recuperar-senha")));
+        io.quarkus.hibernate.orm.panache.Panache.flush();
+        keycloak.setPassword(usuario.keycloakId, request.novaSenha());
         String sessaoAtual = sessaoDoToken(context);
         try {
             keycloak.logoutOtherSessions(usuario.keycloakId, sessaoAtual);

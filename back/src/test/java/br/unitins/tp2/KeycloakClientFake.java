@@ -54,7 +54,13 @@ class KeycloakClientFake implements KeycloakClient {
     @Override public void updateUser(String id, String name, String email, boolean enabled) {
         users.put(id, new UserAccount(id, name, email, enabled));
     }
-    @Override public void setPassword(String id, String password) { passwords.put(id, password); }
+    /** Simula o Keycloak recusando a troca de senha (teste de rollback). Volta a false no proximo uso. */
+    private volatile boolean falharSetPassword;
+    void falharProximoSetPassword() { falharSetPassword = true; }
+    @Override public void setPassword(String id, String password) {
+        if (falharSetPassword) { falharSetPassword = false; throw new KeycloakException(503, "Serviço de autenticação temporariamente indisponível."); }
+        passwords.put(id, password);
+    }
     /** Ids cujas sessoes foram encerradas (para os testes conferirem). */
     private final java.util.Set<String> sessoesEncerradas = ConcurrentHashMap.newKeySet();
     @Override public void logoutSessions(String id) { sessoesEncerradas.add(id); }

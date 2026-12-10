@@ -173,6 +173,13 @@ class ContaClienteResourceTest {
         assertTrue(emailsPara(email).stream().noneMatch(e -> e.tipo == br.unitins.tp2.model.TipoEmail.SENHA_ALTERADA),
                 "tentativa recusada nao avisa");
         assertNull(keycloakFake.sessaoMantida(PRINCIPAL), "tentativa recusada nao encerra sessoes");
+        // Keycloak recusa a troca: nada de aviso (rollback do outbox) e a senha antiga continua valendo.
+        keycloakFake.falharProximoSetPassword();
+        given().contentType("application/json").body(Map.of("senhaAtual", SENHA, "novaSenha", "Nova senha 2026!"))
+                .post("/auth/me/senha").then().statusCode(503);
+        assertTrue(emailsPara(email).stream().noneMatch(e -> e.tipo == br.unitins.tp2.model.TipoEmail.SENHA_ALTERADA),
+                "falha no Keycloak desfaz o aviso");
+        assertNull(keycloakFake.sessaoMantida(PRINCIPAL), "falha no Keycloak nao encerra sessoes");
         given().contentType("application/json").body(Map.of("senhaAtual", SENHA, "novaSenha", "Nova senha 2026!"))
                 .post("/auth/me/senha").then().statusCode(204).body(emptyString());
         var avisos = emailsPara(email).stream().filter(e -> e.tipo == br.unitins.tp2.model.TipoEmail.SENHA_ALTERADA).toList();
