@@ -54,15 +54,26 @@ public class KeycloakClientImpl implements KeycloakClient {
                 "application/x-www-form-urlencoded", 204);
     }
 
+    /**
+     * Divide o nome completo da loja em primeiro nome e o resto (sobrenome, opcional no realm; null se o
+     * nome tiver uma palavra so). Espacos repetidos viram um so; acentos ficam como vieram.
+     * findUser e findUserByEmail juntam os dois de volta.
+     */
+    static String[] dividirNome(String nome) {
+        String limpo = nome == null ? "" : nome.strip().replaceAll("\\s+", " ");
+        int espaco = limpo.indexOf(' ');
+        return espaco < 0 ? new String[] { limpo, null }
+                : new String[] { limpo.substring(0, espaco), limpo.substring(espaco + 1) };
+    }
+
     @Override public UserAccount createUser(String name, String email, String password, boolean temporaryPassword) {
         Map<String, Object> credentials = Map.of("type", "password", "value", password, "temporary", temporaryPassword);
         Map<String, Object> account = new LinkedHashMap<>();
         account.put("username", email.toLowerCase(Locale.ROOT));
         account.put("email", email.toLowerCase(Locale.ROOT));
-        // Mesma divisao do updateUser: primeiro nome e o resto (findUser junta os dois de volta).
-        String[] partes = name.strip().split("\\s+", 2);
+        String[] partes = dividirNome(name);
         account.put("firstName", partes[0]);
-        if (partes.length == 2) account.put("lastName", partes[1]);
+        if (partes[1] != null) account.put("lastName", partes[1]);
         account.put("enabled", true);
         account.put("emailVerified", true);
         account.put("credentials", List.of(credentials));
@@ -92,9 +103,9 @@ public class KeycloakClientImpl implements KeycloakClient {
     }
 
     @Override public void updateUser(String id, String name, String email, boolean enabled) {
-        String[] parts = name.strip().split("\\s+", 2);
+        String[] parts = dividirNome(name);
         Map<String, Object> user = Map.of("username", email.toLowerCase(Locale.ROOT), "email", email.toLowerCase(Locale.ROOT),
-                "firstName", parts[0], "lastName", parts.length == 2 ? parts[1] : "", "enabled", enabled);
+                "firstName", parts[0], "lastName", parts[1] == null ? "" : parts[1], "enabled", enabled);
         send("PUT", adminUrl() + "/users/" + segment(id), adminToken(), json(user), "application/json", 204);
     }
 
