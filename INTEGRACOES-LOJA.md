@@ -22,17 +22,17 @@ Frete e prazo são definidos só no back-end (`TipoEntrega`) e o checkout os lê
 - Rápida: frete de R$ 29,90 e previsão de 2 dias úteis.
 - O prazo exclui sábado e domingo e não considera feriados.
 - O status inicia como pendente; o administrador pode marcar o pedido como enviado (a data de envio fica registrada).
-- Pagamento está fora do escopo. O sistema não coleta forma de pagamento e não simula cobrança.
+- Pagamento: ainda não implementado; hoje o sistema não coleta forma de pagamento e não faz cobrança. Na Fase 2.6 entra o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders: Pix (QR Code e copia-e-cola), cartão de crédito com parcelamento e boleto. Dados de cartão nunca passam pelo back-end nem são armazenados: só o token do Mercado Pago, a bandeira e os 4 últimos dígitos. O valor cobrado é sempre calculado pelo back-end.
 
 O backend valida produto à venda e estoque e desconta a quantidade dentro da transação do pedido. Pedido e itens guardam snapshots do nome e preço do produto, além do nome e endereço do cliente, para preservar o histórico.
 
 ## Fora do escopo atual
 
-- Integração com gateway de pagamento, processamento de cobrança e cotação dinâmica de frete.
+- Cotação de frete com transportadora (a Fase 2.6 traz frete por tabela de região/UF e peso, calculado no back-end).
 - Sincronização de favoritos entre dispositivos.
 - Variantes por SKU e galeria de múltiplas fotos.
 
-As imagens `whey-hero.png` e `whey-pouch.png` são ilustrativas, não fotografias dos produtos. A aplicação não mostra avaliações, promoções, frete ou pagamentos fictícios.
+As imagens `whey-hero.png` e `whey-pouch.png` são ilustrativas, não fotografias dos produtos. A aplicação não mostra avaliações, promoções, frete ou pagamentos fictícios. Quando o gateway simulado da Fase 2.6 estiver ativo, a interface mostra o selo "modo demonstração".
 
 ## Catálogo administrativo
 

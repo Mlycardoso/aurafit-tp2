@@ -36,7 +36,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `front/`.
 - Carrinho e favoritos persistem no `localStorage` por ID de produto; nao os apresente como sincronizados com a conta.
 - A loja usa so a API publica `/vitrine` (`loja/vitrine.service.ts`): busca, filtros, ordenacao e paginacao no servidor, com o estado na URL; o carrinho e validado em `POST /vitrine/carrinho/validar`. Nao use `ProdutoService` (`/produtos`, somente ADMIN) na loja.
 - O checkout cria um pedido real na API (`pedidos/pedido.service.ts`) com entrega NORMAL ou RAPIDA, usando o endereco do cadastro do cliente. Frete e prazo vem de `GET /pedidos/opcoes-entrega`; nao fixe valores no front. O back-end valida produto e estoque e e a fonte de verdade de frete, prazo e total.
-- **Nao simule pagamento**: nada de Pix, cartao, boleto, QR Code de cobranca ou "pagamento aprovado". Mantenha o aviso de que nenhuma cobranca e feita.
+- **Pagamento:** O pagamento usa o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders. Dados de cartão nunca passam pelo back-end nem são armazenados: só o token do Mercado Pago, a bandeira e os 4 últimos dígitos. Credenciais só no .env. O valor cobrado é sempre calculado pelo back-end. No front, a SDK JS v2 do Mercado Pago (Payment Brick ou Card Payment Brick) serve so para gerar o token do cartao; o numero do cartao nunca vai para a nossa API. O `GatewaySimulado` (escolhido por `PAGAMENTO_GATEWAY` no `.env`) existe para demonstracao e para os testes automaticos; quando ele estiver ativo, a interface mostra o selo "modo demonstracao". Nenhum status de pagamento pode ser mostrado sem vir do gateway configurado. Estado atual: o pagamento entra na Fase 2.6 e ainda nao esta implementado; ate la, a interface continua informando que nenhuma cobranca e feita.
 - "Meus pedidos" mostra apenas os pedidos do cliente autenticado; a administracao acompanha pedidos em `/admin/pedidos`.
 - `/admin/pedidos`: filtros, ordem, pagina e tamanho na URL; contadores de `GET /pedidos/resumo`; "atrasado" usa a data de hoje em America/Sao_Paulo (`estaAtrasado`, mesma regra da API). O detalhe fica em `/admin/pedidos/:id` (linha do tempo, itens com subtotal, impressao). Marcar como enviado passa pelo dialogo `shared/confirmacao.ts` (`<dialog>` modal) em vez de `confirm()`; o 409 mostra a mensagem da API e recarrega.
 
@@ -46,7 +46,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `front/`.
 - Mantenha telas administrativas claras e funcionais, sem composicao promocional. Nao coloque referencias academicas ou explicacoes tecnicas na interface.
 - Verifique desktop e celular (375 px), especialmente tabelas, formularios, seletores e mensagens longas. Evite sobreposicao, corte de texto e mudancas de layout no carregamento.
 - Respeite movimento reduzido. Nao adicione animacoes pesadas, sombras ou gradientes excessivos.
-- Imagens conceituais devem permanecer identificadas como ilustrativas. Nao invente avaliacoes, descontos, selos, beneficios nutricionais ou condicoes comerciais.
+- Imagens conceituais devem permanecer identificadas como ilustrativas. Nao invente avaliacoes (so de compradores reais), descontos (so cupons do admin), selos, beneficios nutricionais ou condicoes comerciais.
 - A loja prioriza sabor/peso estruturados e tem compatibilidade com nomes antigos; isso nao constitui um sistema completo de variacoes.
 
 ## Comandos e verificacao

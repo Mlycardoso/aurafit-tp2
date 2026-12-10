@@ -14,12 +14,15 @@ Documentos de referência: `docs/AVALIACAO_SITE.md` (itens a–g, problemas S/P/
 | 0 | Preparação: AGENTS.md atualizados, docs registrados, dados de teste removidos da VPS | `feat/fase-0-preparacao` (commits `46a93b6`, `aa57433`) | **Concluída e aprovada**. Sem merge |
 | 1 | Segurança, consistência e base (itens 1.1 a 1.9) | `feat/fase-1-seguranca` (12 commits, até `8380fbd`) | **Concluída e aprovada** (09/12). Sem merge |
 | 2 | Itens obrigatórios a–g e "Minha conta" | `feat/fase-2-obrigatorios` (a partir da fase 1) | **Concluída e aprovada** (10/12). Sem merge |
-| 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | **Plano enviado para aprovação** (10/12) |
-| 3 | Vitrine, SEO (só itens 1 a 6 do `docs/SEO_AURAFIT.md`, sem SSR) e desempenho | `feat/fase-3-vitrine-seo` | Pendente |
+| 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | **Em andamento** (plano aprovado em 10/12) |
+| 2.6 | Checkout completo com Mercado Pago (sandbox), frete por CEP e cupons | `feat/fase-2.6-checkout` (a partir da 2.5) | Pendente: **plano (modelo de dados, status, endpoints e telas) para aprovação antes de começar** |
+| 3 | Vitrine, SEO (só itens 1 a 6 do `docs/SEO_AURAFIT.md`, sem SSR), desempenho, limite de CEP, páginas institucionais e aviso de cookies | `feat/fase-3-vitrine-seo` | Pendente |
 | 3.5 | Layout, design system e animações (refinar a identidade, não redesenhar) | `feat/fase-3.5-design` | Pendente |
-| 4 | Diferencial "A AuraFit faz a conta por você" (pacote vencedor); 4.1 = catálogo de demonstração com produtos e fotos reais | `feat/fase-4-diferenciais` | Pendente |
+| 4 | Diferencial "A AuraFit faz a conta por você" (pacote vencedor); 4.1 = catálogo de demonstração com produtos e fotos reais; avaliações de compradores | `feat/fase-4-diferenciais` | Pendente |
 | 5 | Fechamento: docs, validação da VPS do zero, roteiro de apresentação, avaliação atualizada | `feat/fase-5-fechamento` | Pendente |
 | 6 (opcional) | SSR / pré-renderização da loja, depois do fechamento; plano e aprovação antes de mexer no Dockerfile do front, no compose ou no Nginx | `feat/fase-6-ssr` | Opcional, só se sobrar tempo |
+
+**Ordem das fases (10/12/2026):** 2.5 → 2.6 → 3 → 3.5 → 4 → 5 → 6 (opcional).
 
 **Ritual de cada fase:** plano detalhado, aprovação do usuário, implementação com commits pequenos e testes:
 - `ng test --watch=false` e `ng build --configuration production`;
@@ -45,13 +48,35 @@ Não perguntar de novo.
 8. **Fase 2.5 = e-mails via RabbitMQ** com serviço separado `notificacoes/` e Mailpit. Especificação final na seção "Fase 2.5" abaixo. Recomendação já dada ao usuário para a publicação após o commit: **outbox** (tabela na mesma transação + `quarkus-scheduler`), porque a compra não pode falhar com o RabbitMQ fora e a mensagem precisa ser reenviada. Medir a memória da stack (Docker com cerca de 3,6 GB), avisar se precisar aumentar e fazer os builds um de cada vez.
 9. Fase 0: dados de teste removidos **pelo banco**, após backup (`backups/20261208-143227`). Testes do back com **contêineres temporários** de Postgres 18 (384 MB) e RustFS (256 MB) em 127.0.0.1, removidos depois, junto com seus volumes anônimos. **Nunca tocar nos volumes `evolution_*`** (outro projeto).
 10. **Fase 1, acréscimos:** versionar este `docs/PROGRESSO_FASES.md` no commit de documentação (11). No fim da fase, remover os contêineres temporários de teste e os volumes deles e confirmar a memória livre do Docker (cerca de 3,6 GB no total), porque a Fase 2.5 adiciona serviços.
+11. **Limpeza:** `front/public/produtos/`, `docs/design/gerar-embalagens.js` e `docs/design/catalogo-aurafit-fotos.jpg` eram testes de outra ferramenta, descartados pelo usuário. Não versionar; apagados em 08/12 com autorização. A pasta `docs/design/` volta a ser usada na Fase 3.5 (capturas de antes e depois).
 12. **Proposta visual aprovada (10/12/2026):** `docs/design/proposta/` (revisão 2) é a **referência visual oficial da Fase 3.5**; começar por `docs/design/proposta/index.html` e pelas capturas em `capturas/` (1440 e 375 px). Versionada em commit próprio (`f72a027`). O `docs/design/AuraFit-proposta-v2.zip` repete a pasta e fica no `.gitignore`. Fora dos commits: `configurar-keycloak.ps1`, `front-dev.log` e `_to_delete/`.
 13. **Limite por IP na consulta de CEP: começo da Fase 3** (ver "Fase 3: acréscimo").
-11. **Limpeza:** `front/public/produtos/`, `docs/design/gerar-embalagens.js` e `docs/design/catalogo-aurafit-fotos.jpg` eram testes de outra ferramenta, descartados pelo usuário. Não versionar; apagados em 08/12 com autorização. A pasta `docs/design/` volta a ser usada na Fase 3.5 (capturas de antes e depois).
+14. **Mudança de escopo (10/12/2026): a AuraFit passa a funcionar como loja de verdade.** A regra "nunca simule pagamento" valia para a primeira entrega; pagamento e recursos de e-commerce entram no escopo (Fase 2.6). Regra registrada nos três `AGENTS.md`: *O pagamento usa o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders. Dados de cartão nunca passam pelo back-end nem são armazenados: só o token do Mercado Pago, a bandeira e os 4 últimos dígitos. Credenciais só no .env. O valor cobrado é sempre calculado pelo back-end.* README, `KEYCLOAK.md` e `INTEGRACOES-LOJA.md` dizem que o pagamento ainda não está implementado e entra na 2.6.
+
+## Fase 2.6: checkout completo com Mercado Pago, frete e cupons (decidido em 10/12/2026)
+
+**Antes de começar: enviar o plano (modelo de dados, status, endpoints e telas) para aprovação.**
+
+- **Fluxo:** carrinho → endereço → frete → cupom → pagamento → confirmação.
+- **Formas de pagamento:** Pix (QR Code e copia-e-cola, expira em 30 min), cartão de crédito com parcelamento e boleto. SDK JS v2 do Mercado Pago (Payment Brick ou Card Payment Brick) só para gerar o token do cartão. CSP do Nginx liberando só os domínios do Mercado Pago necessários, documentados.
+- **Back-end:** order na API Orders com `X-Idempotency-Key`; status AGUARDANDO_PAGAMENTO, PAGO, RECUSADO, EXPIRADO, CANCELADO, depois o fluxo de envio que já existe; estoque reservado ao criar o pedido e devolvido quando o pagamento for recusado ou expirar, ou o pedido for cancelado; job que consulta o status das orders pendentes e botão "verificar pagamento" para o cliente; `POST /pagamentos/webhook` com validação de `x-signature` (pronto para a nuvem, sem depender dele localmente); admin cancela e reembolsa pela API.
+- **Gateway com reserva:** interface `GatewayPagamento` com `MercadoPagoGateway` (padrão) e `GatewaySimulado`, escolhidos por `PAGAMENTO_GATEWAY` no `.env`. O simulado devolve os mesmos status: cartão aprova ou recusa pelo nome do titular, Pix aprova sozinho após alguns segundos, boleto fica pendente até aprovação manual no admin. Com o simulado ativo, a interface mostra o selo "modo demonstração". Os testes automáticos usam o simulado.
+- **Frete por CEP:** tabela por região/UF e faixa de peso, com prazo e frete grátis acima de um valor configurável; aparece no produto, no carrinho e no checkout; calculado só no back-end.
+- **Cupons:** cadastro no admin (percentual ou valor fixo, validade, limite total e por cliente, valor mínimo); validação no back-end; o uso só conta quando o pagamento é aprovado.
+- **Banco:** novas migrations a partir da próxima versão livre, nunca editando as já aplicadas.
+- **Credenciais:** `MP_PUBLIC_KEY`, `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` no `.env.example` sem valor; o `setup-vps.sh` avisa se estiverem vazias. A Emily cria a conta e coloca as credenciais de teste no `.env`.
+- **E-mails:** dispara os eventos de pagamento criados na 2.5.
+- **Testes:** cartão APRO e recusado, Pix aprovado, expiração devolvendo estoque, cupom inválido ou esgotado; Mercado Pago mockado nos testes automáticos; teste manual com o sandbox real no fim da fase.
 
 ## Fase 3: acréscimo (decidido em 10/12/2026)
 
 - **3.0 Limite por IP na consulta pública de CEP** (`/api/clientes/cep/` e `/api/fornecedores/cep/`), no começo da fase: zona própria no Nginx (sugestão: 30 por minuto por IP, burst de 10, `limit_req_status 429`), separada de `aurafit_auth` e `aurafit_refresh`. No front, um 429 do CEP mostra a mesma mensagem amigável do 503 e mantém os dados do formulário.
+- **Páginas institucionais:** Termos de uso, Política de privacidade (LGPD), Trocas e devoluções, FAQ e Contato; aviso de cookies com recusa dos não essenciais; links no rodapé e no sitemap.
+
+## Fase 4: acréscimo (decidido em 10/12/2026) — avaliações de compradores
+
+- Só quem tem pedido entregue daquele produto pode avaliar, uma vez por produto. Moderação no admin.
+- Nota média no produto e no card, com `aggregateRating` no JSON-LD só quando houver avaliações reais. Nada de avaliações falsas no seed.
 
 ## Fase 4.2: requisito registrado em 10/12/2026 (métricas do raio-X)
 
@@ -59,7 +84,14 @@ Não perguntar de novo.
 - Sem uma consulta por produto: um único `LEFT JOIN` em `produto_nutricao` na consulta da listagem (ou colunas calculadas/geradas), com produtos sem tabela no fim da ordenação e métricas nulas.
 - Hoje (passo 9) a listagem devolve `nutricao: null` justamente para não fazer N+1; a Fase 4.2 troca isso pelo JOIN.
 
-## Fase 2.5: e-mails assíncronos com RabbitMQ (entre a Fase 2 e a Fase 3; pedido do professor)
+## Fase 2.5: e-mails assíncronos com RabbitMQ (entre a Fase 2 e a Fase 2.6; pedido do professor)
+
+**Plano aprovado em 10/12/2026**, com estes pontos (prevalecem sobre a especificação abaixo onde divergirem):
+- **Recuperação de senha: opção C** (pela API, não pelas páginas do Keycloak, que não são publicadas e quebrariam "o navegador nunca fala com o Keycloak"): token aleatório de uso único, 30 min, só o hash no banco; link com `#token=` (fragmento, fora dos logs e do Referer); e-mail pela fila; nova senha pelo admin API do Keycloak; encerra as sessões do usuário; e-mail "senha alterada"; só contas CLIENTE (o admin usa `trocar-senha-admin.sh`); resposta sempre 202 (sem enumerar contas); limite `aurafit_auth` no Nginx. Exceção aceita ao 2.5.2: a mensagem de recuperação leva o link com o token (vale 30 min e uma vez; nenhum serviço loga o conteúdo).
+- **Outbox** na mesma transação + `quarkus-scheduler` com `FOR UPDATE SKIP LOCKED`, marcando como enviado só após a confirmação do RabbitMQ; linhas enviadas apagadas após 7 dias.
+- **Idempotência do `notificacoes`:** banco `notificacoes` separado, com usuário próprio, no mesmo PostgreSQL, criado por uma tarefa `db-init` idempotente (o `initdb` só roda com volume novo).
+- **Ajustes do usuário:** (1) a API **não** depende do RabbitMQ para subir (sem `depends_on` com `service_healthy`); o outbox cobre o RabbitMQ fora do ar; (2) RabbitMQ com `vm_memory_high_watermark.absolute` explícito, coerente com os 384 MB do contêiner; (3) `notificacoes` com `JAVA_OPTS` `-XX:MaxRAMPercentage=70` para respeitar os 256 MB; (4) tipos de evento e templates de pagamento já nesta fase: **pedido aguardando pagamento** (com o Pix copia-e-cola ou o link do boleto, que não são segredos), **pagamento aprovado**, **pagamento recusado** e **pedido expirado ou cancelado**. Eles passam a ser disparados na 2.6.
+- Commits previstos: outbox (V8); publicação no RabbitMQ; serviço `notificacoes` com templates, retentativas e DLQ (com Mailpit e `db-init`); recuperação de senha (V9); docs.
 
 A API publica mensagens de e-mail numa fila do RabbitMQ; um serviço separado de notificações consome a fila e envia por SMTP (Mailpit na VPS).
 

@@ -18,7 +18,7 @@ A AuraFit é uma plataforma web para uma loja especializada exclusivamente em wh
 
 A identidade visual combina rosa, verde-menta e superfícies claras, com foco na apresentação dos produtos e na facilidade de navegação.
 
-**Status:** loja e administração com autenticação Keycloak, criação e acompanhamento de pedidos. O pagamento continua fora do escopo e nenhuma cobrança é simulada.
+**Status:** loja e administração com autenticação Keycloak, criação e acompanhamento de pedidos. O pagamento ainda não está implementado e nenhuma cobrança é feita; ele entra na Fase 2.6, com o Mercado Pago em modo teste (sandbox) pelo Checkout Transparente/API Orders (Pix, cartão de crédito e boleto), frete por CEP e cupons.
 
 ## Recursos Atuais
 

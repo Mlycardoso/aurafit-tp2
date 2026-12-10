@@ -36,8 +36,8 @@
 - Preserve funcionalidades administrativas, identidade visual e compatibilidade das rotas.
 - Em mudancas de contrato, confira DTOs, respostas, services Angular, models, formularios e testes das duas aplicacoes.
 - Nao altere autenticacao, perfis e permissoes, regras de pedido ou movimentacao de estoque sem solicitacao explicita.
-- **Nunca simule pagamento**: nada de Pix, cartao, boleto, QR Code de cobranca ou status de "pagamento aprovado". O pagamento esta fora do escopo e a interface informa que nenhuma cobranca e feita.
-- Nao invente dados comerciais, marcas, fornecedores, integracoes, avaliacoes, descontos, resultados de testes ou funcionalidades concluidas.
+- **Pagamento:** O pagamento usa o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders. Dados de cartão nunca passam pelo back-end nem são armazenados: só o token do Mercado Pago, a bandeira e os 4 últimos dígitos. Credenciais só no .env. O valor cobrado é sempre calculado pelo back-end. O `GatewaySimulado` (escolhido por `PAGAMENTO_GATEWAY` no `.env`) existe para demonstracao e para os testes automaticos; quando ele estiver ativo, a interface mostra o selo "modo demonstracao". Nenhum status de pagamento pode ser mostrado sem vir do gateway configurado. Estado atual: o pagamento entra na Fase 2.6 e ainda nao esta implementado; ate la, a interface continua informando que nenhuma cobranca e feita.
+- Nao invente dados comerciais, marcas, fornecedores, integracoes, avaliacoes (so de compradores reais, Fase 4), descontos (so cupons cadastrados pelo admin, Fase 2.6), resultados de testes ou funcionalidades concluidas.
 - Use dados ficticios nos testes e demonstracoes. Nao exponha dados pessoais, senhas, hashes, tokens ou chaves em respostas, logs ou commits.
 - Nunca apague ou recrie dados reais para testar. Confira perfil, URL e esquema do banco antes de comandos de teste ou migracao.
 - A VPS local simula producao, mas nao esta pronta para dados reais na internet: falta HTTPS e o checklist de nuvem de `docs/DEPLOY_VPS_LOCAL.md`.
@@ -61,5 +61,5 @@
 - Produtos possuem SKU, sabor e peso em gramas; inativacao preserva dados e vinculos. Nao reintroduza exclusao fisica como comportamento comum.
 - Pedidos preservam o historico por snapshot; nao recalcule pedidos antigos a partir do cadastro atual.
 - Carrinho e favoritos ficam no navegador e nao sao sincronizados com a conta.
-- Frete e prazo sao regras fixas do back-end (NORMAL e RAPIDA); nao existe cotacao de transportadora.
+- Frete e prazo sao regras fixas do back-end (NORMAL e RAPIDA); nao existe cotacao de transportadora. A Fase 2.6 troca isso por uma tabela do back-end por regiao/UF e faixa de peso (com frete gratis configuravel), ainda sem transportadora.
 - Antes de declarar um fluxo pronto, examine seus testes e valide a alteracao; existencia de arquivos ou dependencias nao basta.
