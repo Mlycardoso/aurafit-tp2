@@ -1,7 +1,7 @@
 # AuraFit: progresso das fases de implementação
 
 Arquivo de controle do trabalho. **Leia antes de qualquer ação ao retomar.**
-Última atualização: 10/12/2026, no fechamento da Fase 2.5 (aguardando aprovação).
+Última atualização: 10/12/2026, início da Fase 2.6 (plano aprovado).
 
 **Ordem final das fases:** 0 ✓, 1 ✓, 2, 2.5, 3, 3.5, 4, 5, 6 (opcional).
 
@@ -14,8 +14,8 @@ Documentos de referência: `docs/AVALIACAO_SITE.md` (itens a–g, problemas S/P/
 | 0 | Preparação: AGENTS.md atualizados, docs registrados, dados de teste removidos da VPS | `feat/fase-0-preparacao` (commits `46a93b6`, `aa57433`) | **Concluída e aprovada**. Sem merge |
 | 1 | Segurança, consistência e base (itens 1.1 a 1.9) | `feat/fase-1-seguranca` (12 commits, até `8380fbd`) | **Concluída e aprovada** (09/12). Sem merge |
 | 2 | Itens obrigatórios a–g e "Minha conta" | `feat/fase-2-obrigatorios` (a partir da fase 1) | **Concluída e aprovada** (10/12). Sem merge |
-| 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | **Concluída, aguardando aprovação** (10/12). Sem merge |
-| 2.6 | Checkout completo com Mercado Pago (sandbox), frete por CEP e cupons | `feat/fase-2.6-checkout` (a partir da 2.5) | Pendente: **plano (modelo de dados, status, endpoints e telas) para aprovação antes de começar** |
+| 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | **Concluída e aprovada** (10/12). Sem merge |
+| 2.6 | Checkout completo com Mercado Pago (sandbox), frete por CEP e cupons | `feat/fase-2.6-checkout` (a partir da 2.5) | **Em andamento** (plano aprovado em 10/12) |
 | 3 | Vitrine, SEO (só itens 1 a 6 do `docs/SEO_AURAFIT.md`, sem SSR), desempenho, limite de CEP, páginas institucionais e aviso de cookies | `feat/fase-3-vitrine-seo` | Pendente |
 | 3.5 | Layout, design system e animações (refinar a identidade, não redesenhar) | `feat/fase-3.5-design` | Pendente |
 | 4 | Diferencial "A AuraFit faz a conta por você" (pacote vencedor); 4.1 = catálogo de demonstração com produtos e fotos reais; avaliações de compradores | `feat/fase-4-diferenciais` | Pendente |
@@ -59,7 +59,59 @@ Não perguntar de novo.
 
 ## Fase 2.6: checkout completo com Mercado Pago, frete e cupons (decidido em 10/12/2026)
 
-**Antes de começar: enviar o plano (modelo de dados, status, endpoints e telas) para aprovação.**
+**Plano aprovado em 10/12/2026** (prevalece sobre a especificação abaixo onde divergirem). Resumo:
+
+- **Modelo:**
+  - V10: status do pedido e tabela `pagamento` (uma linha por tentativa; nunca token, número ou CVV);
+  - V11: `faixa_frete` por UF/país e faixa de peso, mais `frete_config`;
+  - V12: `cupom` e `cupom_uso` (RESERVADO, CONFIRMADO, LIBERADO).
+- **Status do pedido:**
+  - AGUARDANDO_PAGAMENTO → PAGO → ENVIADO;
+  - AGUARDANDO_PAGAMENTO → RECUSADO, EXPIRADO ou CANCELADO;
+  - PAGO → CANCELADO, com reembolso;
+  - PENDENTE fica só para pedidos anteriores à 2.6.
+- **Fluxo:** `POST /pedidos` reserva o estoque. `POST /pedidos/{id}/pagamentos` chama o gateway fora da transação, com `X-Idempotency-Key` gravada antes. Um job consulta os pendentes e expira as reservas. O webhook valida a assinatura e sempre consulta a order no gateway.
+- **Decisões do usuário:**
+  1. Até 3 tentativas de pagamento no mesmo pedido enquanto a reserva vale; depois disso, ou na expiração, o pedido vira RECUSADO/EXPIRADO e o estoque volta.
+  2. Produto sem peso não pode ser vendido ("frete indisponível"), com aviso no admin.
+  3. O desconto do cupom vale só sobre os produtos.
+  4. A V11 cria a faixa nacional com os valores atuais (Normal R$ 14,90 em 7 dias úteis; Rápida R$ 29,90 em 2), com frete grátis desligado.
+  5. Reserva do boleto de 3 dias e até 6 parcelas, configuráveis no `.env`.
+- **Ajustes do usuário:**
+  - **Cartão no `GatewaySimulado`:** aceita só os números dos cartões de teste publicados pelo Mercado Pago. Qualquer outro é recusado com "no modo demonstração, use um cartão de teste". A tela lista os cartões de teste, e mesmo assim só a bandeira e os 4 últimos dígitos saem do navegador.
+  - **Ponto de controle:** depois do commit 5 (fluxo, jobs e e-mails com o simulado), parar e enviar um relatório antes do `MercadoPagoGateway`.
+  - **Limite do frete:** `POST /vitrine/frete` e `GET /vitrine/produtos/{id}/frete` consultam o CEP e usam a zona de limite por IP do CEP, criada já aqui.
+  - **CPF do boleto:** digitado na hora, enviado ao Mercado Pago e não gravado. Os testes confirmam que ele não aparece em logs da API e do Nginx, nem no outbox ou nos e-mails.
+  - **Gateway padrão:** `simulado`. O `setup-vps.sh` avisa quando `MP_PUBLIC_KEY` e `MP_ACCESS_TOKEN` estiverem preenchidas e `PAGAMENTO_GATEWAY=mercadopago` puder ser usado; a Emily ajusta o `.env`.
+- **Passo 0, Mercado Pago:** confirmar antes de usar:
+  - a URL da SDK (pista: `https://sdk.mercadopago.com/js/v2`);
+  - a assinatura do webhook (pista: HMAC-SHA256 com a chave secreta sobre `id:[data.id];request-id:[x-request-id];ts:[ts];`, comparada com o `v1`);
+  - os domínios da CSP, levantados com `Content-Security-Policy-Report-Only` no dev (abordagem aprovada).
+- **Commits previstos:**
+  1. reteste da DLQ e teste da falha do banco;
+  2. V10 e simulado;
+  3. V11, frete e admin;
+  4. V12, cupons e admin;
+  5. fluxo, jobs e e-mails (**ponto de controle**);
+  6. `MercadoPagoGateway` e webhook;
+  7. checkout no front com o simulado;
+  8. Brick e CSP;
+  9. cancelamento e reembolso no admin;
+  10. docs.
+
+**Pendências herdadas da 2.5:**
+- **Reteste da DLQ com os usuários próprios (feito em 10/12, commit 1):**
+  - com o SMTP parado, um evento fictício foi para a DLQ depois das novas tentativas;
+  - o shovel documentado republicou o evento pela conexão interna do broker e o e-mail chegou ao Mailpit;
+  - a DLQ e a fila ficaram vazias, o shovel se apagou sozinho e o consumidor `aurafit-notificacoes` continuou na fila;
+  - o evento fictício foi limpo do `email_enviado` e do Mailpit.
+- **Teste da falha do banco na troca de senha (feito, commit 1):**
+  - um gatilho, só no schema de teste, recusa a inserção de SENHA_ALTERADA no outbox;
+  - a senha do Keycloak não muda e nenhuma sessão é encerrada;
+  - para confirmar que o teste pega o erro, a ordem antiga foi restaurada de propósito e ele falhou.
+- **Fase 5 (LGPD):** e-mail de quem erra o login no log do Keycloak; avaliar diminuir o nível de log do evento ou mascarar o dado.
+- **Fase 5:** documentar na seção de problemas do `DEPLOY_VPS_LOCAL.md` o sintoma do RustFS unhealthy depois do `docker compose restart` e a solução (recriar só o contêiner).
+- **Fase 3, Política de privacidade:** precisa dizer que o CPF e o endereço são compartilhados com o Mercado Pago para emitir o boleto.
 
 - **Fluxo:** carrinho → endereço → frete → cupom → pagamento → confirmação.
 - **Formas de pagamento:** Pix (QR Code e copia-e-cola, expira em 30 min), cartão de crédito com parcelamento e boleto. SDK JS v2 do Mercado Pago (Payment Brick ou Card Payment Brick) só para gerar o token do cartão. CSP do Nginx liberando só os domínios do Mercado Pago necessários, documentados.
@@ -126,9 +178,9 @@ A API publica mensagens de e-mail numa fila do RabbitMQ; um serviço separado de
 
 **Pronto para a Fase 2.6:** tipos `PEDIDO_AGUARDANDO_PAGAMENTO` (Pix copia-e-cola ou link do boleto), `PAGAMENTO_APROVADO`, `PAGAMENTO_RECUSADO` e `PEDIDO_CANCELADO` (EXPIRADO/CANCELADO). Eles já estão no enum, no CHECK da V8, nos records de `EmailEventos`, na validação e nos templates do `notificacoes` (testados) e em `docs/EMAILS.md`. A 2.6 só precisa chamar `emails.registrar(...)` nas transições de pagamento.
 
-**Pendências observadas:**
-- O Keycloak registra o e-mail (username) nos eventos LOGIN_ERROR do próprio log. É o comportamento padrão dele, não vem da API. Pode ser reduzido no log do Keycloak numa fase futura.
-- O Docker Desktop perdeu o snapshot do `rustfs` num `docker compose restart` (o exec falhava). O container foi recriado sem perda de dados.
+**Pendências observadas** (encaixadas na seção da Fase 2.6, "Pendências herdadas da 2.5"):
+- O Keycloak registra o e-mail (username) nos eventos LOGIN_ERROR do próprio log. É o comportamento padrão dele, não vem da API. Vai para a Fase 5.
+- O Docker Desktop perdeu o snapshot do `rustfs` num `docker compose restart` (o exec falhava). O container foi recriado sem perda de dados. A documentação entra na Fase 5.
 
 ## Fase 3.5: layout, design system e animações (entre a Fase 3 e a Fase 4)
 

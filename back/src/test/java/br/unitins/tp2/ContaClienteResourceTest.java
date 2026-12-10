@@ -193,4 +193,41 @@ class ContaClienteResourceTest {
         given().contentType("application/json").body(Map.of("email", email, "senha", "Nova senha 2026!"))
                 .post("/auth/login").then().statusCode(200);
     }
+
+    /**
+     * Falha do banco ao gravar o aviso: o flush acontece antes do setPassword, entao a senha do Keycloak
+     * nao muda e nenhuma sessao e encerrada. A falha e forcada por um gatilho so no schema de teste.
+     */
+    @Test
+    @TestSecurity(user = PRINCIPAL, roles = {"CLIENTE"})
+    void falhaDoBancoNoAvisoNaoTrocaASenha() {
+        criarConta();
+        assertEquals(SENHA, keycloakFake.senha(PRINCIPAL));
+        QuarkusTransaction.requiringNew().run(() -> {
+            em.createNativeQuery("""
+                    create or replace function falha_teste_outbox() returns trigger language plpgsql as $$
+                    begin
+                      if new.tipo = 'SENHA_ALTERADA' then raise exception 'falha simulada do banco'; end if;
+                      return new;
+                    end $$""").executeUpdate();
+            em.createNativeQuery("create trigger falha_teste_outbox before insert on email_outbox "
+                    + "for each row execute function falha_teste_outbox()").executeUpdate();
+        });
+        try {
+            int status = given().contentType("application/json")
+                    .body(Map.of("senhaAtual", SENHA, "novaSenha", "Nova senha 2026!"))
+                    .post("/auth/me/senha").then().extract().statusCode();
+            assertTrue(status >= 500, "falha do banco responde erro do servidor: " + status);
+        } finally {
+            QuarkusTransaction.requiringNew().run(() -> {
+                em.createNativeQuery("drop trigger if exists falha_teste_outbox on email_outbox").executeUpdate();
+                em.createNativeQuery("drop function if exists falha_teste_outbox()").executeUpdate();
+            });
+        }
+        assertEquals(SENHA, keycloakFake.senha(PRINCIPAL), "a senha do Keycloak nao mudou");
+        assertNull(keycloakFake.sessaoMantida(PRINCIPAL), "nenhuma sessao encerrada");
+        assertTrue(emailsPara(email).stream().noneMatch(e -> e.tipo == br.unitins.tp2.model.TipoEmail.SENHA_ALTERADA));
+        given().contentType("application/json").body(Map.of("email", email, "senha", SENHA))
+                .post("/auth/login").then().statusCode(200);
+    }
 }
