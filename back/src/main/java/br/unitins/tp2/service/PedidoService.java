@@ -23,6 +23,8 @@ import br.unitins.tp2.model.Usuario;
 import br.unitins.tp2.exception.ConflitoException;
 import br.unitins.tp2.exception.UnprocessableException;
 import br.unitins.tp2.exception.ValidationException;
+import br.unitins.tp2.dto.EmailEventos;
+import br.unitins.tp2.model.TipoEmail;
 import br.unitins.tp2.repository.PedidoRepository;
 import br.unitins.tp2.repository.ProdutoRepository;
 import br.unitins.tp2.repository.UsuarioRepository;
@@ -41,6 +43,7 @@ public class PedidoService {
     @Inject ProdutoRepository produtos;
     @Inject UsuarioRepository usuarios;
     @Inject EntityManager entityManager;
+    @Inject EmailOutboxService emails;
 
     /** Mesmo limite da vitrine e do carrinho (`aurafit.loja.limite-por-item`), somando linhas repetidas do mesmo produto. */
     @ConfigProperty(name = "aurafit.loja.limite-por-item", defaultValue = "10")
@@ -90,6 +93,8 @@ public class PedidoService {
         }
         pedido.total = subtotal.add(pedido.frete);
         pedidos.persistAndFlush(pedido);
+        emails.registrar(TipoEmail.PEDIDO_CONFIRMADO, cliente.email, cliente.nome,
+                new EmailEventos.PedidoConfirmado(emails.resumo(pedido)));
         return response(pedido);
     }
 
@@ -172,6 +177,8 @@ public class PedidoService {
         if (pedido.status != StatusPedido.PENDENTE) throw new ConflitoException("Este pedido já foi marcado como enviado.");
         pedido.status = StatusPedido.ENVIADO;
         pedido.dataEnvio = OffsetDateTime.now(ZONA);
+        emails.registrar(TipoEmail.PEDIDO_ENVIADO, pedido.cliente.email, pedido.nomeCliente,
+                new EmailEventos.PedidoEnviado(emails.resumo(pedido)));
         return response(pedido);
     }
 

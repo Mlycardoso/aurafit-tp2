@@ -164,6 +164,39 @@ class PedidoServiceTest {
     }
 
     @Test @TestTransaction
+    void pedidoEEnvioGravamEmailsNoOutboxNaMesmaTransacao() {
+        Fixture fixture = fixture(5);
+        String destinatario = fixture.cliente.email.toLowerCase();
+        var pedido = comprar(fixture, 2);
+        var emails = emailsPara(destinatario);
+        assertEquals(1, emails.size());
+        var confirmado = emails.get(0);
+        assertEquals(br.unitins.tp2.model.TipoEmail.PEDIDO_CONFIRMADO, confirmado.tipo);
+        assertNull(confirmado.enviadoEm);
+        assertTrue(confirmado.payload.contains("\"numero\": " + pedido.id()) || confirmado.payload.contains("\"numero\":" + pedido.id()), confirmado.payload);
+        assertTrue(confirmado.payload.contains("/loja/meus-pedidos/" + pedido.id()), confirmado.payload);
+        assertFalse(confirmado.payload.contains(fixture.cliente.telefone), "telefone fica fora do e-mail");
+        service.markSent(pedido.id());
+        emails = emailsPara(destinatario);
+        assertEquals(2, emails.size());
+        assertEquals(br.unitins.tp2.model.TipoEmail.PEDIDO_ENVIADO, emails.get(1).tipo);
+        assertThrows(br.unitins.tp2.exception.ConflitoException.class, () -> service.markSent(pedido.id()));
+        assertEquals(2, emailsPara(destinatario).size(), "reenvio recusado nao gera outro e-mail");
+    }
+
+    @Test @TestTransaction
+    void pedidoRecusadoNaoGravaEmail() {
+        Fixture fixture = fixture(1);
+        assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> comprar(fixture, 2));
+        assertEquals(0, emailsPara(fixture.cliente.email.toLowerCase()).size());
+    }
+
+    private List<br.unitins.tp2.model.EmailOutbox> emailsPara(String destinatario) {
+        return em.createQuery("from EmailOutbox where destinatario = :d order by id", br.unitins.tp2.model.EmailOutbox.class)
+                .setParameter("d", destinatario).getResultList();
+    }
+
+    @Test @TestTransaction
     void limiteDeDezUnidadesPorProdutoSomaLinhasRepetidasENaoBaixaEstoque() {
         Fixture fixture = fixture(30);
         var acima = assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> comprar(fixture, 11));

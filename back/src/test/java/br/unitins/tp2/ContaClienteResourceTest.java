@@ -2,7 +2,7 @@ package br.unitins.tp2;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashMap;
 import java.util.List;
@@ -96,6 +96,7 @@ class ContaClienteResourceTest {
     }
 
     @Inject br.unitins.tp2.service.KeycloakClient keycloak;
+    @Inject jakarta.persistence.EntityManager em;
     private static final String MENSAGEM_CEP =
             "Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.";
 
@@ -110,9 +111,21 @@ class ContaClienteResourceTest {
         // Nada criado: nem no banco, nem no Keycloak (o e-mail continua livre).
         assertNull(QuarkusTransaction.requiringNew().call(() -> usuarios.find("email", email).firstResult()));
         assertNull(keycloak.findUserByEmail(email));
+        assertEquals(0, emailsPara(email).size(), "sem conta, sem e-mail de boas-vindas");
         cliente.put("cep", "01001000");
         given().contentType("application/json").body(Map.of("senha", SENHA, "cliente", cliente)).post("/auth/registro")
                 .then().statusCode(201);
+        var emails = emailsPara(email);
+        assertEquals(1, emails.size());
+        assertEquals(br.unitins.tp2.model.TipoEmail.BOAS_VINDAS, emails.get(0).tipo);
+        assertTrue(emails.get(0).payload.contains("\"urlLoja\""), emails.get(0).payload);
+        assertFalse(emails.get(0).payload.contains(SENHA), "a senha nunca vai para o e-mail");
+    }
+
+    private List<br.unitins.tp2.model.EmailOutbox> emailsPara(String destinatario) {
+        return QuarkusTransaction.requiringNew().call(() -> em.createQuery(
+                "from EmailOutbox where destinatario = :d order by id", br.unitins.tp2.model.EmailOutbox.class)
+                .setParameter("d", destinatario.toLowerCase()).getResultList());
     }
 
     @Test

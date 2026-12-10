@@ -6,8 +6,10 @@ import java.util.Locale;
 import br.unitins.tp2.dto.AuthDTOs;
 import br.unitins.tp2.dto.ClienteRequestDTO;
 import br.unitins.tp2.dto.ClienteResponseDTO;
+import br.unitins.tp2.dto.EmailEventos;
 import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.model.Perfil;
+import br.unitins.tp2.model.TipoEmail;
 import br.unitins.tp2.model.Usuario;
 import br.unitins.tp2.repository.UsuarioRepository;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -21,6 +23,7 @@ public class AuthService {
     @Inject UsuarioRepository usuarios;
     @Inject ClienteService clientes;
     @Inject CepService ceps;
+    @Inject EmailOutboxService emails;
 
     @Transactional
     public AuthDTOs.TokenResponse login(String email, String password) {
@@ -78,6 +81,7 @@ public class AuthService {
         usuario.cliente = cliente;
         usuario.perfis.add(Perfil.CLIENTE);
         usuarios.persistAndFlush(usuario);
+        emails.registrar(TipoEmail.BOAS_VINDAS, email, usuario.nome, new EmailEventos.BoasVindas(emails.url("/loja")));
         var tokens = keycloak.login(email, request.senha());
         return new AuthDTOs.TokenResponse(tokens.accessToken(), tokens.refreshToken(), tokens.expiresIn(),
                 toAuthUser(usuario, usuario.nome, usuario.email, List.of("CLIENTE")));
