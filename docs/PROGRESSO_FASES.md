@@ -13,7 +13,7 @@ Documentos de referência: `docs/AVALIACAO_SITE.md` (itens a–g, problemas S/P/
 |---|---|---|---|
 | 0 | Preparação: AGENTS.md atualizados, docs registrados, dados de teste removidos da VPS | `feat/fase-0-preparacao` (commits `46a93b6`, `aa57433`) | **Concluída e aprovada**. Sem merge |
 | 1 | Segurança, consistência e base (itens 1.1 a 1.9) | `feat/fase-1-seguranca` (12 commits, até `8380fbd`) | **Concluída e aprovada** (09/12). Sem merge |
-| 2 | Itens obrigatórios a–g e "Minha conta" | `feat/fase-2-obrigatorios` (a partir da fase 1) | **Em andamento** (plano aprovado em 09/12): ver "Plano da Fase 2" |
+| 2 | Itens obrigatórios a–g e "Minha conta" | `feat/fase-2-obrigatorios` (a partir da fase 1) | **Concluída e validada na VPS em 10/12; aguardando aprovação**. Sem merge |
 | 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | Pendente |
 | 3 | Vitrine, SEO (só itens 1 a 6 do `docs/SEO_AURAFIT.md`, sem SSR) e desempenho | `feat/fase-3-vitrine-seo` | Pendente |
 | 3.5 | Layout, design system e animações (refinar a identidade, não redesenhar) | `feat/fase-3.5-design` | Pendente |
@@ -244,7 +244,19 @@ Migrations novas, numeradas na ordem dos commits (o Flyway recusa versão menor 
 5. LGPD (exclusão e exportação) e "manter conectado" vão para a **Fase 5**. Lá, excluir conta de cliente com pedidos deve **anonimizar** os dados, não apagar.
 6. **Edição de produto com categoria ou marca inativada:** o seletor continua mostrando o vínculo atual, marcado como inativo (o campo nunca abre vazio); só vínculos **novos** ficam restritos a itens ativos (também validado no back).
 
-**Ponto atual da Fase 2:** implementação iniciada em 09/12; ver os ✅ na lista acima.
+**Ajuste de testes no fechamento:** `8a2956f` `test: limita workers do vitest para a suite completa ficar estavel`. A suíte completa do front falhava com timeouts aleatórios de 5 s (6 de 162, em arquivos diferentes, inclusive funções puras): o Vitest abria 12 workers com jsdom e a máquina entrava em swap. Com `maxWorkers: 3` em `front/vitest-base.config.ts` (`runnerConfig: true`), três rodadas seguidas passaram 162/162 em 6 a 10 s (antes, 67 s). O tempo limite não foi aumentado.
+
+**Validação da Fase 2 (10/12/2026), concluída:**
+- Suítes completas de uma vez: back 113/113 (`mvnw.cmd test`) e front 162/162 em três rodadas seguidas (inclui `cliente-formulario.spec`); `ng build --configuration production` sem erros. A stack da VPS ficou parada durante os testes (`docker compose stop`, volumes preservados).
+- Backups antes da subida: `backups/20261210-153742` (bancos; dump com V1 e V2) e `backups/20261210-153747` (uploads).
+- `docker compose up -d --build`: Flyway validou 7 migrations e aplicou V3 a V7 sobre a V2; Hibernate `validate` (perfil prod) subiu sem erro. 5 serviços healthy, só a porta 80 publicada.
+- HTTP pelo Nginx: `/healthz` e `/api/q/health` 200; `/api/q/metrics` 404; `/api/vitrine/produtos` 200; CEP real 200; `/pedidos/resumo`, `/nutricao/importar` e `POST /pedidos` 401 sem login. Com o admin: resumo, filtros e ordenação de pedidos 200; `sort` fora da lista e data inválida 400; fornecedores ordenados 200; GTIN inválido 400.
+- Produto temporário `TESTE-FASE2` (catálogo da VPS vazio) com tabela nutricional, alergênico e GTIN: 201; GTIN repetido recusado; upload de imagem 200 e leitura pública `image/png`; vitrine sem `estoque`, com tabela e `limiteCompra` 10. Limpeza: imagem apagada pela API; produto (a API só inativa) e categoria apagados pelo banco, só os ids criados, numa transação; catálogo voltou a 0.
+- Limite do refresh: 45 chamadas seguidas → 22 × 401 e 23 × 429 problem+json com `Retry-After: 60`; o login continuou com a própria cota (zonas separadas).
+- Restart da stack: todos healthy e login do admin ok.
+- Contêineres temporários de teste removidos com os volumes (`docker rm -f -v aurafit-test-pg aurafit-test-s3`).
+- Revisão de segurança (diff `8380fbd..HEAD`): endpoints novos com papel explícito (classe `@RolesAllowed("ADMIN")`; `/auth/me/*` com `CLIENTE` e dados pelo token; `GET /pedidos/{id}` devolve 404 para pedido de outro cliente); ordenações dinâmicas por lista branca; GTIN validado antes de montar a URL do Open Food Facts; sem `innerHTML`; logs sem dados pessoais (CEP e OFF registram só o motivo); `ContaClienteRequest` não aceita e-mail, situação ou papel; troca de senha confere a atual pelo Keycloak (conta no bloqueio por força bruta) e tem o limite do login no Nginx.
+- Observação (anterior à fase): a consulta pública de CEP não tem limite por IP; o cache de 24 h reduz chamadas ao ViaCEP. Fica como sugestão para a Fase 3 ou 5.
 
 ## Observações do ambiente
 
