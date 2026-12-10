@@ -3,7 +3,7 @@
 Arquivo de controle do trabalho. **Leia antes de qualquer ação ao retomar.**
 Última atualização: 08/12/2026, durante a Fase 1 (commits 1 a 5 feitos; atualização final do plano registrada).
 
-**Ordem final das fases:** 0 ✓, 1 (em andamento), 2, 2.5, 3, 3.5, 4, 5, 6 (opcional).
+**Ordem final das fases:** 0 ✓, 1 ✓, 2, 2.5, 3, 3.5, 4, 5, 6 (opcional).
 
 Documentos de referência: `docs/AVALIACAO_SITE.md` (itens a–g, problemas S/P/B/U/D/SEO/A11Y/Q, 33 melhorias), `docs/SEO_AURAFIT.md`, `docs/ANALISE_CONCORRENCIA.md`, `docs/DEPLOY_VPS_LOCAL.md`, `README.md`, `KEYCLOAK.md`, `INTEGRACOES-LOJA.md` e os três `AGENTS.md`.
 
@@ -12,8 +12,8 @@ Documentos de referência: `docs/AVALIACAO_SITE.md` (itens a–g, problemas S/P/
 | Fase | Conteúdo | Branch | Status |
 |---|---|---|---|
 | 0 | Preparação: AGENTS.md atualizados, docs registrados, dados de teste removidos da VPS | `feat/fase-0-preparacao` (commits `46a93b6`, `aa57433`) | **Concluída e aprovada**. Sem merge |
-| 1 | Segurança, consistência e base (itens 1.1 a 1.9) | `feat/fase-1-seguranca` (criada a partir da fase 0) | **Em andamento**: ver "Ponto atual" |
-| 2 | Itens obrigatórios a–g e "Minha conta" | `feat/fase-2-obrigatorios` (a partir da fase 1) | Pendente |
+| 1 | Segurança, consistência e base (itens 1.1 a 1.9) | `feat/fase-1-seguranca` (12 commits, até `8380fbd`) | **Concluída e aprovada** (09/12). Sem merge |
+| 2 | Itens obrigatórios a–g e "Minha conta" | `feat/fase-2-obrigatorios` (a partir da fase 1) | **Em andamento** (plano aprovado em 09/12): ver "Plano da Fase 2" |
 | 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | Pendente |
 | 3 | Vitrine, SEO (só itens 1 a 6 do `docs/SEO_AURAFIT.md`, sem SSR) e desempenho | `feat/fase-3-vitrine-seo` | Pendente |
 | 3.5 | Layout, design system e animações (refinar a identidade, não redesenhar) | `feat/fase-3.5-design` | Pendente |
@@ -45,6 +45,12 @@ Não perguntar de novo.
 9. Fase 0: dados de teste removidos **pelo banco**, após backup (`backups/20261208-143227`). Testes do back com **contêineres temporários** de Postgres 18 (384 MB) e RustFS (256 MB) em 127.0.0.1, removidos depois, junto com seus volumes anônimos. **Nunca tocar nos volumes `evolution_*`** (outro projeto).
 10. **Fase 1, acréscimos:** versionar este `docs/PROGRESSO_FASES.md` no commit de documentação (11). No fim da fase, remover os contêineres temporários de teste e os volumes deles e confirmar a memória livre do Docker (cerca de 3,6 GB no total), porque a Fase 2.5 adiciona serviços.
 11. **Limpeza:** `front/public/produtos/`, `docs/design/gerar-embalagens.js` e `docs/design/catalogo-aurafit-fotos.jpg` eram testes de outra ferramenta, descartados pelo usuário. Não versionar; apagados em 08/12 com autorização. A pasta `docs/design/` volta a ser usada na Fase 3.5 (capturas de antes e depois).
+
+## Fase 4.2: requisito registrado em 10/12/2026 (métricas do raio-X)
+
+- As métricas do raio-X (**proteína por dose, preço por dose, preço por 10 g de proteína, doses por pote**) precisam aparecer na **listagem** da vitrine, não só no detalhe, e permitir **ordenação no servidor** (no `Ordem` da `VitrineService`, com lista branca).
+- Sem uma consulta por produto: um único `LEFT JOIN` em `produto_nutricao` na consulta da listagem (ou colunas calculadas/geradas), com produtos sem tabela no fim da ordenação e métricas nulas.
+- Hoje (passo 9) a listagem devolve `nutricao: null` justamente para não fazer N+1; a Fase 4.2 troca isso pelo JOIN.
 
 ## Fase 2.5: e-mails assíncronos com RabbitMQ (entre a Fase 2 e a Fase 3; pedido do professor)
 
@@ -172,9 +178,73 @@ O site não será publicado, então usaremos produtos e fotos reais das marcas, 
 - Revisão de segurança: endpoints novos com anotação explícita (classe `@RolesAllowed("ADMIN")` + `@PermitAll` só nas leituras públicas); o limite do Nginx usa `$binary_remote_addr` (não confia em `X-Forwarded-For`); `?v=` só escolhe o cabeçalho de cache; V2 sem perda de dados além de duplicatas.
 - Observações para a Fase 2: o limite por IP não cobre `/auth/refresh`; a leitura pública de `/categorias` e `/marcas` ainda lista inativas (a vitrine usa `/vitrine/filtros`, que filtra).
 
-**Próximo passo:** resumo da Fase 1 e esperar aprovação.
+Fase 1 aprovada pelo usuário em 09/12/2026.
 
-Na Fase 2 entram também os itens adiados: variante atual no seletor (U8), inativos no carrinho e nos favoritos com aviso, e as perguntas da Fase 2a já respondidas (senha 10 e endereço no cadastro).
+## Plano da Fase 2 (aprovado em 09/12/2026)
+
+Branch `feat/fase-2-obrigatorios`, criada a partir de `feat/fase-1-seguranca`. Fonte: `docs/AVALIACAO_SITE.md`, seção 3 (itens a–g) e "Conta do cliente". O que a Fase 1 já entregou não se repete (força bruta, mensagens dos DTOs de auth, regra de venda, vitrine pública, `/opcoes`, inativação de fornecedor, cliente com pedidos).
+
+Migrations novas, numeradas na ordem dos commits (o Flyway recusa versão menor criada depois de uma maior já aplicada; `out-of-order` fica desligado): **V3** `marca_categoria` (passo 7), **V4** índices de fornecedor (passo 8), **V5** tabela nutricional + `gtin` (passo 9), **V6** composição e alergênicos (passo 9b, pedido em 10/12/2026), **V7** pedido (`dataenvio` + índices, passo 11). A primeira versão deste plano numerava pela ordem dos itens; renumerado em 09/12/2026, antes de qualquer uma ser criada, e de novo em 10/12/2026 (pedidos V6 → V7, para a V6 de composição). Cada uma testada antes num banco descartável.
+
+### 2a. Conta e acesso
+1. ✅ (`1262e0e`) `feat: senha minima de 10 caracteres com medidor de forca` — `AuthDTOs` (min 10, mensagem), `passwordPolicy` do realm se existir (hoje não há; não criar uma mais rígida que a API), front com medidor (comprimento + variedade de caracteres, só orientação; o bloqueio é o mínimo de 10), mostrar senha e confirmação de senha.
+2. ✅ (`9d04539`) `feat: cadastro com erros por campo e cep preenchendo o endereco` — CEP no topo do bloco de endereço, `GET /clientes/cep/{cep}` preenche logradouro, bairro e cidade; erros do problem+json ligados a cada campo; `aria-invalid`, `aria-describedby` e foco no primeiro campo inválido (login e cadastro). Modelo `Cliente` intacto.
+3. ✅ (`a9b3593`) `feat: minha conta do cliente` — nova rota `/loja/conta` (CLIENTE): ver e editar dados e endereço (`GET`/`PUT /auth/me/cliente`, sempre o cliente do token, sem id na URL, CPF e e-mail não editáveis) e trocar senha (`POST /auth/me/senha`: confere a senha atual com um login no Keycloak e troca pelo `KeycloakClient`; resposta 204, sem token). Remove o texto "O acesso à conta ainda não está disponível".
+4. ✅ (`7889806`) `feat: meus pedidos com paginacao e detalhe` — `GET /pedidos/meus` ganha `page`/`pageSize` (contrato novo em `PageResponse`, front ajustado) e o detalhe usa o `GET /pedidos/{id}` existente.
+5. ✅ (`8352d75`) `feat: ver loja unico e barra de administrador na loja` — item b: um único "Ver loja" no topo, sem o `status-dot`; faixa "Você está vendo a loja como administrador · Voltar ao painel" só para ADMIN; "Ver na loja" na edição do produto e "Editar no painel" na página do produto (só ADMIN); menu em grupos Vendas, Catálogo, Pessoas, Compras, com ícones distintos.
+   - Conferência visual do bloco 2a (09/12/2026): build de produção no Chrome headless, com a API respondida por dados fictícios (nenhum dado da VPS tocado), em 1366 px e 375 px: cadastro, login, Minha conta, Meus pedidos e detalhe, loja como ADMIN, página do produto com a faixa, pedidos e edição de produto no painel. Sem rolagem horizontal. Corrigido em `a685370`: caixa de alerta vazia no login e no cadastro (`.alert` anulava `hidden`) e cores de status de "Meus pedidos" alinhadas ao painel.
+   - Observado para o passo 6 (resolvido em `87cc10c`): a página do produto dizia "Cotação de frete e prazo ainda indisponíveis.", embora `GET /pedidos/opcoes-entrega` exista.
+
+### 2b. Catálogo
+6. ✅ (`68fcbf9` + `87cc10c`) `feat: inativos no carrinho e nos favoritos com aviso` — item e (resto): favoritos e carrinho mostram "Indisponível" com "Remover"; página do produto inclui a variante atual no seletor (U8); sugestões da mesma categoria; no admin, filtro e botão "Reativar" em categorias e marcas, aviso "X produtos deixarão de aparecer na loja" ao inativar; seletores do produto só oferecem ativos para vínculo novo e mantêm o vínculo inativo já existente.
+   - Dividido em dois commits: `68fcbf9` (admin + API: `GET /categorias|marcas/{id}/produtos-a-venda` para o aviso; vínculo novo com categoria ou marca inativa → 400 em `idCategoria`/`idMarca`; vínculo atual inativo aceito) e `87cc10c` (loja). O seletor de variantes já incluía a atual (U8), sem mudança. A página do produto agora mostra o frete e o prazo fixos de `GET /pedidos/opcoes-entrega`.
+   - Testes: back 76/76; front 103/103; build de produção limpo. Conferência visual (mock, 1366 e 375 px): favoritos, carrinho, produto com sugestões, categorias e marcas no admin.
+   - O aviso de orçamento de `anyComponentStyle` subiu de 14,21 kB para 15 kB (erro continua em 16 kB): `loja.scss` está no limite. **Pendente na Fase 3.5:** dividir o componente da loja (catálogo, produto, carrinho).
+7. ✅ (`80f2353`) `feat: vinculo entre marcas e categorias (V3)` — item f: `marca_categoria` N:N com PK composta, derivando os vínculos dos produtos existentes; `MarcaDTO.idsCategorias` com a semântica de `idsFornecedores`; produto com marca não vinculada à categoria → 400 (produto antigo sem mudança de marca/categoria é aceito); remover vínculo usado por produtos → 400; seletor de marca filtrado pela categoria; filtro "Marca" da vitrine depende do tipo.
+   - V3 testada antes num banco de rascunho dentro do contêiner de teste (V1 + V2 + dados fictícios + V3): par marca/categoria repetido vira um vínculo só, produto sem marca não gera vínculo; o rascunho foi apagado.
+   - `Marca.categorias` com carga imediata (`EAGER` + `SUBSELECT`): o DTO é montado fora da transação do PUT. Excluir categoria sem produtos remove antes os vínculos com marcas.
+   - Seletor de marca do produto: só marcas vinculadas à categoria escolhida (mais a já selecionada, para o campo não ficar vazio); marca sem vínculo mostra aviso com link para `/admin/marcas/editar/{id}`. Na loja, trocar o tipo recarrega `GET /vitrine/filtros?categoria=` e descarta a marca que não existe nele.
+   - Testes: back 77/77 (`MarcaCategoriaTest` novo); front 106/106; build de produção limpo. Conferência visual (mock, 1366 e 375 px): edição de marca, produto novo e produto legado com marca sem vínculo.
+8. ✅ (`771a30d`) `feat: listagem de fornecedores com filtros e ordenacao (V4)` — V4 (`ix_fornecedor_municipio`, `ix_fornecedor_nome_lower`) testada em banco descartável; `PATCH /fornecedores/{id}/reativar`; parâmetros inválidos de ordenação/situação → 400; tela conferida em 1366 e 375 px sem rolagem horizontal. Item g: `GET /fornecedores` com `q` (nome ou CNPJ parcial), `uf`, `municipio`, `situacao`, `sort` (lista branca), `dir`; `quantidadeProdutos`; tela com filtros na URL, ordenação com `aria-sort`, 10/20/50 por página, Inativar/Reativar.
+9. ✅ (`bdd6d10`) `feat: tabela nutricional e gtin do produto (V5)` — conforme os cuidados pedidos em 09/12/2026, que substituem o plano original abaixo:
+   - `produto.gtin` VARCHAR(14): só dígitos (8, 12, 13 ou 14), CHECK de formato no banco, dígito verificador no back (`Gtin`) e no front (`shared/gtin.ts`), único quando preenchido (`ux_produto_gtin ... WHERE gtin IS NOT NULL`). Null ou vazio remove.
+   - `produto_nutricao` 1:1 (`produto_id` PK e FK, `ON DELETE CASCADE`), valores NUMERIC por porção com a unidade no nome (`porcao_g`, `valor_energetico_kcal`, `sodio_mg`...), `fonte` MANUAL | OPEN_FOOD_FACTS, `importado_em` (obrigatório só para OFF, CHECK no banco) e `atualizado_em`.
+   - CHECKs: porção > 0, nutrientes >= 0, proteína <= porção. Sanidade (porção 15–60 g, proteína 50–95%, kcal ≈ 4P+4C+9G ±15%, açúcares <= carboidratos, saturadas + trans <= totais) só como **aviso** no formulário do admin (`produtos/nutricao.ts`).
+   - Contrato: a tabela vai no próprio `ProdutoDTO.nutricao` (null/omitida preserva, como `idsFornecedores`); `DELETE /produtos/{id}/nutricao` (ADMIN) remove. Resposta admin com a tabela no detalhe, na criação e na edição (null nas listas).
+   - Vitrine: `gtin` e `nutricao` (tabela + `proteinaPorDoseG`, `percentualProteina`, `dosesPorEmbalagem` e `fonte` para a atribuição ODbL) só em `/vitrine/produtos/{id}`; sem datas nem dados internos. Componente `loja/tabela-nutricional.ts`.
+   - Diferenças do plano original: sem endpoint `GET /produtos/{id}/nutricao` separado, sem valores por 100 g e sem resumo nutricional no DTO das listas da vitrine (evita uma consulta por produto); podem entrar depois se necessário.
+   - V5 testada em banco descartável (V1–V5; 8 violações recusadas pela constraint certa; dois GTIN nulos aceitos; cascade ao apagar produto). Dev: o Hibernate cria tabela e coluna, mas não o índice parcial nem o CHECK de formato do GTIN; a unicidade fica garantida pelo service.
+   - Plano original — item d, parte 1: `InformacaoNutricional` 1:1, `gtin` único opcional; `GET /produtos/{id}/nutricao` público (só produto à venda), `PUT`/`DELETE` ADMIN; valores por 100 g, % de proteína e doses calculados; seção no formulário do admin com avisos de consistência (proteína > porção, kcal fora de 4P+4C+9G ±15%); tabela no padrão do rótulo na página do produto; resumo (`proteinaPorPorcaoG`, `porcaoGramas`) no DTO da vitrine.
+9b. ✅ (`9dacb4e`) `feat: composicao e alergenicos do produto (V6)` — pedido em 10/12/2026, antes do passo 10, para os filtros da Fase 4.3. Não edita a V5.
+   - `produto.zero_lactose`, `vegano`, `sem_acucar`: BOOLEAN anulável (NULL = não informado, diferente de FALSE); `ingredientes` VARCHAR(4000) (texto livre; VARCHAR para casar com o Hibernate em `validate`).
+   - `produto_alergeno (produto_id, alergeno, tipo)`: PK (produto, alergeno), FK com `ON DELETE CASCADE`, CHECK da lista controlada (LEITE, SOJA, GLUTEN, OVO, AMENDOIM, CASTANHAS, PEIXE, CRUSTACEOS, LATEX; castanhas agrupa as oleaginosas) e do tipo (CONTEM, PODE_CONTER, como "contém" e "pode conter" do rótulo); índice por alergeno para o filtro "sem X".
+   - Contrato: selos e ingredientes gravados como vierem (null limpa); `alergenos` null/omitido preserva, `[]` remove, lista substitui (repetido → 400). Admin: alergênicos só no detalhe/criação/edição (nas listas, null). Vitrine: selos também nas listas; ingredientes e alergênicos só no detalhe.
+   - Tela: admin com três selos tri-estado, ingredientes e um campo por alergênico; loja com selos confirmados, frases no estilo do rótulo ("Alérgicos: contém leite. Pode conter soja.") e ingredientes, com aviso para conferir a embalagem.
+   - V6 testada em banco descartável (V1–V6: repetido, fora da lista, tipo inválido e texto > 4000 recusados; selos NULL por padrão; cascade).
+10. ✅ (`fa429de`) `feat: importacao do open food facts em pre-visualizacao` — só o back-end (pré-visualização); a tela do admin que consome o endpoint fica pendente. 96 testes da API verdes. Na API real, o OFF pode responder "produto encontrado" sem dados (tratado como 404) e muitos produtos só têm valores por 100 g (a porção fica em branco, com aviso). **Acréscimos de 10/12/2026** (substituem o que divergir no texto abaixo):
+   - a importação também preenche **alergênicos** (`allergens_tags` → CONTEM, `traces_tags` → PODE_CONTER, só os da lista controlada), **ingredientes** e **selos** (`labels_tags`: vegano, sem lactose, sem açúcar) quando existirem; sempre só pré-visualização, com revisão do admin antes de salvar;
+   - `User-Agent` identificado, como o Open Food Facts recomenda: `AuraFit-TP/1.0 (projeto academico; <e-mail de contato>)`, com o e-mail vindo de variável nova no `.env` (sem valor no `.env.example` e no `setup-vps.sh`); nunca registrar o e-mail em logs;
+   - tempo limite curto, cache das consultas, limite de chamadas e mensagem amigável quando o serviço estiver indisponível.
+   Texto original — `feat: importacao da tabela nutricional pelo open food facts` — item d, parte 2: `GET /nutricao/importar/{gtin}` ADMIN, só pré-visualização (não salva), tempo limite de 8 s, 404/503 com "preencha manualmente", `User-Agent` genérico sem dados pessoais, fake nos testes; atribuição ODbL na loja quando a fonte for OFF.
+
+### 2c. Pedidos no admin
+11. ✅ (`97892e3`) `feat: pedidos no admin com filtros, envio datado e detalhe (V7)` — V7 testada em banco descartável com pedidos existentes (enviado antigo fica sem data; pendente com data é recusado). Busca só com dígitos ou `#123` = número do pedido. Reabrir pedido continua fora (decisão 4). Conferido em 1366 e 375 px sem rolagem horizontal. Item c: `dataEnvio`; reenvio → 409; filtros `de`/`ate` (America/Sao_Paulo), `tipoEntrega`, `atrasados`, `sort`/`dir` com lista branca; tabela compacta com subtotal por item, frete e SKU, filtros na URL, 10/20/50, contadores (pendentes, atrasados, enviados hoje), diálogo acessível no lugar de `confirm()`, página `/admin/pedidos/:id`.
+11b. ✅ (`baa5c87`) `feat: tela de importacao do open food facts no produto` — a API passou a devolver `por100g`; selos só viram "Sim"; campos sem dados (ingredientes, alergênicos, medida caseira) mantêm o atual; conferido em 1366 e 375 px. Pedido em 10/12/2026, ainda na Fase 2: no formulário do produto, campo GTIN + botão "Buscar no Open Food Facts"; pré-visualização lado a lado (valores atuais × importados), avisos de sanidade, alergênicos fora da lista destacados, botões "Aplicar ao formulário" e "Descartar"; nada é salvo até o admin salvar o produto. Sem porção no OFF, mas com valores por 100 g: pedir só a porção em gramas e calcular a tabela por porção a partir dos valores por 100 g. Mensagens amigáveis para 404, 429 e 503; atribuição ODbL.
+11c. ✅ `fix: cep indisponivel responde 503 e mantem os dados do formulario` — pedido em 10/12/2026 e revisto pelo usuário no mesmo dia: **mantida a regra** (cidade e UF só do servidor; sem preenchimento manual, sem V8). ViaCEP com falha ou tempo esgotado → 503 em problem+json com "Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos." (antes, em prod, virava 500). Cache em memória de 24 h dos CEPs confirmados. Cadastro e "Minha conta" mantêm tudo o que foi digitado e oferecem "Tentar novamente"; ao enviar com o CEP não confirmado, a tela consulta de novo e, se confirmar, segue com o envio. Corrigido também: o cadastro criava a conta no Keycloak antes de validar o CEP (conta órfã em caso de erro). Segundo provedor (BrasilAPI) não entrou: exigiria mapear nome de cidade para código IBGE, fora do "só se for simples". Testes: `CepServiceTest` (servidor HTTP local: erro, tempo esgotado, conexão recusada, cache e expiração) e `ContaClienteResourceTest` (503 sem criar conta, nova tentativa → 201; "Minha conta" não altera nada).
+12. ✅ (`39d028c`) `fix: limite por produto no pedido e refresh com limite de tentativas` — `POST /pedidos` aplica o limite de 10 por produto (`aurafit.loja.limite-por-item`, o mesmo da vitrine), somando linhas repetidas do mesmo produto, antes de travar o estoque (422). Nginx: zona própria para `/api/auth/refresh` (20/min por IP, folga de 20; login segue com 5/min); configuração conferida com `nginx -t`. No Angular, 429 no refresh não encerra a sessão (antes, qualquer falha na renovação levava ao login). Testes: `PedidoServiceTest` (11 unidades, 6+5 em linhas repetidas, 10 aceito; estoque intacto) e `auth.interceptor.spec.ts` (novo).
+13. ✅ `docs: atualiza contratos da fase 2` — `KEYCLOAK.md` (reenvio → 409 com data de envio, limite por produto, limite do refresh) e `INTEGRACOES-LOJA.md` (CEP indisponível → 503 mantendo os dados, limite conferido no pedido, dados nutricionais já não estão fora do escopo); versiona este arquivo.
+
+**Fora da Fase 2 (proposta):** exclusão de conta e exportação de dados (LGPD) e "manter conectado" vão para a Fase 5 ou para a lista de extras; recuperação de senha já está na Fase 2.5; vários endereços não entram (modelo `Cliente` intacto).
+
+**Decisões do usuário (09/12/2026, plano aprovado):**
+1. **Marca × categoria: exigir o vínculo antes** de cadastrar o produto. No formulário, se a marca não estiver vinculada à categoria, mostrar a mensagem com **link para a tela de vínculos** (edição da marca). O seed (4.1.5) cria os vínculos antes dos produtos.
+2. **Importação do Open Food Facts: incluir.** Consulta feita **pelo back-end** (o CSP do front é `connect-src 'self'`), só pré-visualiza, aplica as **regras de sanidade do 4.1.3** (porção 15–60 g; proteína 50–95% da porção; kcal ≈ 4P+4C+9G ±15%) como avisos, e o admin revisa antes de salvar.
+3. **Commit 12: incluir os dois.** Limite de 10 por produto também no `POST /pedidos`; limite de tentativas no `/auth/refresh` **mais folgado** que o do login (cada aba renova o token sozinha).
+4. **Reabrir pedido enviado: fica para depois.**
+5. LGPD (exclusão e exportação) e "manter conectado" vão para a **Fase 5**. Lá, excluir conta de cliente com pedidos deve **anonimizar** os dados, não apagar.
+6. **Edição de produto com categoria ou marca inativada:** o seletor continua mostrando o vínculo atual, marcado como inativo (o campo nunca abre vazio); só vínculos **novos** ficam restritos a itens ativos (também validado no back).
+
+**Ponto atual da Fase 2:** implementação iniciada em 09/12; ver os ✅ na lista acima.
 
 ## Observações do ambiente
 

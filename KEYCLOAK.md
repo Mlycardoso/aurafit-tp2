@@ -64,7 +64,7 @@ Quarkus roda como OIDC service, valida bearer JWT e lê roles em `realm_access/r
 
 - A senha só transita em `POST /auth/login` ou `POST /auth/registro`; o backend não a grava. O formulário administrativo de usuários não aceita senha. Contas criadas pelo administrador recebem uma senha aleatória temporária no Keycloak e exigem troca antes do login.
 - O access token fica em memória no Angular. O refresh token fica em `sessionStorage` para permitir restauração após recarregar a página na mesma aba; fechar a aba encerra essa sessão do navegador. Nenhuma senha é armazenada no navegador.
-- O interceptor acrescenta o bearer token às chamadas da API, tenta refresh uma vez após 401 e redireciona para login se a renovação falhar. 403 abre a tela de acesso negado.
+- O interceptor acrescenta o bearer token às chamadas da API, tenta refresh uma vez após 401 e redireciona para login se a renovação falhar (um 429 do limite de renovações só falha a chamada e mantém a sessão). 403 abre a tela de acesso negado.
 - Logout revoga a sessão no Keycloak com o refresh token e remove o token e o usuário do estado local. Carrinho e favoritos continuam no navegador porque são seleções locais sem dados da conta.
 - As roles `ADMIN` e `CLIENTE` têm o Keycloak como fonte de verdade. `Usuario.perfis` é uma projeção local para a tabela administrativa, sincronizada pelo CRUD e no login do usuário; alterações feitas diretamente na console são refletidas no registro local no próximo login.
 - O realm de desenvolvimento importa `admin@aurafit.local` sem senha versionada nem ação obrigatória de troca. Use `configurar-keycloak.ps1` ou defina a senha pela console como não temporária; mantenha **Update Password** desativada para permitir o password grant do backend.
@@ -93,7 +93,7 @@ Quarkus roda como OIDC service, valida bearer JWT e lê roles em `realm_access/r
 ## Proteção contra força bruta
 
 - **Keycloak (por conta):** o realm `aurafit` tem `bruteForceProtected` ativo: depois de 5 falhas, a conta fica bloqueada por 60 s, com espera crescente até 15 min (`permanentLockout` desligado). As falhas são esquecidas após 12 h. O import aplica isso em realm novo; na VPS, o `keycloak-init` aplica também em realm já existente.
-- **Nginx (por IP):** `POST /api/auth/login` e `/api/auth/registro` aceitam 5 tentativas por minuto, com folga de 5; o excedente recebe `429` em problem+json ("Muitas tentativas. Aguarde um minuto e tente novamente.") e `Retry-After: 60`. Na VPS local, todos os acessos podem chegar ao Nginx com o mesmo IP do Docker, então o limite é compartilhado.
+- **Nginx (por IP):** `POST /api/auth/login` e `/api/auth/registro` aceitam 5 tentativas por minuto, com folga de 5; o excedente recebe `429` em problem+json ("Muitas tentativas. Aguarde um minuto e tente novamente.") e `Retry-After: 60`. A troca de senha (`/api/auth/me/senha`) usa o mesmo limite. `POST /api/auth/refresh` tem limite próprio, mais folgado (20 por minuto, folga de 20), porque cada aba renova a sessão sozinha. Na VPS local, todos os acessos podem chegar ao Nginx com o mesmo IP do Docker, então o limite é compartilhado.
 - **Realm de desenvolvimento antigo** (criado antes desta mudança): aplique pela console (Realm settings → Security defenses → Brute force detection) ou, no contêiner do Keycloak de dev, com `kcadm.sh update realms/aurafit -s bruteForceProtected=true -s failureFactor=5 -s waitIncrementSeconds=60 -s maxFailureWaitSeconds=900 -s minimumQuickLoginWaitSeconds=60 -s quickLoginCheckMilliSeconds=1000 -s maxDeltaTimeSeconds=43200 -s permanentLockout=false`, depois de `kcadm.sh config credentials` com o administrador do Keycloak.
 - Para destravar uma conta antes do prazo: console → Users → usuário → desbloquear, ou `kcadm.sh delete attack-detection/brute-force/users/<id> -r aurafit`.
 
@@ -101,8 +101,8 @@ Quarkus roda como OIDC service, valida bearer JWT e lê roles em `realm_access/r
 
 - O frete é fixo nesta atividade e definido só em `TipoEntrega` (exposto em `GET /pedidos/opcoes-entrega`): normal custa R$ 14,90 e prevê 7 dias úteis; rápida custa R$ 29,90 e prevê 2 dias úteis. Sábados e domingos não contam; feriados não são descontados.
 - Só produto à venda pode ser comprado: produto ativo, categoria ativa e marca ativa (ou sem marca). A mensagem de estoque insuficiente não revela a quantidade disponível.
-- O pedido guarda endereço, nome, preço, nome de produto e SKU como snapshots. Estoque é validado e baixado na mesma transação, com lock pessimista por produto. Estoque insuficiente retorna 422.
-- O status inicia como `PENDENTE`; marcar como enviado muda para `ENVIADO` e repetir a ação não produz efeitos adicionais.
+- O pedido guarda endereço, nome, preço, nome de produto e SKU como snapshots. Estoque é validado e baixado na mesma transação, com lock pessimista por produto. Estoque insuficiente ou mais de 10 unidades do mesmo produto retornam 422.
+- O status inicia como `PENDENTE`; marcar como enviado muda para `ENVIADO` e grava a data de envio; repetir a ação responde 409 sem alterar o pedido.
 - Pagamento está fora do escopo. A interface não simula cobrança e informa que nenhuma cobrança foi feita.
 
 ## Testes
