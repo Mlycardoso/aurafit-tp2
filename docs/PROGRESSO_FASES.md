@@ -13,8 +13,8 @@ Documentos de referência: `docs/AVALIACAO_SITE.md` (itens a–g, problemas S/P/
 |---|---|---|---|
 | 0 | Preparação: AGENTS.md atualizados, docs registrados, dados de teste removidos da VPS | `feat/fase-0-preparacao` (commits `46a93b6`, `aa57433`) | **Concluída e aprovada**. Sem merge |
 | 1 | Segurança, consistência e base (itens 1.1 a 1.9) | `feat/fase-1-seguranca` (12 commits, até `8380fbd`) | **Concluída e aprovada** (09/12). Sem merge |
-| 2 | Itens obrigatórios a–g e "Minha conta" | `feat/fase-2-obrigatorios` (a partir da fase 1) | **Concluída e validada na VPS em 10/12; aguardando aprovação**. Sem merge |
-| 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | Pendente |
+| 2 | Itens obrigatórios a–g e "Minha conta" | `feat/fase-2-obrigatorios` (a partir da fase 1) | **Concluída e aprovada** (10/12). Sem merge |
+| 2.5 | E-mails assíncronos com RabbitMQ, serviço `notificacoes/` e Mailpit; recuperação de senha | `feat/fase-2.5-emails` (a partir da fase 2) | **Plano enviado para aprovação** (10/12) |
 | 3 | Vitrine, SEO (só itens 1 a 6 do `docs/SEO_AURAFIT.md`, sem SSR) e desempenho | `feat/fase-3-vitrine-seo` | Pendente |
 | 3.5 | Layout, design system e animações (refinar a identidade, não redesenhar) | `feat/fase-3.5-design` | Pendente |
 | 4 | Diferencial "A AuraFit faz a conta por você" (pacote vencedor); 4.1 = catálogo de demonstração com produtos e fotos reais | `feat/fase-4-diferenciais` | Pendente |
@@ -26,7 +26,8 @@ Documentos de referência: `docs/AVALIACAO_SITE.md` (itens a–g, problemas S/P/
 - back com `mvnw.cmd` via **PowerShell** (o `./mvnw` do Git Bash não acha o Maven no cache);
 - `docker compose up -d --build` com todos healthy e só a porta 80;
 - testes HTTP: login do admin, rota autenticada, upload de imagem, backup e restart;
-- revisão de segurança dos endpoints e migrations.
+- revisão de segurança dos endpoints e migrations;
+- **no fechamento, suítes completas de uma vez** (back e front), não arquivo por arquivo. Se faltar memória, parar a stack da VPS e os contêineres temporários durante os testes e subir de novo para a validação. Teste que só falha na suíte completa é investigado (ordem, estado compartilhado, tempo) e corrigido antes de pedir aprovação.
 
 Ao final: resumo e **esperar aprovação** antes da próxima fase.
 
@@ -44,7 +45,13 @@ Não perguntar de novo.
 8. **Fase 2.5 = e-mails via RabbitMQ** com serviço separado `notificacoes/` e Mailpit. Especificação final na seção "Fase 2.5" abaixo. Recomendação já dada ao usuário para a publicação após o commit: **outbox** (tabela na mesma transação + `quarkus-scheduler`), porque a compra não pode falhar com o RabbitMQ fora e a mensagem precisa ser reenviada. Medir a memória da stack (Docker com cerca de 3,6 GB), avisar se precisar aumentar e fazer os builds um de cada vez.
 9. Fase 0: dados de teste removidos **pelo banco**, após backup (`backups/20261208-143227`). Testes do back com **contêineres temporários** de Postgres 18 (384 MB) e RustFS (256 MB) em 127.0.0.1, removidos depois, junto com seus volumes anônimos. **Nunca tocar nos volumes `evolution_*`** (outro projeto).
 10. **Fase 1, acréscimos:** versionar este `docs/PROGRESSO_FASES.md` no commit de documentação (11). No fim da fase, remover os contêineres temporários de teste e os volumes deles e confirmar a memória livre do Docker (cerca de 3,6 GB no total), porque a Fase 2.5 adiciona serviços.
+12. **Proposta visual aprovada (10/12/2026):** `docs/design/proposta/` (revisão 2) é a **referência visual oficial da Fase 3.5**; começar por `docs/design/proposta/index.html` e pelas capturas em `capturas/` (1440 e 375 px). Versionada em commit próprio (`f72a027`). O `docs/design/AuraFit-proposta-v2.zip` repete a pasta e fica no `.gitignore`. Fora dos commits: `configurar-keycloak.ps1`, `front-dev.log` e `_to_delete/`.
+13. **Limite por IP na consulta de CEP: começo da Fase 3** (ver "Fase 3: acréscimo").
 11. **Limpeza:** `front/public/produtos/`, `docs/design/gerar-embalagens.js` e `docs/design/catalogo-aurafit-fotos.jpg` eram testes de outra ferramenta, descartados pelo usuário. Não versionar; apagados em 08/12 com autorização. A pasta `docs/design/` volta a ser usada na Fase 3.5 (capturas de antes e depois).
+
+## Fase 3: acréscimo (decidido em 10/12/2026)
+
+- **3.0 Limite por IP na consulta pública de CEP** (`/api/clientes/cep/` e `/api/fornecedores/cep/`), no começo da fase: zona própria no Nginx (sugestão: 30 por minuto por IP, burst de 10, `limit_req_status 429`), separada de `aurafit_auth` e `aurafit_refresh`. No front, um 429 do CEP mostra a mesma mensagem amigável do 503 e mantém os dados do formulário.
 
 ## Fase 4.2: requisito registrado em 10/12/2026 (métricas do raio-X)
 
@@ -68,6 +75,20 @@ A API publica mensagens de e-mail numa fila do RabbitMQ; um serviço separado de
 ## Fase 3.5: layout, design system e animações (entre a Fase 3 e a Fase 4)
 
 Refinar a identidade atual (rosa `#bc2457`, verde-menta, tipografia pesada), **não redesenhar**. Nada de visual genérico.
+
+**Referência oficial (decidido em 10/12/2026):** a proposta aprovada em `docs/design/proposta/` (revisão 2). Onde ela e os itens 3.5.x abaixo divergirem, vale a proposta com os pontos desta lista:
+- **Tokens:** cores, tipografia, raios, sombras e espaçamentos de `estilos.css`, **incluindo o bloco "Revisão 2"**, viram variáveis CSS globais no Angular. Não copiar o CSS da proposta inteiro para os componentes.
+- **Cabeçalho da loja:** busca e ícones de Conta, Favoritos e Carrinho; número do carrinho vindo do estado real; `aria-label` nos ícones; sempre "Carrinho", nunca "Sacola".
+- **Card de produto:** mesma altura na grade, sem borda e com sombra; linha da marca; foto com fundo neutro e faixa na cor do sabor; chip de sabor sem esticar; botão "Adicionar" no rodapé.
+- **Home:** hero com a foto do produto (fundo transparente e sombra) e o card de destaque ao lado; no celular, os dois empilhados.
+- **Login, cadastro e recuperar senha:** duas colunas com o painel rosa da marca; no celular, o painel vira uma faixa no topo ou some.
+- **Favoritos:** estado vazio com chamada para a loja.
+- **Admin:** menu agrupado em Visão geral, Catálogo e Pessoas.
+- **Textos:** nenhum texto de protótipo ("exemplo", "demonstração"); cada botão diz a ação real.
+- **Raio-X e comparador:** visual da proposta com dados reais da API, métricas da listagem num JOIN único (ver Fase 4.2).
+- **Regras que continuam valendo:** fotos de marcas reais só em `deploy/seed-demo/imagens/` (no `.gitignore`); nada de simular pagamento; `prefers-reduced-motion` nas animações; contraste mínimo de 4,5:1; áreas de toque com pelo menos 44 px; nenhuma rolagem horizontal em 375 px.
+- **Fechamento da 3.5:** comparar as capturas das telas reais com as da proposta e listar as diferenças, com o motivo de cada uma.
+- Observação ao implementar: o README da proposta cita marcas reais como texto de exemplo e "senha de 15" no cadastro antigo; nas telas reais valem os dados da API e a senha mínima de 10.
 
 - **3.5.1 Tokens** em `front/src/styles.scss`: cores; espaçamento 4/8/12/16/24/32/48; só 3 raios; 2 sombras; movimento `--motion-rapido: 120ms`, `--motion-base: 200ms`, `--motion-lento: 320ms`, `cubic-bezier(0.2, 0, 0, 1)`. Substituir os valores fixos na loja, no login/cadastro e no admin. Unificar a cor do `.eyebrow` (hoje `#008c9e` no global e rosa na loja). Atenção: o budget `anyComponentStyle` do `loja.scss` está no limite (14,21 kB); trocar valores por tokens deve reduzir o tamanho, mas ajuste o budget se for preciso e justifique.
 - **3.5.2 Fonte:** o CSS pede Inter, mas ela não é carregada. Embutir em `front/public/fonts` (WOFF2, `@font-face`, `font-display: swap`, só os pesos usados), sem serviço externo (CSP `font-src 'self'`).

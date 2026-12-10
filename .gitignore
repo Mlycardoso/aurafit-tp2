@@ -21,3 +21,6 @@ backups/
 _to_delete/
 *.sql.gz
 *.dump
+
+# Proposta de design: o zip repete docs/design/proposta/ (versionada)
+docs/design/AuraFit-proposta-v2.zip
