@@ -59,7 +59,10 @@ public class KeycloakClientImpl implements KeycloakClient {
         Map<String, Object> account = new LinkedHashMap<>();
         account.put("username", email.toLowerCase(Locale.ROOT));
         account.put("email", email.toLowerCase(Locale.ROOT));
-        account.put("firstName", name);
+        // Mesma divisao do updateUser: primeiro nome e o resto (findUser junta os dois de volta).
+        String[] partes = name.strip().split("\\s+", 2);
+        account.put("firstName", partes[0]);
+        if (partes.length == 2) account.put("lastName", partes[1]);
         account.put("enabled", true);
         account.put("emailVerified", true);
         account.put("credentials", List.of(credentials));

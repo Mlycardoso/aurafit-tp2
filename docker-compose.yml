@@ -74,6 +74,7 @@ services:
       AURAFIT_ADMIN_PASSWORD: ${AURAFIT_ADMIN_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
     volumes:
       - ./deploy/keycloak/init.sh:/opt/aurafit/init.sh:ro
+      - ./deploy/keycloak/user-profile.json:/opt/aurafit/user-profile.json:ro
     depends_on:
       keycloak:
         condition: service_healthy

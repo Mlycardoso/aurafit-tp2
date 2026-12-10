@@ -45,6 +45,12 @@ done
   -s quickLoginCheckMilliSeconds=1000 -s maxDeltaTimeSeconds=43200
 echo "[keycloak-init] proteção contra força bruta do realm ${REALM} aplicada."
 
+# Perfil de usuario: sobrenome opcional. A loja guarda o nome completo num campo so e a API o divide
+# em nome/sobrenome; sem isso, nome de uma palavra deixava a conta "incompleta" (VERIFY_PROFILE) e o
+# login logo apos o cadastro falhava. O primeiro nome continua obrigatorio.
+"$KC" update users/profile "${CFG[@]}" -r "$REALM" -f /opt/aurafit/user-profile.json
+echo "[keycloak-init] perfil de usuario do realm ${REALM} aplicado (sobrenome opcional)."
+
 uid="$("$KC" get users "${CFG[@]}" -r "$REALM" -q "username=${ADMIN_EMAIL}" -q exact=true \
         --fields id --format csv --noquotes | head -n1)"
 [ -n "$uid" ] || { echo "[keycloak-init] ERRO: usuário ${ADMIN_EMAIL} ausente no realm." >&2; exit 1; }
