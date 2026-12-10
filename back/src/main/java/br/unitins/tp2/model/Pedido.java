@@ -34,6 +34,10 @@ public class Pedido extends DefaultEntity {
     @Column(nullable = false, length = 100) public String municipio;
     @Column(nullable = false, length = 60) public String estado;
     @Column(nullable = false, precision = 12, scale = 2) public BigDecimal total;
+    /** Quando o admin marcou como enviado (V7); null nos pendentes e nos enviados antes da V7. */
+    @Column(name = "dataenvio") public OffsetDateTime dataEnvio;
+    // BatchSize: a lista paginada carrega os itens de varios pedidos numa consulta so (evita N+1).
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @org.hibernate.annotations.BatchSize(size = 100)
     public List<ItemPedido> itens = new ArrayList<>();
 }

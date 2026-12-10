@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -56,9 +57,92 @@ class PedidoServiceTest {
         assertEquals(fixture.cliente.nome, created.nomeCliente());
         assertTrue(created.itens().getFirst().nomeProduto().startsWith("Chocolate snapshot"));
         assertEquals(8, fixture.produto.getEstoque());
+        assertNull(created.dataEnvio());
         var sent = service.markSent(created.id());
         assertEquals("ENVIADO", sent.status().name());
-        assertEquals(sent, service.markSent(created.id()));
+        assertNotNull(sent.dataEnvio());
+        var erro = assertThrows(br.unitins.tp2.exception.ConflitoException.class, () -> service.markSent(created.id()));
+        assertEquals("Este pedido já foi marcado como enviado.", erro.getMessage());
+    }
+
+    @Test @TestTransaction
+    void listaDoAdminFiltraPorPeriodoNoFusoDeSaoPauloTipoAtrasadosEOrdena() {
+        Fixture fixture = fixture(10);
+        String nome = "Filtro " + fixture.subject.substring(0, 8);
+        java.time.ZoneId sp = java.time.ZoneId.of("America/Sao_Paulo");
+        LocalDate hoje = LocalDate.now(sp);
+        // 23h de 09/01 em Sao Paulo = 02h de 10/01 em UTC: deve contar como dia 09.
+        Pedido noite = ajustar(comprar(fixture, 1), nome, java.time.OffsetDateTime.parse("2026-01-10T02:00:00Z"), hoje.minusDays(1));
+        Pedido dia10 = ajustar(comprar(fixture, 2), nome, java.time.LocalDateTime.parse("2026-01-10T12:00").atZone(sp).toOffsetDateTime(), hoje.plusDays(3));
+        dia10.tipoEntrega = TipoEntrega.RAPIDA;
+        Pedido enviado = ajustar(comprar(fixture, 3), nome, java.time.LocalDateTime.parse("2026-01-12T09:00").atZone(sp).toOffsetDateTime(), hoje.minusDays(5));
+        em.flush();
+        service.markSent(enviado.getId());
+
+        assertEquals(List.of(dia10.getId()), ids(filtro(nome, LocalDate.parse("2026-01-10"), LocalDate.parse("2026-01-10"), null, false, "dataHora", "desc")));
+        assertEquals(List.of(noite.getId()), ids(filtro(nome, null, LocalDate.parse("2026-01-09"), null, false, "dataHora", "desc")));
+        assertEquals(List.of(dia10.getId()), ids(filtro(nome, null, null, TipoEntrega.RAPIDA, false, "dataHora", "desc")));
+        // Atrasado = pendente com prazo vencido; o enviado com prazo vencido nao entra.
+        assertEquals(List.of(noite.getId()), ids(filtro(nome, null, null, null, true, "dataHora", "desc")));
+        assertEquals(List.of(enviado.getId(), dia10.getId(), noite.getId()), ids(filtro(nome, null, null, null, false, "dataHora", "desc")));
+        assertEquals(List.of(noite.getId(), dia10.getId(), enviado.getId()), ids(filtro(nome, null, null, null, false, "total", "asc")));
+        assertEquals(List.of(enviado.getId(), noite.getId(), dia10.getId()), ids(filtro(nome, null, null, null, false, "prazoEntrega", "asc")));
+        // Busca pelo numero do pedido.
+        assertEquals(List.of(dia10.getId()), ids(service.list(new PedidoDTOs.Filtro(null, String.valueOf(dia10.getId()), null, null, null, false, null, null), 0, 10)));
+        assertEquals(List.of(dia10.getId()), ids(service.list(new PedidoDTOs.Filtro(null, "#" + dia10.getId(), null, null, null, false, null, null), 0, 10)));
+
+        var erro = assertThrows(br.unitins.tp2.exception.ValidationException.class,
+                () -> filtro(nome, LocalDate.parse("2026-01-11"), LocalDate.parse("2026-01-10"), null, false, "dataHora", "desc"));
+        assertEquals("ate", erro.getFieldErrors().getFirst().field);
+    }
+
+    @Test @TestTransaction
+    void resumoContaPendentesAtrasadosEEnviadosHoje() {
+        var antes = service.resumo();
+        Fixture fixture = fixture(10);
+        LocalDate hoje = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo"));
+        Pedido atrasado = ajustar(comprar(fixture, 1), "Resumo " + fixture.subject.substring(0, 8), java.time.OffsetDateTime.now(), hoje.minusDays(1));
+        ajustar(comprar(fixture, 1), "Resumo " + fixture.subject.substring(0, 8), java.time.OffsetDateTime.now(), hoje);
+        em.flush();
+        var depois = service.resumo();
+        assertEquals(antes.pendentes() + 2, depois.pendentes());
+        assertEquals(antes.atrasados() + 1, depois.atrasados());
+        assertEquals(antes.enviadosHoje(), depois.enviadosHoje());
+        service.markSent(atrasado.getId());
+        em.flush();
+        var enviado = service.resumo();
+        assertEquals(antes.pendentes() + 1, enviado.pendentes());
+        assertEquals(antes.atrasados(), enviado.atrasados());
+        assertEquals(antes.enviadosHoje() + 1, enviado.enviadosHoje());
+    }
+
+    @Test @io.quarkus.test.security.TestSecurity(user = "admin", roles = {"ADMIN"})
+    void reenvioPelaApiResponde409EmProblemJson() {
+        long id = io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().call(() -> comprar(fixture(2), 1).id());
+        io.restassured.RestAssured.given().contentType("application/json").body("{}").patch("/pedidos/" + id + "/enviar")
+                .then().statusCode(200).body("status", org.hamcrest.Matchers.is("ENVIADO"))
+                .body("dataEnvio", org.hamcrest.Matchers.notNullValue());
+        io.restassured.RestAssured.given().contentType("application/json").body("{}").patch("/pedidos/" + id + "/enviar")
+                .then().statusCode(409).contentType("application/problem+json")
+                .body("detail", org.hamcrest.Matchers.is("Este pedido já foi marcado como enviado."));
+        io.restassured.RestAssured.given().get("/pedidos/" + id).then().statusCode(200)
+                .body("status", org.hamcrest.Matchers.is("ENVIADO"));
+    }
+
+    private Pedido ajustar(PedidoDTOs.Response criado, String nome, java.time.OffsetDateTime dataHora, LocalDate prazo) {
+        Pedido pedido = em.find(Pedido.class, criado.id());
+        pedido.nomeCliente = nome;
+        pedido.dataHora = dataHora;
+        pedido.prazoEntrega = prazo;
+        return pedido;
+    }
+
+    private br.unitins.tp2.dto.PageResponse<PedidoDTOs.Response> filtro(String nome, LocalDate de, LocalDate ate, TipoEntrega tipo, boolean atrasados, String sort, String dir) {
+        return service.list(new PedidoDTOs.Filtro(null, nome, de, ate, tipo, atrasados, sort, dir), 0, 10);
+    }
+
+    private static List<Long> ids(br.unitins.tp2.dto.PageResponse<PedidoDTOs.Response> pagina) {
+        return pagina.items().stream().map(PedidoDTOs.Response::id).toList();
     }
 
     @Test @TestTransaction

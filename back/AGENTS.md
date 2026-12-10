@@ -21,7 +21,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
   - publico: `/vitrine/*` (DTO `VitrineDTOs.ProdutoVitrine`, sem estoque exato nem fornecedores), leitura de `/categorias` e `/marcas` (exceto `/opcoes`), `GET /produtos/{id}/imagem`, `GET /pedidos/opcoes-entrega`, consultas de CEP e `/auth/login|registro|refresh`;
   - ADMIN ou CLIENTE: `/auth/logout`, `/auth/me` e `GET /pedidos/{id}` (o CLIENTE so ve os proprios pedidos; pedido de outro cliente responde 404);
   - CLIENTE: `POST /pedidos` e `GET /pedidos/meus`;
-  - ADMIN: leitura e escrita de `/produtos` (lista com `situacao=ativos|inativos|todos`), `/categorias/opcoes`, `/marcas/opcoes`, escrita de catalogo, imagens, `/fornecedores`, `/clientes`, `/usuarios`, `GET /pedidos`, `PATCH /pedidos/{id}/enviar` e `GET /nutricao/importar/{gtin}`.
+  - ADMIN: leitura e escrita de `/produtos` (lista com `situacao=ativos|inativos|todos`), `/categorias/opcoes`, `/marcas/opcoes`, escrita de catalogo, imagens, `/fornecedores`, `/clientes`, `/usuarios`, `GET /pedidos`, `GET /pedidos/resumo`, `PATCH /pedidos/{id}/enviar` e `GET /nutricao/importar/{gtin}`.
 - A loja nunca usa `/produtos`: qualquer dado novo para a vitrine entra no DTO publico, sem expor estoque exato, fornecedores ou dados administrativos.
 - Regra unica de produto a venda: `Produto.estaAVenda()` (produto, categoria e marca ativos; marca opcional) e, em JPQL, `ProdutoRepository.ORIGEM_A_VENDA` + `CONDICAO_A_VENDA` (com `left join` da marca). Mantenha as duas iguais.
 - Paginacao: `page` com `@Min(0)` e `pageSize` com `@Min(1) @Max(100)`, usando as mensagens de `resource/Paginacao`.
@@ -50,7 +50,8 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
 - `PedidoService.create` usa o cliente vinculado ao usuario autenticado, exige cliente ativo e produto a venda (`estaAVenda()`), valida o estoque com `LockModeType.PESSIMISTIC_WRITE` e baixa a quantidade na mesma transacao. Estoque insuficiente ou produto indisponivel responde 422.
 - O pedido guarda snapshots de nome do cliente, endereco, nome do produto, SKU e preco unitario. Nao recalcule nem altere pedidos antigos a partir do cadastro atual.
 - Frete e prazo sao fixos e vivem so em `TipoEntrega` (exposto em `GET /pedidos/opcoes-entrega`): NORMAL R$ 14,90 em 7 dias uteis; RAPIDA R$ 29,90 em 2 dias uteis; sabado e domingo nao contam, feriados nao sao considerados. A mensagem de estoque insuficiente nao revela a quantidade.
-- Status `PENDENTE` -> `ENVIADO`. Repetir o envio nao produz efeito adicional.
+- Status `PENDENTE` -> `ENVIADO` (V7): `PATCH /pedidos/{id}/enviar` trava o pedido, grava `dataEnvio` e, se ja estiver enviado, responde 409 (`ConflitoException`, problem+json). Pedidos enviados antes da V7 ficam com `dataEnvio` null. O banco recusa pendente com `dataenvio`. Reabrir pedido enviado ainda nao existe.
+- Lista do admin (`GET /pedidos`): `status`, `nome` (cliente; so digitos ou `#123` = numero do pedido), `de`/`ate` (AAAA-MM-DD, dias do fuso America/Sao_Paulo sobre `dataHora`; invalida ou `de` > `ate` -> 400), `tipoEntrega`, `atrasados=true` (PENDENTE com prazo antes de hoje em Sao Paulo), `sort` em lista branca (`dataHora|prazoEntrega|total|nomeCliente`) e `dir`. `GET /pedidos/resumo` (ADMIN) devolve pendentes, atrasados e enviados hoje. Os itens sao carregados em lote (`@BatchSize`).
 - Pagamento esta fora do escopo: nao crie status, campos ou endpoints que simulem cobranca ou aprovacao de pagamento.
 
 ## Enderecos e documentos

@@ -574,3 +574,20 @@ tbody tr:hover {
   height: 42px;
   padding: 0 12px;
 }
+
+/* Impressao (ex.: detalhe do pedido no admin): so o conteudo da pagina. */
+@media print {
+  .sidebar,
+  .topbar,
+  .backdrop,
+  .no-print {
+    display: none !important;
+  }
+
+  .app-shell,
+  .shell-content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}

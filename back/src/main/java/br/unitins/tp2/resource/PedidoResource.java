@@ -3,6 +3,8 @@ package br.unitins.tp2.resource;
 import br.unitins.tp2.dto.PageResponse;
 import br.unitins.tp2.dto.PedidoDTOs;
 import br.unitins.tp2.model.StatusPedido;
+import br.unitins.tp2.model.TipoEntrega;
+import java.time.LocalDate;
 import br.unitins.tp2.service.PedidoService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -10,6 +12,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -49,11 +53,33 @@ public class PedidoResource {
 
     @GET @RolesAllowed("ADMIN")
     public PageResponse<PedidoDTOs.Response> list(@QueryParam("status") StatusPedido status,
-            @QueryParam("nome") String name, @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("nome") @Size(max = 120, message = "A busca deve ter no máximo 120 caracteres.") String name,
+            @QueryParam("de") String de, @QueryParam("ate") String ate,
+            @QueryParam("tipoEntrega") TipoEntrega tipoEntrega,
+            @QueryParam("atrasados") @DefaultValue("false") boolean atrasados,
+            @QueryParam("sort") @DefaultValue("dataHora")
+            @Pattern(regexp = PedidoDTOs.Filtro.ORDENS, message = "Ordenação inválida. Use dataHora, prazoEntrega, total ou nomeCliente.") String sort,
+            @QueryParam("dir") @DefaultValue("desc")
+            @Pattern(regexp = PedidoDTOs.Filtro.DIRECOES, message = "Direção inválida. Use asc ou desc.") String dir,
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
             @QueryParam("pageSize") @DefaultValue("10")
             @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
-        return service.list(status, name, page, pageSize);
+        return service.list(new PedidoDTOs.Filtro(status, name, data("de", de), data("ate", ate), tipoEntrega, atrasados, sort, dir), page, pageSize);
     }
+
+    /** Data AAAA-MM-DD do filtro; invalida -> 400 no campo (a conversao automatica do JAX-RS daria 404). */
+    private static LocalDate data(String campo, String valor) {
+        if (valor == null || valor.isBlank()) return null;
+        try {
+            return LocalDate.parse(valor.strip());
+        } catch (java.time.format.DateTimeParseException e) {
+            throw br.unitins.tp2.exception.ValidationException.of(campo, "Data inválida. Use o formato AAAA-MM-DD.");
+        }
+    }
+
+    /** Contadores do painel de pedidos: pendentes, atrasados e enviados hoje. */
+    @GET @Path("/resumo") @RolesAllowed("ADMIN")
+    public PedidoDTOs.Resumo resumo() { return service.resumo(); }
 
     @GET @Path("/{id}") @RolesAllowed({"ADMIN", "CLIENTE"})
     public PedidoDTOs.Response find(@PathParam("id") long id, @Context SecurityContext context) { return service.find(id, context); }

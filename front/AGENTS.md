@@ -35,6 +35,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `front/`.
 - O checkout cria um pedido real na API (`pedidos/pedido.service.ts`) com entrega NORMAL ou RAPIDA, usando o endereco do cadastro do cliente. Frete e prazo vem de `GET /pedidos/opcoes-entrega`; nao fixe valores no front. O back-end valida produto e estoque e e a fonte de verdade de frete, prazo e total.
 - **Nao simule pagamento**: nada de Pix, cartao, boleto, QR Code de cobranca ou "pagamento aprovado". Mantenha o aviso de que nenhuma cobranca e feita.
 - "Meus pedidos" mostra apenas os pedidos do cliente autenticado; a administracao acompanha pedidos em `/admin/pedidos`.
+- `/admin/pedidos`: filtros, ordem, pagina e tamanho na URL; contadores de `GET /pedidos/resumo`; "atrasado" usa a data de hoje em America/Sao_Paulo (`estaAtrasado`, mesma regra da API). O detalhe fica em `/admin/pedidos/:id` (linha do tempo, itens com subtotal, impressao). Marcar como enviado passa pelo dialogo `shared/confirmacao.ts` (`<dialog>` modal) em vez de `confirm()`; o 409 mostra a mensagem da API e recarrega.
 
 ## Interface
 - Preserve logo, rosa como destaque, verde-menta como apoio, branco/cinza-claro e textos grafite.

@@ -20,9 +20,22 @@ public final class PedidoDTOs {
     public record CreateRequest(@NotNull(message = "Escolha o tipo de entrega.") TipoEntrega tipoEntrega,
             @NotEmpty(message = "O pedido precisa de pelo menos um item.") List<@NotNull(message = "Item inválido.") @Valid ItemRequest> itens) {}
     public record ItemResponse(Long produtoId, String nomeProduto, String sku, int quantidade, BigDecimal precoUnitario) {}
-    public record Response(Long id, OffsetDateTime dataHora, StatusPedido status, TipoEntrega tipoEntrega,
+    public record Response(Long id, OffsetDateTime dataHora, StatusPedido status, OffsetDateTime dataEnvio, TipoEntrega tipoEntrega,
             BigDecimal frete, LocalDate prazoEntrega, String nomeCliente, String cep, String logradouro,
             String numero, String complemento, String bairro, String municipio, String estado,
             BigDecimal total, List<ItemResponse> itens) {}
     public record OpcaoEntrega(TipoEntrega tipo, String nome, BigDecimal frete, int diasUteis, LocalDate prazoEstimado) {}
+
+    /**
+     * Filtros da lista do admin (GET /pedidos). Datas sao dias do fuso America/Sao_Paulo aplicados sobre
+     * {@code dataHora}; {@code atrasados} = pendentes com prazo anterior a hoje. {@code sort} vem da lista branca.
+     */
+    public record Filtro(StatusPedido status, String nome, LocalDate de, LocalDate ate, TipoEntrega tipoEntrega,
+            boolean atrasados, String sort, String dir) {
+        public static final String ORDENS = "dataHora|prazoEntrega|total|nomeCliente";
+        public static final String DIRECOES = "asc|desc";
+    }
+
+    /** Contadores do topo da tela de pedidos do admin. */
+    public record Resumo(long pendentes, long atrasados, long enviadosHoje) {}
 }

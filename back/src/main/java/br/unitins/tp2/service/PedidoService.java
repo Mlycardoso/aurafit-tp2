@@ -3,6 +3,7 @@ package br.unitins.tp2.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -19,7 +20,9 @@ import br.unitins.tp2.model.Produto;
 import br.unitins.tp2.model.StatusPedido;
 import br.unitins.tp2.model.TipoEntrega;
 import br.unitins.tp2.model.Usuario;
+import br.unitins.tp2.exception.ConflitoException;
 import br.unitins.tp2.exception.UnprocessableException;
+import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.repository.PedidoRepository;
 import br.unitins.tp2.repository.ProdutoRepository;
 import br.unitins.tp2.repository.UsuarioRepository;
@@ -90,16 +93,56 @@ public class PedidoService {
         return PageResponse.of(result.page(page, size).list(), page, size, pedidos.count("cliente.id", clienteId), PedidoService::response);
     }
 
+    /** Fuso das regras de data do admin (periodo, atrasados, enviados hoje). */
+    static final ZoneId ZONA = ZoneId.of("America/Sao_Paulo");
+    private static final Map<String, String> ORDENACAO = Map.of(
+            "dataHora", "p.dataHora", "prazoEntrega", "p.prazoEntrega", "total", "p.total", "nomeCliente", "lower(p.nomeCliente)");
+
     @Transactional
-    public PageResponse<PedidoDTOs.Response> list(StatusPedido status, String name, int page, int size) {
-        StringBuilder query = new StringBuilder("1 = 1");
+    public PageResponse<PedidoDTOs.Response> list(PedidoDTOs.Filtro filtro, int page, int size) {
+        if (filtro.de() != null && filtro.ate() != null && filtro.de().isAfter(filtro.ate()))
+            throw ValidationException.of("ate", "A data final deve ser igual ou posterior à data inicial.");
+        StringBuilder where = new StringBuilder(" where 1 = 1");
         Map<String, Object> params = new HashMap<>();
-        if (status != null) { query.append(" and status = :status"); params.put("status", status); }
-        if (name != null && !name.isBlank()) { query.append(" and lower(nomeCliente) like :name"); params.put("name", "%" + name.strip().toLowerCase(Locale.ROOT) + "%"); }
-        var result = pedidos.find(query + " order by dataHora desc", params);
-        long total = pedidos.count(query.toString(), params);
-        return PageResponse.of(result.page(page, size).list(), page, size, total, PedidoService::response);
+        if (filtro.status() != null) { where.append(" and p.status = :status"); params.put("status", filtro.status()); }
+        String nome = filtro.nome() == null ? "" : filtro.nome().strip();
+        if (nome.matches("#?[0-9]{1,18}")) {
+            // So numeros (ou #123): numero do pedido.
+            where.append(" and p.id = :numero");
+            params.put("numero", Long.parseLong(nome.replace("#", "")));
+        } else if (!nome.isEmpty()) {
+            where.append(" and lower(p.nomeCliente) like :nome");
+            params.put("nome", "%" + nome.toLowerCase(Locale.ROOT) + "%");
+        }
+        if (filtro.de() != null) { where.append(" and p.dataHora >= :de"); params.put("de", inicioDoDia(filtro.de())); }
+        if (filtro.ate() != null) { where.append(" and p.dataHora < :ate"); params.put("ate", inicioDoDia(filtro.ate().plusDays(1))); }
+        if (filtro.tipoEntrega() != null) { where.append(" and p.tipoEntrega = :tipo"); params.put("tipo", filtro.tipoEntrega()); }
+        if (filtro.atrasados()) {
+            where.append(" and p.status = :pendente and p.prazoEntrega < :hoje");
+            params.put("pendente", StatusPedido.PENDENTE);
+            params.put("hoje", hoje());
+        }
+        String coluna = ORDENACAO.getOrDefault(filtro.sort() == null ? "dataHora" : filtro.sort(), "p.dataHora");
+        String direcao = "asc".equals(filtro.dir()) ? "asc" : "desc";
+        var result = pedidos.find("select p from Pedido p" + where + " order by " + coluna + " " + direcao + ", p.id " + direcao, params);
+        var contagem = entityManager.createQuery("select count(p) from Pedido p" + where, Long.class);
+        params.forEach(contagem::setParameter);
+        return PageResponse.of(result.page(page, size).list(), page, size, contagem.getSingleResult(), PedidoService::response);
     }
+
+    /** Contadores do painel: pendentes, pendentes com prazo vencido e enviados hoje (fuso de Sao Paulo). */
+    @Transactional
+    public PedidoDTOs.Resumo resumo() {
+        LocalDate hoje = hoje();
+        long pendentes = pedidos.count("status", StatusPedido.PENDENTE);
+        long atrasados = pedidos.count("status = ?1 and prazoEntrega < ?2", StatusPedido.PENDENTE, hoje);
+        long enviadosHoje = pedidos.count("dataEnvio >= ?1 and dataEnvio < ?2", inicioDoDia(hoje), inicioDoDia(hoje.plusDays(1)));
+        return new PedidoDTOs.Resumo(pendentes, atrasados, enviadosHoje);
+    }
+
+    static LocalDate hoje() { return LocalDate.now(ZONA); }
+
+    private static OffsetDateTime inicioDoDia(LocalDate dia) { return dia.atStartOfDay(ZONA).toOffsetDateTime(); }
 
     @Transactional
     public PedidoDTOs.Response find(long id, SecurityContext context) {
@@ -114,8 +157,12 @@ public class PedidoService {
 
     @Transactional
     public PedidoDTOs.Response markSent(long id) {
-        Pedido pedido = pedidos.findByIdOptional(id).orElseThrow(() -> new NotFoundException("Pedido não encontrado."));
-        if (pedido.status == StatusPedido.PENDENTE) pedido.status = StatusPedido.ENVIADO;
+        // Lock: dois admins marcando o mesmo pedido ao mesmo tempo -> o segundo recebe 409.
+        Pedido pedido = entityManager.find(Pedido.class, id, LockModeType.PESSIMISTIC_WRITE);
+        if (pedido == null) throw new NotFoundException("Pedido não encontrado.");
+        if (pedido.status != StatusPedido.PENDENTE) throw new ConflitoException("Este pedido já foi marcado como enviado.");
+        pedido.status = StatusPedido.ENVIADO;
+        pedido.dataEnvio = OffsetDateTime.now(ZONA);
         return response(pedido);
     }
 
@@ -136,7 +183,7 @@ public class PedidoService {
         List<PedidoDTOs.ItemResponse> items = pedido.itens.stream().map(item -> new PedidoDTOs.ItemResponse(
                 item.produto == null ? null : item.produto.getId(), item.nomeProduto, item.sku,
                 item.quantidade, item.precoUnitario)).toList();
-        return new PedidoDTOs.Response(pedido.getId(), pedido.dataHora, pedido.status, pedido.tipoEntrega,
+        return new PedidoDTOs.Response(pedido.getId(), pedido.dataHora, pedido.status, pedido.dataEnvio, pedido.tipoEntrega,
                 pedido.frete, pedido.prazoEntrega, pedido.nomeCliente, pedido.cep, pedido.logradouro,
                 pedido.numero, pedido.complemento, pedido.bairro, pedido.municipio, pedido.estado, pedido.total, items);
     }
