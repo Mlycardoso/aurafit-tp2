@@ -1,0 +1,24 @@
+<main class="auth-shell">
+  <section class="auth-card" aria-labelledby="recuperar-title">
+    <a class="brand" routerLink="/loja"><img src="/logo-aurafit.png" alt="" /><span>AuraFit<small>WHEY, DO SEU JEITO.</small></span></a>
+    <p class="eyebrow">Recuperação de senha</p><h1 id="recuperar-title">Esqueceu a senha?</h1>
+    @if (enviadoPara()) {
+      <div #avisoRef class="notice" role="status" tabindex="-1">
+        <p>Se houver uma conta de cliente com <strong>{{enviadoPara()}}</strong>, enviamos um link para criar uma nova senha.</p>
+        <p>O link vale por 30 minutos e só pode ser usado uma vez. Confira também a caixa de spam.</p>
+      </div>
+      <button class="secondary" type="button" (click)="pedirNovamente()">Usar outro e-mail ou pedir de novo</button>
+    } @else {
+      <p class="intro">Informe o e-mail da sua conta. Vamos enviar um link para você criar uma nova senha.</p>
+      <div #alertaRef class="alert" role="alert" aria-live="assertive" tabindex="-1" [hidden]="!error()">{{error()}}</div>
+      <form #formRef [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field"><label for="email">E-mail</label><input id="email" type="email" formControlName="email" autocomplete="email" [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid ? true : null" [attr.aria-describedby]="form.controls.email.touched && form.controls.email.invalid ? 'email-erro' : null" />
+          @if (form.controls.email.touched && form.controls.email.invalid) { <small id="email-erro" class="field-error">Informe um e-mail válido.</small> }
+        </div>
+        <button class="primary" type="submit" [disabled]="busy()">{{busy() ? 'Enviando...' : 'Enviar link'}}</button>
+      </form>
+    }
+    <p class="links">Lembrou a senha? <a routerLink="/login">Entrar</a></p>
+    <a class="back" routerLink="/loja">Voltar para a loja</a>
+  </section>
+</main>

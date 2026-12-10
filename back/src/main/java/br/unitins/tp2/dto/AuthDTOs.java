@@ -34,6 +34,16 @@ public final class AuthDTOs {
             @NotBlank(message = "Informe a senha atual.") String senhaAtual,
             @NotBlank(message = "Informe a nova senha.")
             @Size(min = 10, max = 128, message = "A senha deve ter entre 10 e 128 caracteres.") String novaSenha) {}
+    /** Pedido de link de redefinicao: a resposta e sempre 202, exista a conta ou nao. */
+    public record RecuperarSenhaRequest(
+            @NotBlank(message = "Informe o e-mail.") @Email(message = "Informe um e-mail válido.")
+            @Size(max = 160, message = "Informe um e-mail válido.") String email) {}
+    /** Token do link (43 caracteres Base64 URL) e a nova senha, com o mesmo limite do cadastro. */
+    public record RedefinirSenhaRequest(
+            @NotBlank(message = "Link de redefinição inválido.")
+            @Pattern(regexp = "[A-Za-z0-9_-]{43}", message = "Link de redefinição inválido.") String token,
+            @NotBlank(message = "Informe a nova senha.")
+            @Size(min = 10, max = 128, message = "A senha deve ter entre 10 e 128 caracteres.") String senha) {}
     public record UsuarioAuth(Long id, String nome, String email, List<String> roles, ClienteResponseDTO cliente) {}
     public record TokenResponse(String accessToken, String refreshToken, long expiresIn, UsuarioAuth usuario) {}
 }

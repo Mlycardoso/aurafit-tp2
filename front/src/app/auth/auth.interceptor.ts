@@ -5,7 +5,7 @@ import { catchError, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL, AuthService } from './auth.service';
 
 function isAuthRequest(request: HttpRequest<unknown>): boolean {
-  return /\/auth\/(login|registro|refresh)$/.test(request.url);
+  return /\/auth\/(login|registro|refresh|recuperar-senha|redefinir-senha)$/.test(request.url);
 }
 const RETRIED = new HttpContextToken<boolean>(() => false);
 

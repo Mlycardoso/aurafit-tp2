@@ -2,6 +2,7 @@ package br.unitins.tp2.resource;
 
 import br.unitins.tp2.dto.AuthDTOs;
 import br.unitins.tp2.service.AuthService;
+import br.unitins.tp2.service.RecuperacaoSenhaService;
 import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -22,6 +23,7 @@ import jakarta.ws.rs.core.SecurityContext;
 @Consumes(MediaType.APPLICATION_JSON)
 public class AuthResource {
     @Inject AuthService service;
+    @Inject RecuperacaoSenhaService recuperacao;
 
     @POST @Path("/login") @PermitAll
     public AuthDTOs.TokenResponse login(@NotNull @Valid AuthDTOs.LoginRequest request) {
@@ -31,6 +33,19 @@ public class AuthResource {
     @POST @Path("/registro") @PermitAll
     public Response register(@NotNull @Valid AuthDTOs.RegistroRequest request) {
         return Response.status(Response.Status.CREATED).entity(service.register(request)).build();
+    }
+
+    /** Sempre 202, com ou sem conta para o e-mail (nao revela quem e cliente). Limite por IP no Nginx. */
+    @POST @Path("/recuperar-senha") @PermitAll
+    public Response recuperarSenha(@NotNull(message = "Informe o e-mail.") @Valid AuthDTOs.RecuperarSenhaRequest request) {
+        recuperacao.solicitar(request.email());
+        return Response.accepted().build();
+    }
+
+    @POST @Path("/redefinir-senha") @PermitAll
+    public Response redefinirSenha(@NotNull(message = "Informe a nova senha.") @Valid AuthDTOs.RedefinirSenhaRequest request) {
+        recuperacao.redefinir(request.token(), request.senha());
+        return Response.noContent().build();
     }
 
     @POST @Path("/refresh") @PermitAll

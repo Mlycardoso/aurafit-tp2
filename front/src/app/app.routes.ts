@@ -18,6 +18,9 @@ export const routes: Routes = [
   },
   { path: 'login', title: 'AuraFit | Entrar', canActivate: [guestGuard], loadComponent: () => import('./auth/login').then(m => m.Login) },
   { path: 'registro', title: 'AuraFit | Criar conta', canActivate: [guestGuard], loadComponent: () => import('./auth/registro').then(m => m.Registro) },
+  { path: 'recuperar-senha', title: 'AuraFit | Recuperar senha', canActivate: [guestGuard], loadComponent: () => import('./auth/recuperar-senha').then(m => m.RecuperarSenha) },
+  // Sem guestGuard: o link do e-mail precisa funcionar mesmo com alguém conectado neste navegador.
+  { path: 'redefinir-senha', title: 'AuraFit | Nova senha', loadComponent: () => import('./auth/redefinir-senha').then(m => m.RedefinirSenha) },
   { path: 'acesso-negado', title: 'AuraFit | Acesso negado', loadComponent: () => import('./auth/acesso-negado').then(m => m.AcessoNegado) },
   ...['produtos', 'marcas', 'categorias', 'clientes', 'usuarios'].flatMap(cadastro => [
     { path: cadastro, pathMatch: 'full' as const, redirectTo: `admin/${cadastro}` },

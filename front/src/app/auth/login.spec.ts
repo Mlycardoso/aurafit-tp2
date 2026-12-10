@@ -32,4 +32,11 @@ describe('Login', () => {
   it('mantem a mensagem generica para credenciais invalidas', () => {
     expect(entrar(401).error()).toBe('E-mail ou senha inválidos.');
   });
+
+  it("oferece o link de recuperacao de senha", () => {
+    const fixture = TestBed.createComponent(Login);
+    fixture.detectChanges();
+    const link = (fixture.nativeElement as HTMLElement).querySelector("a[href=\"/recuperar-senha\"]");
+    expect(link?.textContent).toContain("Esqueci minha senha");
+  });
 });

@@ -21,6 +21,8 @@ export class Login {
   private readonly formRef = viewChild<ElementRef<HTMLFormElement>>('formRef');
   private readonly alertaRef = viewChild<ElementRef<HTMLElement>>('alertaRef');
   readonly showPassword = signal(false);
+  /** Chegou aqui depois de redefinir a senha pelo link do e-mail. */
+  readonly senhaRedefinida = this.route.snapshot.queryParamMap.has('senhaRedefinida');
   readonly form = this.fb.nonNullable.group({ email: ['', [Validators.required, Validators.email]], senha: ['', Validators.required] });
 
   submit(): void {

@@ -54,6 +54,16 @@ export class AuthService {
     );
   }
 
+  /** Pede o link de redefinição (202 sempre, exista a conta ou não). */
+  recuperarSenha(email: string): Observable<void> {
+    return this.http.post<void>(`${API_BASE_URL}/auth/recuperar-senha`, { email });
+  }
+
+  /** Troca a senha com o token do link do e-mail (uso único, 30 minutos). */
+  redefinirSenha(token: string, senha: string): Observable<void> {
+    return this.http.post<void>(`${API_BASE_URL}/auth/redefinir-senha`, { token, senha });
+  }
+
   carregarUsuario(): Observable<AuthUser> {
     return this.http.get<AuthUser>(`${API_BASE_URL}/auth/me`).pipe(tap((user) => this.usuario.set(user)));
   }

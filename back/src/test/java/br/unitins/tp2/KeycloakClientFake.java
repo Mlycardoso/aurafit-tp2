@@ -55,6 +55,11 @@ class KeycloakClientFake implements KeycloakClient {
         users.put(id, new UserAccount(id, name, email, enabled));
     }
     @Override public void setPassword(String id, String password) { passwords.put(id, password); }
+    /** Ids cujas sessoes foram encerradas (para os testes conferirem). */
+    private final java.util.Set<String> sessoesEncerradas = ConcurrentHashMap.newKeySet();
+    @Override public void logoutSessions(String id) { sessoesEncerradas.add(id); }
+    boolean sessoesEncerradas(String id) { return sessoesEncerradas.contains(id); }
+    String senha(String id) { return passwords.get(id); }
     @Override public void disableUser(String id) { updateUser(id, users.get(id).name(), users.get(id).email(), false); }
     @Override public List<String> listRoles() { return List.of("ADMIN", "CLIENTE"); }
     @Override public List<String> listUserRoles(String id) { return roles.getOrDefault(id, List.of()); }
