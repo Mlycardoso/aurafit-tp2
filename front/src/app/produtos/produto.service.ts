@@ -34,6 +34,11 @@ export class ProdutoService {
     return this.http.put<Produto>(`${this.url}/${id}`, payload);
   }
 
+  /** Remove a tabela nutricional (enviar nutricao null no update apenas a preserva). */
+  removerNutricao(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}/nutricao`);
+  }
+
   inativar(id: number): Observable<void> {
     return this.http.patch<void>(`${this.url}/${id}/inativar`, {});
   }

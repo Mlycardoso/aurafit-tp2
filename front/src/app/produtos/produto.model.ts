@@ -1,5 +1,6 @@
 import { Categoria } from '../categorias/categoria.model';
 import { Marca } from '../marcas/marca.model';
+import { Nutricao, NutricaoPayload } from './nutricao';
 
 export interface Produto {
   id: number;
@@ -15,6 +16,9 @@ export interface Produto {
   categoria: Categoria;
   marca?: Marca | null;
   fornecedores?: { id: number; nome: string; ativo: boolean }[];
+  gtin?: string | null;
+  /** Só vem no detalhe (GET /produtos/{id}), na criação e na edição. */
+  nutricao?: Nutricao | null;
 }
 
 export interface ProdutoPayload {
@@ -29,4 +33,8 @@ export interface ProdutoPayload {
   idCategoria: number;
   idMarca?: number | null;
   idsFornecedores?: number[];
+  /** Vazio ou null remove o código. */
+  gtin?: string | null;
+  /** Omitida ou null preserva a tabela atual; para remover use ProdutoService.removerNutricao. */
+  nutricao?: NutricaoPayload | null;
 }

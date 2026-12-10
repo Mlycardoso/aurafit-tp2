@@ -97,3 +97,99 @@ describe('Seletores de categoria e marca', () => {
     expect(el.querySelector('a[href="/admin/marcas/editar/10"]')?.textContent).toContain('Vincular na tela da marca');
   });
 });
+
+describe('GTIN e tabela nutricional', () => {
+  const nutricao = { porcaoG: 30, medidaCaseira: '1 dosador', valorEnergeticoKcal: 120, carboidratosG: 3, proteinasG: 24,
+    gordurasTotaisG: 1.5, sodioMg: 50, fonte: 'OPEN_FOOD_FACTS', importadoEm: '2026-12-01T09:30:00' };
+  const produtoBase = { nome: 'Whey', preco: 99, estoque: 1, ativo: true, categoria: { id: 1, nome: 'Concentrado', ativo: true }, marca: null };
+
+  function criar(produto: object) {
+    const update = vi.fn().mockReturnValue(of({ id: 1 }));
+    const removerNutricao = vi.fn().mockReturnValue(of(undefined));
+    TestBed.configureTestingModule({
+      imports: [ProdutoFormulario],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '1' }) } } },
+        { provide: ProdutoService, useValue: { findById: () => of(produto), update, removerNutricao } },
+        { provide: CategoriaService, useValue: { opcoes: () => of([{ id: 1, nome: 'Concentrado', ativo: true }]) } },
+        { provide: MarcaService, useValue: { opcoes: () => of([]) } },
+        { provide: FornecedorService, useValue: { listarOpcoes: () => of([]) } },
+      ],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(ProdutoFormulario);
+    return { fixture, update, removerNutricao };
+  }
+  const enviar = (el: HTMLElement) => el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  const digitar = (el: HTMLElement, id: string, valor: string) => {
+    const input = el.querySelector('#' + id) as HTMLInputElement;
+    input.value = valor;
+    input.dispatchEvent(new Event('input'));
+  };
+
+  it('carrega a tabela importada, preserva fonte e data e envia o GTIN', async () => {
+    const { fixture, update, removerNutricao } = criar({ ...produtoBase, gtin: '2000000000008', nutricao });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect((el.querySelector('#gtin') as HTMLInputElement).value).toBe('2000000000008');
+    expect((el.querySelector('#porcaoG') as HTMLInputElement).value).toBe('30');
+    expect(el.textContent).toContain('Fonte: Open Food Facts, importado em 01/12/2026');
+    expect(el.querySelector('.nutrition-warnings')).toBeNull();
+    enviar(el);
+    expect(update).toHaveBeenCalledWith(1, expect.objectContaining({ gtin: '2000000000008',
+      nutricao: expect.objectContaining({ porcaoG: 30, proteinasG: 24, sodioMg: 50, acucaresTotaisG: null,
+        fonte: 'OPEN_FOOD_FACTS', importadoEm: '2026-12-01T09:30:00' }) }));
+    expect(removerNutricao).not.toHaveBeenCalled();
+  });
+
+  it('mostra avisos de sanidade sem impedir salvar', async () => {
+    const { fixture, update } = criar({ ...produtoBase, nutricao: { ...nutricao, fonte: 'MANUAL', importadoEm: null } });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    digitar(el, 'valorEnergeticoKcal', '200');
+    fixture.detectChanges();
+    expect(el.querySelector('.nutrition-warnings')?.textContent).toContain('difere mais de 15%');
+    enviar(el);
+    expect(update).toHaveBeenCalledWith(1, expect.objectContaining({
+      nutricao: expect.objectContaining({ valorEnergeticoKcal: 200, fonte: 'MANUAL', importadoEm: null }) }));
+  });
+
+  it('desmarcar a tabela avisa e a remove depois de salvar o produto', async () => {
+    const { fixture, update, removerNutricao } = criar({ ...produtoBase, nutricao });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const caixa = el.querySelector('#temNutricao') as HTMLInputElement;
+    caixa.click();
+    fixture.detectChanges();
+    expect(el.textContent).toContain('a tabela nutricional deste produto será removida');
+    expect(el.querySelector('#porcaoG')).toBeNull();
+    enviar(el);
+    expect(update).toHaveBeenCalledWith(1, expect.objectContaining({ nutricao: null }));
+    expect(removerNutricao).toHaveBeenCalledWith(1);
+  });
+
+  it('GTIN com dígito verificador errado bloqueia o envio', async () => {
+    const { fixture, update } = criar({ ...produtoBase });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    digitar(el, 'gtin', '2000000000009');
+    enviar(el);
+    fixture.detectChanges();
+    expect(update).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('O dígito verificador não confere');
+  });
+
+  it('tabela marcada sem campos obrigatórios bloqueia o envio', async () => {
+    const { fixture, update } = criar({ ...produtoBase });
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('#temNutricao') as HTMLInputElement).click();
+    fixture.detectChanges();
+    enviar(el);
+    fixture.detectChanges();
+    expect(update).not.toHaveBeenCalled();
+    expect(el.textContent).toContain('Informe a porção em gramas');
+  });
+});

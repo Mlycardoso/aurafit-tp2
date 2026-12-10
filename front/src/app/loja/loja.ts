@@ -11,6 +11,7 @@ import { OpcaoEntrega, Pedido, PedidoService, TipoEntrega } from '../pedidos/ped
 import { CarrinhoValidado, ConsultaVitrine, FiltrosVitrine, ItemValidado, Ordem, VitrineService } from './vitrine.service';
 import { AdminBarra } from './admin-barra';
 import { ProdutoSugestoes } from './produto-sugestoes';
+import { TabelaNutricional } from './tabela-nutricional';
 
 export const PAGE_SIZE = 12;
 const ORDENS: Ordem[] = ['nome', 'menor-preco', 'maior-preco'];
@@ -30,7 +31,7 @@ function idPositivo(valor: string | null): number | null {
 
 @Component({
   selector: 'app-loja',
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, TitleCasePipe, AdminBarra, ProdutoSugestoes],
+  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, TitleCasePipe, AdminBarra, ProdutoSugestoes, TabelaNutricional],
   templateUrl: './loja.html',
   styleUrl: './loja.scss',
 })

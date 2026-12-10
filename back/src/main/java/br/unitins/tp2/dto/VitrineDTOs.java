@@ -34,7 +34,35 @@ public final class VitrineDTOs {
             Referencia marca,
             Disponibilidade disponibilidade,
             boolean vendavel,
-            int limiteCompra) {}
+            int limiteCompra,
+            String gtin,
+            /** So no detalhe ({@code /vitrine/produtos/{id}}); nas listas e no carrinho fica null. */
+            NutricaoVitrine nutricao) {}
+
+    /**
+     * Tabela nutricional publica, por porcao, com os calculos para a loja. Sem datas de importacao ou atualizacao.
+     * {@code fonte} permite a atribuicao exigida quando os dados vem do Open Food Facts (ODbL).
+     */
+    public record NutricaoVitrine(
+            BigDecimal porcaoG,
+            String medidaCaseira,
+            BigDecimal valorEnergeticoKcal,
+            BigDecimal carboidratosG,
+            BigDecimal acucaresTotaisG,
+            BigDecimal acucaresAdicionadosG,
+            BigDecimal proteinasG,
+            BigDecimal gordurasTotaisG,
+            BigDecimal gordurasSaturadasG,
+            BigDecimal gordurasTransG,
+            BigDecimal fibraAlimentarG,
+            BigDecimal sodioMg,
+            br.unitins.tp2.model.FonteNutricao fonte,
+            /** Proteina em uma dose (a porcao do rotulo). */
+            BigDecimal proteinaPorDoseG,
+            /** Proteina em relacao ao peso da porcao, arredondada para inteiro. */
+            Integer percentualProteina,
+            /** Doses inteiras na embalagem (peso / porcao, arredondado para baixo); null sem o peso do produto. */
+            Integer dosesPorEmbalagem) {}
 
     public record Filtros(
             List<Referencia> categorias,

@@ -39,5 +39,12 @@ public record ProdutoDTO(
         java.util.List<@NotNull @Min(1) Long> idsFornecedores,
         @jakarta.validation.constraints.Pattern(regexp = "[A-Za-z0-9_-]{1,40}", message = "O codigo deve ter ate 40 letras, numeros, hifens ou sublinhados.") String sku,
         @Length(max = 60) String sabor,
-        @Min(value = 1, message = "O peso deve ser maior que zero, em gramas.") Integer pesoGramas) {
+        @Min(value = 1, message = "O peso deve ser maior que zero, em gramas.") Integer pesoGramas,
+
+        /** Codigo de barras; null ou vazio remove. O digito verificador e conferido no service. */
+        @jakarta.validation.constraints.Pattern(regexp = "|" + br.unitins.tp2.service.Gtin.FORMATO,
+                message = "O GTIN deve ter 8, 12, 13 ou 14 dígitos, sem espaços ou pontuação.") String gtin,
+
+        /** Tabela nutricional; null ou omitida preserva a atual (para remover, DELETE /produtos/{id}/nutricao). */
+        @jakarta.validation.Valid NutricaoDTO nutricao) {
 }

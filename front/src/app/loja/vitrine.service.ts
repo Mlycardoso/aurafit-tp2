@@ -27,6 +27,30 @@ export interface ProdutoVitrine {
   disponibilidade: Disponibilidade;
   vendavel: boolean;
   limiteCompra: number;
+  gtin?: string | null;
+  /** Só no detalhe (/vitrine/produtos/{id}); nas listas e no carrinho vem null. */
+  nutricao?: NutricaoVitrine | null;
+}
+
+/** Tabela nutricional pública, por porção, com os cálculos feitos pela API. */
+export interface NutricaoVitrine {
+  porcaoG: number;
+  medidaCaseira?: string | null;
+  valorEnergeticoKcal: number;
+  carboidratosG: number;
+  acucaresTotaisG?: number | null;
+  acucaresAdicionadosG?: number | null;
+  proteinasG: number;
+  gordurasTotaisG: number;
+  gordurasSaturadasG?: number | null;
+  gordurasTransG?: number | null;
+  fibraAlimentarG?: number | null;
+  sodioMg?: number | null;
+  fonte: 'MANUAL' | 'OPEN_FOOD_FACTS';
+  proteinaPorDoseG: number;
+  percentualProteina: number;
+  /** Doses inteiras na embalagem; null quando o produto não tem peso cadastrado. */
+  dosesPorEmbalagem?: number | null;
 }
 
 export interface FiltrosVitrine {

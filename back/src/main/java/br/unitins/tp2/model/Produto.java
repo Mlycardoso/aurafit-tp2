@@ -30,6 +30,13 @@ public class Produto extends DefaultEntity {
     private String sabor;
     private Integer pesoGramas;
 
+    /** Codigo de barras (EAN-8, UPC-A, EAN-13 ou GTIN-14); unico quando preenchido (indice parcial na V5). */
+    @Column(length = 14)
+    private String gtin;
+
+    public String getGtin() { return gtin; }
+    public void setGtin(String gtin) { this.gtin = gtin; }
+
     public String getSku() { return sku; }
     public void setSku(String sku) { this.sku = sku; }
     public String getSabor() { return sabor; }

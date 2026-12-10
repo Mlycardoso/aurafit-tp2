@@ -46,6 +46,15 @@
         <div class="field"><label for="sabor">Sabor</label>
           <input id="sabor" formControlName="sabor" maxlength="60" placeholder="Ex.: Chocolate ou Sem sabor" />
         </div>
+        <div class="field"><label for="gtin">Código de barras (GTIN/EAN, opcional)</label>
+          <input id="gtin" formControlName="gtin" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="Ex.: 13 dígitos do rótulo" />
+          <small>Só números: 8, 12, 13 ou 14 dígitos. Único por produto.</small>
+          @if (form.controls.gtin.touched && form.controls.gtin.hasError('gtinFormato')) {
+            <small class="field-error">Use 8, 12, 13 ou 14 dígitos, sem espaços ou pontuação.</small>
+          } @else if (form.controls.gtin.touched && form.controls.gtin.hasError('gtinVerificador')) {
+            <small class="field-error">O dígito verificador não confere. Confira o código no rótulo.</small>
+          }
+        </div>
         <div class="field">
           <label for="categoria">Categoria</label>
           <select id="categoria" formControlName="idCategoria">
@@ -97,6 +106,52 @@
           <textarea id="descricao" formControlName="descricao" maxlength="255" placeholder="Breve descrição do produto"></textarea>
           <small>{{ form.controls.descricao.value.length }}/255 caracteres</small>
         </div>
+        <fieldset class="full-field nutrition-fieldset">
+          <legend>Tabela nutricional</legend>
+          <div class="checkbox-field">
+            <input id="temNutricao" type="checkbox" formControlName="temNutricao" />
+            <label for="temNutricao">Informar a tabela nutricional (valores por porção, como no rótulo)</label>
+          </div>
+          @if (removendoNutricao()) {
+            <small class="field-error" role="status">Ao salvar, a tabela nutricional deste produto será removida.</small>
+          }
+          @if (form.controls.temNutricao.value) {
+            <p class="nutrition-source">
+              @if (fonteNutricao() === 'OPEN_FOOD_FACTS') {
+                Fonte: Open Food Facts{{ importadoEm() ? ', importado em ' + (importadoEm() | date: 'dd/MM/yyyy') : '' }}. Confira com o rótulo ao editar.
+              } @else {
+                Fonte: cadastro manual a partir do rótulo.
+              }
+            </p>
+            <div class="form-grid two-columns" formGroupName="nutricao">
+              <div class="field"><label for="porcaoG">Porção (g)</label>
+                <input id="porcaoG" type="number" formControlName="porcaoG" min="0.01" max="500" step="0.01" placeholder="Ex.: 30" />
+                @if (campoInvalido('porcaoG')) { <small class="field-error">Informe a porção em gramas, maior que zero e até 500, com até duas casas.</small> }
+              </div>
+              <div class="field"><label for="medidaCaseira">Medida caseira (opcional)</label>
+                <input id="medidaCaseira" formControlName="medidaCaseira" maxlength="60" placeholder="Ex.: 1 dosador" />
+              </div>
+              @for (c of camposNutricao; track c.nome) {
+                <div class="field" [class.nutrient-sub]="c.recuo">
+                  <label [for]="c.nome">{{ c.rotulo }}{{ c.obrigatorio ? '' : ' (opcional)' }}</label>
+                  <input [id]="c.nome" type="number" [formControlName]="c.nome" min="0" step="0.01" />
+                  @if (campoInvalido(c.nome)) {
+                    <small class="field-error">{{ c.obrigatorio ? 'Obrigatório. ' : '' }}Use um valor maior ou igual a zero, com até duas casas.</small>
+                  }
+                </div>
+              }
+            </div>
+            @if (avisos().length) {
+              <div class="alert warning nutrition-warnings" role="status">
+                <img src="icons/triangle-alert.svg" alt="" />
+                <div>
+                  <strong>Confira a tabela (não impede salvar):</strong>
+                  <ul>@for (a of avisos(); track a) { <li>{{ a }}</li> }</ul>
+                </div>
+              </div>
+            }
+          }
+        </fieldset>
         <fieldset class="full-field">
           <legend>Fornecedores</legend>
           @for (fornecedor of fornecedores(); track fornecedor.id) {

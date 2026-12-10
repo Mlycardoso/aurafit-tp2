@@ -2,7 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin, map, of, switchMap } from 'rxjs';
+import { DatePipe } from '@angular/common';
 
 import { Categoria } from '../../categorias/categoria.model';
 import { CategoriaService } from '../../categorias/categoria.service';
@@ -10,14 +11,27 @@ import { Marca } from '../../marcas/marca.model';
 import { MarcaService } from '../../marcas/marca.service';
 import { Fornecedor, FornecedorService } from '../../fornecedores/fornecedor.service';
 import { getApiError } from '../../shared/api-error';
+import { gtinValidator } from '../../shared/gtin';
+import { FonteNutricao, Nutricao, NutricaoPayload, NutricaoValores, avisosNutricao } from '../nutricao';
 import { ProdutoPayload } from '../produto.model';
 import { ProdutoService } from '../produto.service';
 import { ProdutoImagem } from '../produto-imagem';
 
+const DUAS_CASAS = /^\d+(\.\d{1,2})?$/;
+const gramas = (obrigatorio: boolean) => [
+  ...(obrigatorio ? [Validators.required] : []), Validators.min(0), Validators.max(500), Validators.pattern(DUAS_CASAS)];
+
 @Component({
   selector: 'app-produto-formulario',
-  imports: [ReactiveFormsModule, RouterLink, ProdutoImagem],
+  imports: [ReactiveFormsModule, RouterLink, ProdutoImagem, DatePipe],
   templateUrl: './produto-formulario.html',
+  styles: `
+    .nutrition-fieldset .form-grid { margin-top: 12px; }
+    .nutrition-source { color: #5b6472; font-size: 13px; margin: 8px 0 0; }
+    .nutrient-sub { border-left: 2px solid #deeee7; padding-left: 12px; }
+    .alert.warning { background: #fff8e8; border-color: #f0d9a6; color: #75551a; margin: 16px 0 0; }
+    .nutrition-warnings ul { margin: 6px 0 0; padding-left: 18px; }
+  `,
 })
 export class ProdutoFormulario {
   private readonly fb = inject(FormBuilder);
@@ -49,7 +63,48 @@ export class ProdutoFormulario {
     idMarca: [0],
     idsFornecedores: this.fb.nonNullable.control<number[]>([]),
     ativo: [true],
+    gtin: ['', gtinValidator],
+    temNutricao: [false],
+    // Desabilitado enquanto "Informar tabela nutricional" estiver desmarcado (fica fora da validação).
+    nutricao: this.fb.group({
+      porcaoG: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01), Validators.max(500), Validators.pattern(DUAS_CASAS)]),
+      medidaCaseira: this.fb.nonNullable.control('', Validators.maxLength(60)),
+      valorEnergeticoKcal: this.fb.control<number | null>(null, [Validators.required, Validators.min(0), Validators.max(5000), Validators.pattern(DUAS_CASAS)]),
+      carboidratosG: this.fb.control<number | null>(null, gramas(true)),
+      acucaresTotaisG: this.fb.control<number | null>(null, gramas(false)),
+      acucaresAdicionadosG: this.fb.control<number | null>(null, gramas(false)),
+      proteinasG: this.fb.control<number | null>(null, gramas(true)),
+      gordurasTotaisG: this.fb.control<number | null>(null, gramas(true)),
+      gordurasSaturadasG: this.fb.control<number | null>(null, gramas(false)),
+      gordurasTransG: this.fb.control<number | null>(null, gramas(false)),
+      fibraAlimentarG: this.fb.control<number | null>(null, gramas(false)),
+      sodioMg: this.fb.control<number | null>(null, [Validators.min(0), Validators.max(100000), Validators.pattern(DUAS_CASAS)]),
+    }),
   });
+
+  /** Campos numéricos da tabela, na ordem do rótulo (a porção e a medida caseira vêm antes, à parte). */
+  protected readonly camposNutricao: { nome: keyof NutricaoValores; rotulo: string; obrigatorio: boolean; recuo?: boolean }[] = [
+    { nome: 'valorEnergeticoKcal', rotulo: 'Valor energético (kcal)', obrigatorio: true },
+    { nome: 'carboidratosG', rotulo: 'Carboidratos (g)', obrigatorio: true },
+    { nome: 'acucaresTotaisG', rotulo: 'Açúcares totais (g)', obrigatorio: false, recuo: true },
+    { nome: 'acucaresAdicionadosG', rotulo: 'Açúcares adicionados (g)', obrigatorio: false, recuo: true },
+    { nome: 'proteinasG', rotulo: 'Proteínas (g)', obrigatorio: true },
+    { nome: 'gordurasTotaisG', rotulo: 'Gorduras totais (g)', obrigatorio: true },
+    { nome: 'gordurasSaturadasG', rotulo: 'Gorduras saturadas (g)', obrigatorio: false, recuo: true },
+    { nome: 'gordurasTransG', rotulo: 'Gorduras trans (g)', obrigatorio: false, recuo: true },
+    { nome: 'fibraAlimentarG', rotulo: 'Fibra alimentar (g)', obrigatorio: false },
+    { nome: 'sodioMg', rotulo: 'Sódio (mg)', obrigatorio: false },
+  ];
+  /** Fonte e data da tabela carregada; mantidas ao salvar (uma tabela nova é MANUAL). */
+  protected readonly fonteNutricao = signal<FonteNutricao>('MANUAL');
+  protected readonly importadoEm = signal<string | null>(null);
+
+  private readonly temNutricao = toSignal(this.form.controls.temNutricao.valueChanges, { initialValue: false });
+  private readonly valoresNutricao = toSignal(this.form.controls.nutricao.valueChanges, { initialValue: {} });
+  /** Regras de sanidade (porção, % de proteína, kcal ≈ 4P+4C+9G): só avisos, não impedem salvar. */
+  protected readonly avisos = computed(() => (this.temNutricao() ? avisosNutricao(this.valoresNutricao()) : []));
+  protected readonly removendoNutricao = computed(() => this.tinhaNutricao() && !this.temNutricao());
+  private readonly tinhaNutricao = signal(false);
 
   private readonly idCategoria = toSignal(this.form.controls.idCategoria.valueChanges, { initialValue: 0 });
   private readonly idMarca = toSignal(this.form.controls.idMarca.valueChanges, { initialValue: 0 });
@@ -68,6 +123,12 @@ export class ProdutoFormulario {
   protected readonly categoriaEscolhida = computed(() => Number(this.idCategoria()) > 0);
 
   constructor() {
+    this.form.controls.nutricao.disable();
+    this.form.controls.temNutricao.valueChanges.subscribe((sim) => {
+      const grupo = this.form.controls.nutricao;
+      if (sim) grupo.enable();
+      else grupo.disable();
+    });
     forkJoin({
       categorias: this.categoriaService.opcoes(),
       marcas: this.marcaService.opcoes(),
@@ -91,7 +152,9 @@ export class ProdutoFormulario {
             idMarca: produto.marca?.id ?? 0,
             idsFornecedores: produto.fornecedores?.map(f => f.id) ?? [],
             ativo: produto.ativo,
+            gtin: produto.gtin ?? '',
           });
+          if (produto.nutricao) this.carregarNutricao(produto.nutricao);
           }
           this.loading.set(false);
         },
@@ -122,8 +185,15 @@ export class ProdutoFormulario {
       idMarca: Number(value.idMarca) || null,
       idsFornecedores: value.idsFornecedores,
       ativo: value.ativo,
+      gtin: value.gtin.trim() || null,
+      nutricao: value.temNutricao ? this.nutricaoPayload() : null,
     };
-    const request = this.id ? this.service.update(this.id, payload) : this.service.create(payload);
+    const salvar = this.id ? this.service.update(this.id, payload) : this.service.create(payload);
+    // Desmarcar a tabela de um produto que já tinha uma: remove depois de salvar o produto.
+    const remover = this.id && this.tinhaNutricao() && !value.temNutricao;
+    const request = remover
+      ? salvar.pipe(switchMap((produto) => this.service.removerNutricao(this.id!).pipe(map(() => produto))))
+      : salvar;
 
     this.saving.set(true);
     this.error.set('');
@@ -134,6 +204,40 @@ export class ProdutoFormulario {
         this.saving.set(false);
       },
     });
+  }
+
+  private carregarNutricao(n: Nutricao): void {
+    this.tinhaNutricao.set(true);
+    this.fonteNutricao.set(n.fonte);
+    this.importadoEm.set(n.importadoEm ?? null);
+    this.form.controls.temNutricao.setValue(true);
+    this.form.controls.nutricao.patchValue({ ...n, medidaCaseira: n.medidaCaseira ?? '' });
+  }
+
+  private nutricaoPayload(): NutricaoPayload {
+    const n = this.form.controls.nutricao.getRawValue();
+    const opcional = (v: number | null) => (v === null || (v as unknown) === '' ? null : Number(v));
+    return {
+      porcaoG: Number(n.porcaoG),
+      medidaCaseira: n.medidaCaseira.trim() || null,
+      valorEnergeticoKcal: Number(n.valorEnergeticoKcal),
+      carboidratosG: Number(n.carboidratosG),
+      acucaresTotaisG: opcional(n.acucaresTotaisG),
+      acucaresAdicionadosG: opcional(n.acucaresAdicionadosG),
+      proteinasG: Number(n.proteinasG),
+      gordurasTotaisG: Number(n.gordurasTotaisG),
+      gordurasSaturadasG: opcional(n.gordurasSaturadasG),
+      gordurasTransG: opcional(n.gordurasTransG),
+      fibraAlimentarG: opcional(n.fibraAlimentarG),
+      sodioMg: opcional(n.sodioMg),
+      fonte: this.fonteNutricao(),
+      importadoEm: this.fonteNutricao() === 'OPEN_FOOD_FACTS' ? this.importadoEm() : null,
+    };
+  }
+
+  protected campoInvalido(nome: string): boolean {
+    const c = this.form.controls.nutricao.get(nome);
+    return !!c && c.enabled && c.touched && c.invalid;
   }
 
   private vinculada(marca: Marca, idCategoria: number): boolean {

@@ -362,10 +362,16 @@
               <details>
                 <summary>Informações do produto</summary>
                 <p>{{ p.descricao || 'Descrição não informada.' }}</p>
-                <p>
-                  Informações nutricionais ainda não cadastradas. Consulte o rótulo do fabricante.
-                </p>
+                @if (!p.nutricao) {
+                  <p>Informações nutricionais ainda não cadastradas. Consulte o rótulo do fabricante.</p>
+                }
               </details>
+              @if (p.nutricao; as nutricao) {
+                <details class="nutrition-details" open>
+                  <summary>Tabela nutricional</summary>
+                  <app-tabela-nutricional [nutricao]="nutricao" />
+                </details>
+              }
             </div>
           </div>
           <app-produto-sugestoes [produtos]="sugestoes()" [categoria]="p.categoria.nome" />

@@ -36,6 +36,8 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `back/`.
 - Em produto: `idsFornecedores` omitido/null preserva vinculos na edicao; `[]` remove todos; lista preenchida substitui apos validacao de IDs e duplicidade.
 - `idMarca` null remove a marca. Nao confunda essa semantica com a da lista de fornecedores.
 - SKU e unico e normalizado para maiusculas; e gerado quando necessario. Preserve validacoes de sabor, preco, estoque e peso em gramas.
+- `gtin` e opcional (null ou vazio remove), so digitos (8, 12, 13 ou 14), com digito verificador conferido por `service/Gtin` e unico quando preenchido (indice parcial na V5).
+- Tabela nutricional (`ProdutoNutricao`, 1:1, chave = id do produto, V5): vai em `ProdutoDTO.nutricao`; null/omitida preserva, `DELETE /produtos/{id}/nutricao` remove. O banco so recusa porcao <= 0, valores negativos e proteina > porcao; regras de sanidade (proteina 50-95%, kcal ~ 4P+4C+9G) sao avisos do admin, nao bloqueio. `importadoEm` e obrigatorio para `OPEN_FOOD_FACTS`. A vitrine expoe a tabela e os calculos so no detalhe, sem datas internas.
 - `PATCH /produtos/{id}/inativar` e o DELETE legado inativam, sem apagar fisicamente. Preserve estoque, relacionamentos e reativacao por edicao. Fornecedor segue a mesma regra (`PATCH /fornecedores/{id}/inativar` e DELETE legado). Cliente com pedidos nao pode ser excluido (400 orientando inativar).
 - Nao acrescente cascade de exclusao que apague marcas, categorias ou fornecedores ao alterar produtos.
 - Delimite transacoes para escritas atomicas. Garanta que colecoes lazy estejam acessiveis durante o mapeamento da resposta; o update de ProdutoResource tem transacao abrangendo a conversao.

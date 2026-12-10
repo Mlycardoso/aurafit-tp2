@@ -71,12 +71,24 @@ public class ProdutoResource {
     @GET
     @Path("/{id}")
     public ProdutoResponseDTO findById(@PathParam("id") long id) {
-        return ProdutoResponseDTO.valueOf(service.findById(id));
+        return comNutricao(service.findById(id));
+    }
+
+    private ProdutoResponseDTO comNutricao(Produto produto) {
+        return ProdutoResponseDTO.valueOf(produto, service.nutricao(produto.getId()));
+    }
+
+    /** Remove a tabela nutricional do produto (enviar nutricao null no PUT apenas a preserva). */
+    @DELETE
+    @Path("/{id}/nutricao")
+    public Response removerNutricao(@PathParam("id") long id) {
+        service.removerNutricao(id);
+        return Response.noContent().build();
     }
 
     @POST
     public Response create(@Valid ProdutoDTO dto) {
-        ProdutoResponseDTO response = ProdutoResponseDTO.valueOf(service.create(dto));
+        ProdutoResponseDTO response = comNutricao(service.create(dto));
         return Response.status(Response.Status.CREATED).entity(response).build();
     }
 
@@ -84,7 +96,7 @@ public class ProdutoResource {
     @Path("/{id}")
     @jakarta.transaction.Transactional
     public ProdutoResponseDTO update(@PathParam("id") long id, @Valid ProdutoDTO dto) {
-        return ProdutoResponseDTO.valueOf(service.update(id, dto));
+        return comNutricao(service.update(id, dto));
     }
 
     @jakarta.ws.rs.PATCH

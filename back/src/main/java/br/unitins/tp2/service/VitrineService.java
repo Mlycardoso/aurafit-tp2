@@ -1,6 +1,7 @@
 package br.unitins.tp2.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,6 +21,8 @@ import br.unitins.tp2.dto.VitrineDTOs.ProdutoVitrine;
 import br.unitins.tp2.dto.VitrineDTOs.Referencia;
 import br.unitins.tp2.exception.ValidationException;
 import br.unitins.tp2.model.Produto;
+import br.unitins.tp2.model.ProdutoNutricao;
+import br.unitins.tp2.repository.ProdutoNutricaoRepository;
 import br.unitins.tp2.repository.ProdutoRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -58,6 +61,7 @@ public class VitrineService {
             Ordem ordem, List<Long> ids) {}
 
     @Inject ProdutoRepository produtos;
+    @Inject ProdutoNutricaoRepository nutricoes;
     @Inject EntityManager entityManager;
 
     @ConfigProperty(name = "aurafit.loja.ultimas-unidades", defaultValue = "5")
@@ -108,8 +112,9 @@ public class VitrineService {
 
     @Transactional
     public ProdutoVitrine detalhar(long id) {
-        return produtos.findByIdOptional(id).map(this::paraVitrine)
+        Produto produto = produtos.findByIdOptional(id)
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado."));
+        return paraVitrine(produto, nutricoes.findById(produto.getId()));
     }
 
     @Transactional
@@ -162,6 +167,10 @@ public class VitrineService {
     }
 
     public ProdutoVitrine paraVitrine(Produto produto) {
+        return paraVitrine(produto, null);
+    }
+
+    private ProdutoVitrine paraVitrine(Produto produto, ProdutoNutricao nutricao) {
         boolean vendavel = produto.estaAVenda();
         Disponibilidade disponibilidade = disponibilidade(produto, vendavel);
         boolean compravel = disponibilidade == Disponibilidade.DISPONIVEL || disponibilidade == Disponibilidade.ULTIMAS_UNIDADES;
@@ -169,7 +178,21 @@ public class VitrineService {
                 produto.getSku(), produto.getSabor(), produto.getPesoGramas(), imagemUrl(produto),
                 new Referencia(produto.getCategoria().getId(), produto.getCategoria().getNome()),
                 produto.getMarca() == null ? null : new Referencia(produto.getMarca().getId(), produto.getMarca().getNome()),
-                disponibilidade, vendavel, compravel ? limitePorItem : 0);
+                disponibilidade, vendavel, compravel ? limitePorItem : 0,
+                produto.getGtin(), paraVitrine(nutricao, produto.getPesoGramas()));
+    }
+
+    static VitrineDTOs.NutricaoVitrine paraVitrine(ProdutoNutricao n, Integer pesoGramas) {
+        if (n == null) return null;
+        BigDecimal porcao = n.getPorcaoG();
+        Integer percentual = n.getProteinasG().multiply(BigDecimal.valueOf(100))
+                .divide(porcao, 0, RoundingMode.HALF_UP).intValue();
+        Integer doses = pesoGramas == null ? null
+                : BigDecimal.valueOf(pesoGramas).divide(porcao, 0, RoundingMode.FLOOR).intValue();
+        return new VitrineDTOs.NutricaoVitrine(porcao, n.getMedidaCaseira(), n.getValorEnergeticoKcal(),
+                n.getCarboidratosG(), n.getAcucaresTotaisG(), n.getAcucaresAdicionadosG(), n.getProteinasG(),
+                n.getGordurasTotaisG(), n.getGordurasSaturadasG(), n.getGordurasTransG(), n.getFibraAlimentarG(),
+                n.getSodioMg(), n.getFonte(), n.getProteinasG(), percentual, doses);
     }
 
     private Disponibilidade disponibilidade(Produto produto, boolean vendavel) {
