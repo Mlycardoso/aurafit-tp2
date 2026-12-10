@@ -128,7 +128,10 @@ public class AuthService {
     /**
      * Troca a senha do proprio cliente. A senha atual e conferida por login no Keycloak, entao falhas
      * contam para o bloqueio por forca bruta do realm. A sessao aberta so para conferir e encerrada.
+     * Depois da troca: aviso SENHA_ALTERADA pelo outbox (mesma transacao) e as outras sessoes da conta
+     * sao encerradas, mantendo a atual (claim "sid" do token). Sem o sid, encerra todas.
      */
+    @Transactional
     public void trocarSenha(SecurityContext context, AuthDTOs.TrocaSenhaRequest request) {
         Usuario usuario = usuarioCliente(context);
         if (request.novaSenha().equals(request.senhaAtual()))
@@ -142,6 +145,24 @@ public class AuthService {
         }
         try { keycloak.logout(conferencia.refreshToken()); } catch (RuntimeException ignored) { /* sessao expira sozinha */ }
         keycloak.setPassword(usuario.keycloakId, request.novaSenha());
+        emails.registrar(TipoEmail.SENHA_ALTERADA, usuario.email, usuario.nome,
+                new EmailEventos.SenhaAlterada(java.time.OffsetDateTime.now(), emails.url("/recuperar-senha")));
+        String sessaoAtual = sessaoDoToken(context);
+        try {
+            keycloak.logoutOtherSessions(usuario.keycloakId, sessaoAtual);
+        } catch (RuntimeException e) {
+            // A senha ja mudou; as outras sessoes expiram sozinhas. Nao desfaz a troca por isso.
+            io.quarkus.logging.Log.warnf("Senha trocada, mas as outras sessoes do usuario %d nao foram encerradas: %s",
+                    usuario.getId(), e.getClass().getSimpleName());
+        }
+    }
+
+    /** Id da sessao do Keycloak (claim "sid") do token atual, ou null se nao houver. */
+    static String sessaoDoToken(SecurityContext context) {
+        if (!(context.getUserPrincipal() instanceof org.eclipse.microprofile.jwt.JsonWebToken jwt)) return null;
+        Object sid = jwt.getClaim("sid");
+        if (sid instanceof jakarta.json.JsonString texto) return texto.getString();
+        return sid == null ? null : sid.toString();
     }
 
     private Usuario usuarioCliente(SecurityContext context) {

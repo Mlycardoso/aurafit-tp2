@@ -28,6 +28,7 @@ class ContaClienteResourceTest {
 
     @Inject UsuarioRepository usuarios;
     @Inject ClienteRepository clientes;
+    @Inject KeycloakClientFake keycloakFake;
     private String email;
 
     /** Cadastra pela API com a conta do Keycloak (fake) no id do principal do @TestSecurity. */
@@ -169,8 +170,17 @@ class ContaClienteResourceTest {
                 .post("/auth/me/senha").then().statusCode(400).body("errors.field", hasItem("novaSenha"));
         given().contentType("application/json").body(Map.of("senhaAtual", SENHA, "novaSenha", "curta"))
                 .post("/auth/me/senha").then().statusCode(400).body("errors.field", hasItem("novaSenha"));
+        assertTrue(emailsPara(email).stream().noneMatch(e -> e.tipo == br.unitins.tp2.model.TipoEmail.SENHA_ALTERADA),
+                "tentativa recusada nao avisa");
+        assertNull(keycloakFake.sessaoMantida(PRINCIPAL), "tentativa recusada nao encerra sessoes");
         given().contentType("application/json").body(Map.of("senhaAtual", SENHA, "novaSenha", "Nova senha 2026!"))
                 .post("/auth/me/senha").then().statusCode(204).body(emptyString());
+        var avisos = emailsPara(email).stream().filter(e -> e.tipo == br.unitins.tp2.model.TipoEmail.SENHA_ALTERADA).toList();
+        assertEquals(1, avisos.size(), "aviso de senha alterada pelo outbox");
+        assertFalse(avisos.get(0).payload.contains("Nova senha 2026!"), "a senha nunca vai para o e-mail");
+        assertTrue(avisos.get(0).payload.contains("/recuperar-senha"), avisos.get(0).payload);
+        // Sem token JWT nos testes (OIDC desligado) nao ha "sid": encerra todas as sessoes.
+        assertEquals("", keycloakFake.sessaoMantida(PRINCIPAL));
         given().contentType("application/json").body(Map.of("email", email, "senha", SENHA))
                 .post("/auth/login").then().statusCode(401);
         given().contentType("application/json").body(Map.of("email", email, "senha", "Nova senha 2026!"))

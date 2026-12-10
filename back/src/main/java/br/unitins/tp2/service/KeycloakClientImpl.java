@@ -118,6 +118,17 @@ public class KeycloakClientImpl implements KeycloakClient {
         send("POST", adminUrl() + "/users/" + segment(id) + "/logout", adminToken(), null, null, 204);
     }
 
+    @Override public void logoutOtherSessions(String id, String manter) {
+        if (manter == null || manter.isBlank()) { logoutSessions(id); return; }
+        String token = adminToken();
+        JsonNode sessoes = json(send("GET", adminUrl() + "/users/" + segment(id) + "/sessions", token, null, null, 200));
+        for (JsonNode sessao : sessoes) {
+            String sid = sessao.path("id").asText("");
+            if (!sid.isEmpty() && !sid.equals(manter))
+                send("DELETE", adminUrl() + "/sessions/" + segment(sid), token, null, null, 204, 404);
+        }
+    }
+
     @Override public void disableUser(String id) {
         UserAccount current = findUser(id);
         updateUser(id, current.name(), current.email(), false);

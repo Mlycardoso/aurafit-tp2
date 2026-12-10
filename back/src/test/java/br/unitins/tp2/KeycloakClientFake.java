@@ -60,6 +60,10 @@ class KeycloakClientFake implements KeycloakClient {
     @Override public void logoutSessions(String id) { sessoesEncerradas.add(id); }
     boolean sessoesEncerradas(String id) { return sessoesEncerradas.contains(id); }
     String senha(String id) { return passwords.get(id); }
+    /** Ultima chamada de logoutOtherSessions por usuario: valor = sessao mantida ("" quando null). */
+    private final Map<String, String> sessaoMantida = new ConcurrentHashMap<>();
+    @Override public void logoutOtherSessions(String id, String manter) { sessaoMantida.put(id, manter == null ? "" : manter); }
+    String sessaoMantida(String id) { return sessaoMantida.get(id); }
     @Override public void disableUser(String id) { updateUser(id, users.get(id).name(), users.get(id).email(), false); }
     @Override public List<String> listRoles() { return List.of("ADMIN", "CLIENTE"); }
     @Override public List<String> listUserRoles(String id) { return roles.getOrDefault(id, List.of()); }

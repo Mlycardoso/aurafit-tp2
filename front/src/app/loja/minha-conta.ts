@@ -178,7 +178,7 @@ export class MinhaConta {
     this.conta.trocarSenha(v.senhaAtual, v.novaSenha).pipe(finalize(() => this.trocando.set(false))).subscribe({
       next: () => {
         this.senha.reset({ senhaAtual: '', novaSenha: '', confirmacao: '' }, { emitEvent: false });
-        this.senhaMsg.set('Senha alterada. Use a nova senha no próximo login.');
+        this.senhaMsg.set('Senha alterada. Encerramos as outras sessões da sua conta e enviamos um aviso por e-mail.');
       },
       error: (e) => {
         const porCampo = errosPorCampo(e);
