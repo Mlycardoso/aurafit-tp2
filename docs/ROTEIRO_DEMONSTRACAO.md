@@ -8,7 +8,12 @@
    - **Cupons:** criar **AURAFIT10**, 10%, mínimo R$ 100, limite 50, válido por 30 dias.
 4. Criar a conta de cliente **"Apro Demonstração"** em `http://localhost/registro`
    (o sandbox do Mercado Pago só aprova o Pix sozinho quando o primeiro nome é APRO).
-5. Deixar abertos em abas: a loja, o admin (Pedidos) e o Mailpit (`docker compose -f docker-compose.yml -f compose.dev.yaml up -d` publica o painel em `http://127.0.0.1:8025`).
+5. Ligar os painéis de teste **antes** de começar (só no próprio PC, em 127.0.0.1):
+   `docker compose -f docker-compose.yml -f compose.dev.yaml up -d`
+   - Mailpit (caixa de e-mail de teste): `http://127.0.0.1:8025`. Clicar em **Delete all** para começar com a caixa limpa.
+   - RabbitMQ (filas `aurafit.emails` e a DLQ): `http://127.0.0.1:15672`, com o usuário de administração do `.env`.
+   - **Não rodar esse comando de novo durante a apresentação:** o Mailpit guarda os e-mails só na memória e a caixa esvazia quando o contêiner é recriado.
+   - Deixar abertos em abas: a loja logada como Apro Demonstração, o admin (Pedidos) e o Mailpit.
 6. Sem internet: `PAGAMENTO_GATEWAY=simulado` no `.env` e `docker compose up -d api`. Aparece o selo "modo demonstração".
 
 ## Roteiro
@@ -24,4 +29,6 @@
 ## Se algo der errado
 - Pagamento não aprova: conferir o primeiro nome APRO ou trocar para o simulado.
 - Página sem estilo novo: `docker compose up -d --build nginx` e Ctrl + F5.
-- Serviço `unhealthy`: `docker compose up -d --force-recreate <serviço>`.
+- Serviço `unhealthy`: `docker compose up -d --force-recreate <serviço>` (evite recriar o `mailpit`, que perde os e-mails).
+- Mailpit vazio: normal depois de recriar o contêiner. Fazer uma ação nova (compra, contato ou recuperação de senha) e os e-mails aparecem em segundos.
+- Para desligar os painéis depois: `docker compose up -d` (sem o `compose.dev.yaml`).
