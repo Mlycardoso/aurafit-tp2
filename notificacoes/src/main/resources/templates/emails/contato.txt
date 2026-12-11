@@ -1,0 +1,12 @@
+{#include emails/base.txt}
+{#rotulo}Contato pelo site{/rotulo}
+{#titulo}{d.assunto}{/titulo}
+{#corpo}
+Nova mensagem enviada pelo formulário de contato da loja em {d.enviadoEm.dataHora} (horário de Brasília).
+
+Nome: {d.nome}
+E-mail para resposta: {d.email}
+
+{d.mensagem}
+{/corpo}
+{/include}

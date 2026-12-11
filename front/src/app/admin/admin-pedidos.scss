@@ -1,5 +1,5 @@
 :host { display:block; }
-.eyebrow { margin:0 0 5px; color:#e93670; font-size:11px; font-weight:800; letter-spacing:.1em; }
+.eyebrow { margin:0 0 5px; color:#e93670; font-size: 12px; font-weight:800; letter-spacing:.1em; }
 .page-description { margin:8px 0 0; color:#7b8493; font-size:13px; }
 
 .contadores { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-bottom:16px; }
@@ -63,7 +63,7 @@ th, .actions .btn, .nowrap { white-space:nowrap; overflow-wrap:normal; word-brea
   .pedidos tbody td[data-label="Entrega"] { order:5; }
   .pedidos tbody td[data-label="Status"] { order:6; }
   .pedidos tbody td[data-label="Ações"] { order:7; }
-  .pedidos tbody td[data-label]::before { content:attr(data-label); display:block; color:#8a93a1; font-size:11px; font-weight:800; text-transform:uppercase; }
+  .pedidos tbody td[data-label]::before { content:attr(data-label); display:block; color:#8a93a1; font-size: 12px; font-weight:800; text-transform:uppercase; }
   .pedidos tbody td[data-label="Nº"]::before, .pedidos tbody td[data-label="Ações"]::before { content:none; }
   .pagination { padding:18px 0; }
 }

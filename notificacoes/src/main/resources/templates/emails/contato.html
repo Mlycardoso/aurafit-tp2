@@ -1,0 +1,10 @@
+{#include emails/base.html}
+{#rotulo}Contato pelo site{/rotulo}
+{#titulo}{d.assunto}{/titulo}
+{#corpo}
+<p style="margin:0 0 12px;">Nova mensagem enviada pelo formulário de contato da loja em {d.enviadoEm.dataHora} (horário de Brasília).</p>
+<p style="margin:0 0 4px;"><b>Nome:</b> {d.nome}</p>
+<p style="margin:0 0 12px;"><b>E-mail para resposta:</b> {d.email}</p>
+<p style="margin:0 0 12px;white-space:pre-line;">{d.mensagem}</p>
+{/corpo}
+{/include}

@@ -7,7 +7,7 @@ import { PageResponse } from '../shared/page-response.model';
 
 /** Contrato público da loja (`/vitrine`): sem estoque exato nem fornecedores. */
 export type Disponibilidade = 'DISPONIVEL' | 'ULTIMAS_UNIDADES' | 'ESGOTADO' | 'INDISPONIVEL';
-export type Ordem = 'nome' | 'menor-preco' | 'maior-preco';
+export type Ordem = 'nome' | 'menor-preco' | 'maior-preco' | 'custo-beneficio';
 
 export interface OpcaoFreteCotada { tipo: 'NORMAL' | 'RAPIDA'; nome: string; frete: number; freteTabela: number; gratis: boolean; diasUteis: number; prazoEstimado: string; }
 export interface CotacaoFrete { cep: string; municipio: string; uf: string; pesoTotalGramas: number; subtotal: number; gratisAPartirDe: number | null; gratisTipoEntrega: string | null; opcoes: OpcaoFreteCotada[]; }
@@ -33,7 +33,7 @@ export interface ProdutoVitrine {
   vendavel: boolean;
   limiteCompra: number;
   gtin?: string | null;
-  /** Só no detalhe (/vitrine/produtos/{id}); nas listas e no carrinho vem null. */
+  /** No detalhe e nas listas da vitrine (para o Raio-X do card); no carrinho vem null. */
   nutricao?: NutricaoVitrine | null;
   /** Selos (null = não informado); também nas listas. */
   zeroLactose?: boolean | null;

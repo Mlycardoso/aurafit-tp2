@@ -1,0 +1,72 @@
+<main class="ferramenta">
+  <a class="back" routerLink="/loja">← Voltar à loja</a>
+  <p class="eyebrow">CALCULADORA</p>
+  <h1>Calculadora de proteína</h1>
+  <p class="resumo">Estime sua meta diária e veja quantas doses de whey completam o que falta.</p>
+  <div class="grade">
+    <section class="painel" aria-labelledby="dados-titulo">
+      <h2 id="dados-titulo">Seus dados</h2>
+      <form (submit)="$event.preventDefault(); calculado.set(true)">
+        <div class="campo"><label for="peso">Peso corporal (kg)</label>
+          <input id="peso" inputmode="decimal" placeholder="Ex.: 70" [value]="peso() ?? ''" (input)="peso.set(numero($any($event.target).value)); calculado.set(false)" /></div>
+        <fieldset><legend>Objetivo</legend>
+          @for (o of objetivos; track o) {
+            <label class="chip"><input type="radio" name="objetivo" [checked]="objetivo() === o" (change)="objetivo.set(o)" />{{ rotuloObjetivo[o] }}</label>
+          }
+        </fieldset>
+        <fieldset><legend>Atividade física</legend>
+          @for (a of atividades; track a) {
+            <label class="chip"><input type="radio" name="atividade" [checked]="atividade() === a" (change)="atividade.set(a)" />{{ rotuloAtividade[a] }}</label>
+          }
+        </fieldset>
+        <fieldset><legend>Restrição (opcional)</legend>
+          <label class="chip"><input type="radio" name="restricao" [checked]="restricao() === null" (change)="restricao.set(null)" />Nenhuma</label>
+          <label class="chip"><input type="radio" name="restricao" [checked]="restricao() === 'SEM_LACTOSE'" (change)="restricao.set('SEM_LACTOSE')" />Sem lactose</label>
+        </fieldset>
+        <p class="muted nota">Whey é derivado do leite e não é vegano.</p>
+        <div class="campo"><label for="orcamento">Orçamento por pote (R$, opcional)</label>
+          <input id="orcamento" inputmode="decimal" placeholder="Ex.: 200" [value]="orcamento() ?? ''" (input)="orcamento.set(numero($any($event.target).value))" /></div>
+        <div class="campo"><label for="alimentacao">Proteína que sua alimentação já fornece (g/dia, opcional)</label>
+          <input id="alimentacao" inputmode="decimal" placeholder="Se vazio, supomos {{ fracaoPadrao * 100 }}% da meta" [value]="alimentacao() ?? ''" (input)="alimentacao.set(numero($any($event.target).value))" /></div>
+        <button class="primary" type="submit" [disabled]="!meta()">Calcular</button>
+        @if (peso() !== null && !meta()) { <small role="alert">Informe um peso entre 30 e 300 kg.</small> }
+      </form>
+    </section>
+
+    <section class="painel" aria-live="polite" aria-labelledby="resultado-titulo">
+      <h2 id="resultado-titulo">Seu resultado</h2>
+      @if (calculado() && meta(); as m) {
+        <p class="big">{{ m.metaG }} <small>g/dia</small></p>
+        <p class="muted">{{ peso() | number: '1.0-1' }} kg × {{ m.fator | number: '1.1-1' }} g/kg ({{ rotuloObjetivo[objetivo()] }}, atividade {{ rotuloAtividade[atividade()].toLowerCase() }}).</p>
+        <p><strong>{{ doses() }} {{ doses() === 1 ? 'dose' : 'doses' }} de whey por dia</strong> completam a meta, supondo {{ alimentacaoUsada() }} g vindos da alimentação e doses de {{ doseReferencia() | number: '1.0-1' }} g de proteína.</p>
+        <h3>Wheys que mais combinam</h3>
+        @if (carregando()) { <p class="muted">Carregando os wheys...</p> }
+        @else if (erroCatalogo()) { <p class="muted">Não foi possível carregar os wheys agora.</p> }
+        @else if (!recomendacoes().length) { <p class="muted">Nenhum whey da loja atende a esses filtros. Tente sem restrição ou com outro orçamento.</p> }
+        @else {
+          <ol class="recs">
+            @for (r of recomendacoes(); track r.item.produto.id) {
+              <li><img [src]="imagem(r.item.produto.imagemUrl)" alt="" />
+                <div><a [routerLink]="['/loja/produto', r.item.produto.id]">{{ r.item.produto.nome }}</a>
+                  <small> · {{ r.item.produto.marca?.nome }} · {{ r.item.produto.preco | currency: 'BRL' }}</small>
+                  <p class="muted">{{ r.motivo }}</p></div></li>
+            }
+          </ol>
+        }
+      } @else {
+        <p class="muted">Preencha o peso e escolha o objetivo e a atividade.</p>
+      }
+      <p class="aviso" role="note">{{ aviso }}</p>
+      <table class="fatores">
+        <caption class="muted">Fatores usados (g de proteína por kg de peso por dia)</caption>
+        <thead><tr><th>Objetivo</th><th>Leve</th><th>Moderada</th><th>Intensa</th></tr></thead>
+        <tbody>
+          @for (o of objetivos; track o) {
+            <tr><th>{{ rotuloObjetivo[o] }}</th><td>{{ fatores[o].LEVE | number: '1.1-1' }}</td><td>{{ fatores[o].MODERADA | number: '1.1-1' }}</td><td>{{ fatores[o].INTENSA | number: '1.1-1' }}</td></tr>
+          }
+        </tbody>
+      </table>
+      <small>Faixa de 1,2 a 2,0 g/kg: mais alta para quem treina com intensidade ou quer preservar massa magra ao emagrecer.</small>
+    </section>
+  </div>
+</main>

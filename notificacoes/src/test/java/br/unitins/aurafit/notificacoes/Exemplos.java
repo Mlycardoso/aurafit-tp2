@@ -36,6 +36,7 @@ final class Exemplos {
             case PAGAMENTO_APROVADO -> pedido(",\"forma\":\"CARTAO\"");
             case PAGAMENTO_RECUSADO -> pedido(",\"forma\":\"CARTAO\",\"motivo\":\"Saldo insuficiente\"");
             case PEDIDO_CANCELADO -> pedido(",\"motivo\":\"EXPIRADO\"");
+            case CONTATO -> "{\"nome\":\"Ana Teste\",\"email\":\"ana.teste@example.com\",\"assunto\":\"Dúvida sobre entrega\",\"mensagem\":\"Olá, qual o prazo para Palmas?\\nObrigada.\",\"enviadoEm\":\"2026-12-10T13:00:00Z\"}";
         };
     }
 }

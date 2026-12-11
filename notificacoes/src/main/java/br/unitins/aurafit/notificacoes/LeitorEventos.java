@@ -62,6 +62,15 @@ public class LeitorEventos {
                 linkDaLoja(d.link(), "link");
                 obrigatorio(d.expiraEm(), "expiraEm");
             }
+            case Contato d -> {
+                texto(d.nome(), "nome", 80);
+                texto(d.email(), "email", 120);
+                texto(d.assunto(), "assunto", 120);
+                texto(d.mensagem(), "mensagem", 2000);
+                obrigatorio(d.enviadoEm(), "enviadoEm");
+                if (!d.email().matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) throw new EventoInvalido("email invalido");
+                if (d.assunto().matches(".*[\\r\\n].*")) throw new EventoInvalido("assunto com quebra de linha");
+            }
             case SenhaAlterada d -> {
                 linkDaLoja(d.urlRecuperar(), "urlRecuperar");
                 obrigatorio(d.alteradaEm(), "alteradaEm");
@@ -122,6 +131,11 @@ public class LeitorEventos {
         if (!link.equals(base) && !link.startsWith(base + "/") && !link.startsWith(base + "#")) {
             throw new EventoInvalido(campo + " fora da URL publica da loja");
         }
+    }
+
+    private static void texto(String valor, String campo, int max) {
+        if (valor == null || valor.isBlank()) throw new EventoInvalido(campo + " ausente");
+        if (valor.length() > max) throw new EventoInvalido(campo + " grande demais");
     }
 
     private static void obrigatorio(Object valor, String campo) {

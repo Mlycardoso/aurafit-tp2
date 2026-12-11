@@ -1,0 +1,42 @@
+<main class="ferramenta">
+  <a class="back" routerLink="/loja">← Voltar à loja</a>
+  <p class="eyebrow">COMPARADOR</p>
+  <h1>Compare até 3 wheys</h1>
+  <p class="resumo">Veja lado a lado o que cada pote entrega. O melhor valor de cada linha fica destacado.</p>
+  <div class="acoes">
+    @if (selecao.ids().length < 3 && disponiveis().length) {
+      <label for="adicionar" class="sr-only">Adicionar whey</label>
+      <select id="adicionar" (change)="adicionar($any($event.target).value); $any($event.target).value = ''">
+        <option value="">+ Adicionar whey</option>
+        @for (p of disponiveis(); track p.id) { <option [value]="p.id">{{ p.nome }} · {{ p.marca?.nome }}</option> }
+      </select>
+    }
+    @if (itens().length) {
+      <button type="button" class="text-action" (click)="copiarLink()">{{ copiado() ? 'Link copiado' : 'Copiar link da comparação' }}</button>
+      <button type="button" class="text-action" (click)="selecao.definir([])">Limpar</button>
+    }
+  </div>
+  @if (!itens().length) {
+    <section class="painel"><p>Nenhum whey selecionado. Use "Comparar" nos cards da loja ou escolha acima.</p><a class="primary" routerLink="/loja">Explorar a loja</a></section>
+  } @else {
+    <div class="tabela-wrap" tabindex="0" aria-label="Tabela comparativa, role na horizontal no celular">
+      <table class="comp">
+        <thead><tr><th scope="col">Produto</th>
+          @for (i of itens(); track i.produto.id) {
+            <th scope="col"><img [src]="i.produto.imagemUrl || '/whey-pouch.png'" alt="" />
+              <a [routerLink]="['/loja/produto', i.produto.id]">{{ i.produto.nome }}</a><br /><small>{{ i.produto.marca?.nome }}</small><br />
+              <button type="button" class="text-action" (click)="selecao.alternar(i.produto.id)" [attr.aria-label]="'Remover ' + i.produto.nome + ' da comparação'">Remover</button></th>
+          }
+        </tr></thead>
+        <tbody>
+          @for (l of linhas; track l.rotulo; let li = $index) {
+            <tr><th scope="row">{{ l.rotulo }}</th>
+              @for (i of itens(); track i.produto.id; let ci = $index) { <td [class.melhor]="destaques()[li].has(ci)">{{ l.texto(i) }}</td> }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="muted"><small>Números por dose, da tabela nutricional do rótulo. Preço por grama de proteína = preço ÷ proteína total do pote.</small></p>
+  }
+</main>

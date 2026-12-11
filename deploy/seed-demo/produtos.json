@@ -1,0 +1,339 @@
+{
+  "consultadoEm": "2026-12-11",
+  "categorias": [
+    {
+      "nome": "Whey Concentrado",
+      "descricao": "Proteína concentrada do soro do leite (WPC)."
+    },
+    {
+      "nome": "Whey Isolado",
+      "descricao": "Proteína isolada do soro do leite (WPI), com menos gordura e carboidratos."
+    },
+    {
+      "nome": "Whey 3W",
+      "descricao": "Blend de whey concentrado, isolado e hidrolisado."
+    }
+  ],
+  "produtos": [
+    {
+      "gtin": "7896311709991",
+      "sku": "IM-100PURE-CHOC-900",
+      "nome": "Whey 100% Pure",
+      "marca": "Integralmedica",
+      "categoria": "Whey Concentrado",
+      "sabor": "Chocolate",
+      "pesoGramas": 900,
+      "preco": 219.99,
+      "estoque": 18,
+      "fontePreco": "https://www.drogasil.com.br/whey-100-pure-integrlamedica-chocolate-907g.html",
+      "nutricao": {
+        "porcaoG": 30,
+        "valorEnergeticoKcal": 121,
+        "carboidratosG": 6,
+        "acucaresTotaisG": 3.6,
+        "proteinasG": 20,
+        "gordurasTotaisG": 2,
+        "gordurasSaturadasG": 1,
+        "gordurasTransG": 0,
+        "fibraAlimentarG": 0,
+        "sodioMg": 62
+      },
+      "alergenos": [
+        {
+          "alergeno": "LEITE",
+          "tipo": "CONTEM"
+        },
+        {
+          "alergeno": "SOJA",
+          "tipo": "CONTEM"
+        }
+      ],
+      "zeroLactose": null
+    },
+    {
+      "gtin": "7896311709984",
+      "sku": "IM-100PURE-BAU-900",
+      "nome": "Whey 100% Pure",
+      "marca": "Integralmedica",
+      "categoria": "Whey Concentrado",
+      "sabor": "Baunilha",
+      "pesoGramas": 900,
+      "preco": 159.99,
+      "estoque": 12,
+      "fontePreco": "https://www.paguemenos.com.br/whey-100porcento-pure-integral-baunilha-900g/p",
+      "nutricao": {
+        "porcaoG": 30,
+        "valorEnergeticoKcal": 110,
+        "carboidratosG": 4.59,
+        "acucaresTotaisG": null,
+        "proteinasG": 18.9,
+        "gordurasTotaisG": 1.5,
+        "gordurasSaturadasG": null,
+        "gordurasTransG": null,
+        "fibraAlimentarG": null,
+        "sodioMg": null
+      },
+      "zeroLactose": null
+    },
+    {
+      "gtin": "7899941201811",
+      "sku": "MAX-100WHEY-MOR-900",
+      "nome": "100% Whey",
+      "marca": "Max Titanium",
+      "categoria": "Whey Concentrado",
+      "sabor": "Morango",
+      "pesoGramas": 900,
+      "preco": 139,
+      "estoque": 25,
+      "fontePreco": "https://www.buscape.com.br/suplementos/100-whey-900g-refil-morango-max-titanium-max-titanium",
+      "nutricao": {
+        "porcaoG": 30,
+        "valorEnergeticoKcal": 128,
+        "carboidratosG": 5.6,
+        "acucaresTotaisG": 4.1,
+        "proteinasG": 21,
+        "gordurasTotaisG": 2.4,
+        "gordurasSaturadasG": 1.5,
+        "sodioMg": 165
+      },
+      "alergenos": [
+        {
+          "alergeno": "LEITE",
+          "tipo": "CONTEM"
+        }
+      ],
+      "zeroLactose": null
+    },
+    {
+      "gtin": "7898629561292",
+      "sku": "MAX-TOP3W-CHOC-900",
+      "nome": "Top Whey 3W Mais Performance",
+      "marca": "Max Titanium",
+      "categoria": "Whey 3W",
+      "sabor": "Chocolate",
+      "pesoGramas": 900,
+      "preco": 169,
+      "estoque": 15,
+      "fontePreco": "https://www.drogaraia.com.br/top-whey-3w-performance-chocolate-max-titanium-900g-1336719.html",
+      "nutricao": {
+        "porcaoG": 40,
+        "valorEnergeticoKcal": 166,
+        "carboidratosG": 4.6,
+        "acucaresTotaisG": 2.5,
+        "proteinasG": 31,
+        "gordurasTotaisG": 2.6,
+        "gordurasSaturadasG": 1.7
+      },
+      "zeroLactose": null
+    },
+    {
+      "gtin": "7898944774384",
+      "sku": "MAX-ISO-MOR-900",
+      "nome": "Iso Whey",
+      "marca": "Max Titanium",
+      "categoria": "Whey Isolado",
+      "sabor": "Morango",
+      "pesoGramas": 900,
+      "preco": 313.28,
+      "estoque": 8,
+      "fontePreco": "https://www.drogasil.com.br/iso-whey-pote-900g-sabor-morango-max-titanium-1002827.html",
+      "nutricao": {
+        "porcaoG": 30,
+        "valorEnergeticoKcal": 117,
+        "carboidratosG": 2.2,
+        "acucaresTotaisG": 0.6,
+        "proteinasG": 26,
+        "gordurasTotaisG": 0.5,
+        "gordurasSaturadasG": 0.3,
+        "gordurasTransG": 0,
+        "sodioMg": 147
+      },
+      "zeroLactose": null
+    },
+    {
+      "gtin": "7898641070345",
+      "sku": "DUX-WPC-CHOC-900",
+      "nome": "Whey Protein Concentrado",
+      "marca": "Dux Nutrition",
+      "categoria": "Whey Concentrado",
+      "sabor": "Chocolate",
+      "pesoGramas": 900,
+      "preco": 227.99,
+      "estoque": 10,
+      "fontePreco": "https://www.buscape.com.br/suplementos/whey-protein-concentrado-dux-900g-dux-nutrition",
+      "nutricao": {
+        "porcaoG": 30,
+        "valorEnergeticoKcal": 122,
+        "carboidratosG": 5.4,
+        "acucaresTotaisG": 4.3,
+        "proteinasG": 20,
+        "gordurasTotaisG": 2.3,
+        "gordurasSaturadasG": 1.4,
+        "fibraAlimentarG": 0.7,
+        "sodioMg": 107
+      },
+      "zeroLactose": null
+    },
+    {
+      "gtin": "7898708732254",
+      "sku": "BS-100HD-BAU-900",
+      "nome": "Whey 100% HD",
+      "marca": "Black Skull",
+      "categoria": "Whey 3W",
+      "sabor": "Baunilha",
+      "pesoGramas": 900,
+      "preco": 183.86,
+      "estoque": 14,
+      "fontePreco": "https://www.drogasil.com.br/whey-100-hd-pote-900g-sabor-baunilha-941465.html",
+      "nutricao": {
+        "porcaoG": 30,
+        "valorEnergeticoKcal": 125,
+        "carboidratosG": 5.9,
+        "acucaresTotaisG": 5.9,
+        "proteinasG": 21,
+        "gordurasTotaisG": 1.9,
+        "gordurasSaturadasG": 0,
+        "gordurasTransG": 0,
+        "fibraAlimentarG": 0,
+        "sodioMg": 64
+      },
+      "alergenos": [
+        {
+          "alergeno": "LEITE",
+          "tipo": "CONTEM"
+        }
+      ],
+      "zeroLactose": false
+    },
+    {
+      "gtin": "7898971943234",
+      "sku": "ESS-VANILLA-750",
+      "nome": "Vanilla Whey",
+      "marca": "Essential Nutrition",
+      "categoria": "Whey Isolado",
+      "sabor": "Baunilha",
+      "pesoGramas": 750,
+      "preco": 585,
+      "estoque": 6,
+      "fontePreco": "https://www.drogariaspacheco.com.br/vanilla-whey-essential-nutrition-750g-935304101/p",
+      "nutricao": {
+        "porcaoG": 25,
+        "valorEnergeticoKcal": 88,
+        "carboidratosG": 0,
+        "acucaresTotaisG": 0,
+        "proteinasG": 22,
+        "gordurasTotaisG": 0,
+        "gordurasSaturadasG": 0,
+        "fibraAlimentarG": 0,
+        "sodioMg": 40
+      },
+      "zeroLactose": true,
+      "skuAnterior": "ESS-VANILLA-375"
+    },
+    {
+      "gtin": "7898665434680",
+      "sku": "VIT-FORT3W-PAC-900",
+      "nome": "Whey Fort 3W",
+      "marca": "Vitafor",
+      "categoria": "Whey 3W",
+      "sabor": "Paçoca",
+      "pesoGramas": 900,
+      "preco": 313.9,
+      "estoque": 9,
+      "fontePreco": "https://www.drogariaspacheco.com.br/whey-fort-3w-vitafor-900g-pacoca-1yu77514859e4349/p",
+      "nutricao": {
+        "porcaoG": 31,
+        "valorEnergeticoKcal": 128,
+        "carboidratosG": 2.4,
+        "acucaresTotaisG": 1.7,
+        "proteinasG": 24,
+        "gordurasTotaisG": 2.5,
+        "gordurasSaturadasG": 1,
+        "fibraAlimentarG": 0.6
+      },
+      "alergenos": [
+        {
+          "alergeno": "LEITE",
+          "tipo": "CONTEM"
+        }
+      ],
+      "zeroLactose": null
+    },
+    {
+      "gtin": "7898930772080",
+      "sku": "GROWTH-WPC80-CHOC-1000",
+      "nome": "Whey Protein Concentrado 80%",
+      "marca": "Growth Supplements",
+      "categoria": "Whey Concentrado",
+      "sabor": "Chocolate",
+      "pesoGramas": 1000,
+      "preco": 219.9,
+      "estoque": 30,
+      "fontePreco": "https://www.magazineluiza.com.br/busca/growth+/",
+      "nutricao": {
+        "porcaoG": 30,
+        "valorEnergeticoKcal": 127,
+        "carboidratosG": 4.2,
+        "acucaresTotaisG": 2.8,
+        "proteinasG": 23,
+        "gordurasTotaisG": 2,
+        "gordurasSaturadasG": 1,
+        "sodioMg": 53
+      },
+      "alergenos": [
+        {
+          "alergeno": "LEITE",
+          "tipo": "CONTEM"
+        }
+      ],
+      "zeroLactose": null
+    },
+    {
+      "gtin": "7898599216598",
+      "sku": "NUT-W100-BAN-900",
+      "nome": "W100 Whey Concentrado",
+      "marca": "Nutrata",
+      "categoria": "Whey Concentrado",
+      "sabor": "Banana",
+      "pesoGramas": 900,
+      "preco": 159.52,
+      "estoque": 11,
+      "fontePreco": "https://www.drogaraia.com.br/whey-100-nutrata-banana-900g-948502.html",
+      "nutricao": {
+        "porcaoG": 30,
+        "valorEnergeticoKcal": 125,
+        "carboidratosG": 5.7,
+        "acucaresTotaisG": 3,
+        "proteinasG": 21,
+        "gordurasTotaisG": 2,
+        "gordurasSaturadasG": 1,
+        "sodioMg": 92
+      },
+      "zeroLactose": null
+    },
+    {
+      "gtin": "7897104921569",
+      "sku": "BA-ISOPRIME-MOR-900",
+      "nome": "Isolate Prime Whey",
+      "marca": "Body Action",
+      "categoria": "Whey Isolado",
+      "sabor": "Morango",
+      "pesoGramas": 900,
+      "preco": 209.9,
+      "estoque": 7,
+      "fontePreco": "https://www.drogaraia.com.br/whey-protein-isolate-prime-body-action-morango-900g-1427513.html",
+      "nutricao": {
+        "porcaoG": 30,
+        "valorEnergeticoKcal": 106,
+        "carboidratosG": 1.5,
+        "proteinasG": 25,
+        "gordurasTotaisG": 0
+      },
+      "zeroLactose": null
+    }
+  ],
+  "skusRemovidos": [
+    "VIT-FORT3W-NEU-900",
+    "IM-100PURE-MOR-900"
+  ]
+}

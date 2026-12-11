@@ -1,0 +1,53 @@
+:host { display: block; background: var(--fundo, #f8f9f5); color: var(--texto, #292d2c); min-height: 100vh; }
+.ferramenta { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 64px; }
+.back { color: var(--primaria); font-weight: 700; text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
+.eyebrow { margin: 16px 0 6px; color: var(--sucesso); font-size: 12px; font-weight: 800; letter-spacing: .14em; }
+h1 { margin: 0 0 8px; font-size: clamp(30px, 5vw, 44px); letter-spacing: -.04em; line-height: 1.05; }
+.resumo { margin: 0 0 24px; color: var(--suave); font-size: 18px; }
+.grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; align-items: start; }
+.painel { background: var(--papel); border-radius: var(--raio-2); box-shadow: var(--sombra-1); padding: 24px; animation: aurafit-surgir var(--motion-lento) var(--ease) both; }
+form { display: grid; gap: 14px; }
+label, legend { font-size: 13px; font-weight: 700; }
+.campo { display: grid; gap: 6px; }
+input, select { min-height: 46px; padding: 10px 12px; border: 1px solid var(--borda-controle); border-radius: var(--raio-1); font: inherit; background: #fff; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+fieldset legend { width: 100%; margin-bottom: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--borda-controle); border-radius: 999px; cursor: pointer; font-size: 14px; }
+.chip:has(input:checked) { background: var(--menta); border-color: var(--sucesso); font-weight: 700; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip:has(input:focus-visible) { outline: 3px solid var(--sucesso); outline-offset: 2px; }
+.primary { min-height: 48px; border: 0; border-radius: var(--raio-1); padding: 12px 18px; background: var(--acao); color: #fff; font-weight: 750; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.primary:hover { background: var(--primaria-hover); }
+.big { font-size: clamp(44px, 7vw, 64px); font-weight: 850; letter-spacing: -.06em; line-height: 1; margin: 6px 0; }
+.big small { font-size: 20px; letter-spacing: 0; }
+.muted, small { color: var(--suave); }
+.aviso { margin-top: 16px; padding: 12px 14px; border-left: 3px solid var(--alerta); background: #fbf5ea; color: var(--alerta); font-size: 13px; font-weight: 700; }
+.fatores { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 12px; }
+.fatores th, .fatores td { border-top: 1px solid var(--borda); padding: 6px 8px; text-align: left; }
+.recs { display: grid; gap: 10px; margin-top: 12px; padding: 0; list-style: none; }
+.recs li { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; padding: 10px; border: 1px solid var(--borda); border-radius: var(--raio-1); }
+.recs img { width: 64px; height: 64px; object-fit: contain; background: var(--fundo); border-radius: var(--raio-1); }
+.recs a { font-weight: 800; color: inherit; }
+.tabela-wrap { overflow-x: auto; background: var(--papel); border-radius: var(--raio-2); box-shadow: var(--sombra-1); }
+table.comp { width: 100%; min-width: 640px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.comp th, .comp td { padding: 12px 14px; border-top: 1px solid var(--borda); text-align: left; vertical-align: top; }
+.comp thead th { border-top: 0; font-size: 14px; }
+.comp thead img { width: 72px; height: 72px; object-fit: contain; display: block; margin-bottom: 6px; }
+.comp tbody th { font-size: 13px; color: var(--suave); width: 190px; }
+.comp td.melhor { background: var(--menta); font-weight: 800; }
+.comp td.melhor::after { content: ' · melhor'; font-size: 12px; color: var(--sucesso); font-weight: 700; }
+.text-action { border: 0; background: none; color: var(--primaria); font-weight: 700; cursor: pointer; padding: 8px 0; min-height: 44px; }
+.acoes { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 16px 0; }
+@media (max-width: 820px) { .grade { grid-template-columns: 1fr; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fatores { table-layout: fixed; }
+.fatores th, .comp th { text-transform: none; letter-spacing: 0; }
+.comp thead a, .recs a { color: var(--texto); text-transform: none; }
+
+/* Calculadora: tabela de fatores dentro do painel, com cabecalhos coerentes. */
+.fatores { min-width: 0; width: 100%; table-layout: fixed; }
+.fatores caption { text-align: left; caption-side: top; padding-bottom: 6px; color: var(--suave); font-size: 13px; }
+.fatores thead th { background: var(--fundo); color: var(--suave); font-size: 12px; }
+.fatores tbody th { background: transparent; color: var(--texto); font-size: 13px; font-weight: 700; }
+.fatores th, .fatores td { padding: 8px 10px; }
+

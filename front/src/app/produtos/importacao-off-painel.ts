@@ -101,7 +101,7 @@ import { ProdutoService } from './produto.service';
     table.comparacao tr, table.comparacao tbody tr { display: table-row; padding: 0; }
     table.comparacao th, table.comparacao td, table.comparacao tbody td:nth-child(n) {
       display: table-cell; padding: 7px 10px; border-bottom: 1px solid #eceef2; font-size: 13px; text-align: left; vertical-align: top; }
-    table.comparacao thead th { background: #fafbfc; color: #667080; font-size: 11px; text-transform: uppercase; }
+    table.comparacao thead th { background: #fafbfc; color: #667080; font-size: 12px; text-transform: uppercase; }
     table.comparacao tbody th { color: #303744; font-weight: 700; background: none; text-transform: none; font-size: 13px;
       white-space: nowrap; overflow-wrap: normal; width: 1%; }
     table.comparacao td { overflow-wrap: break-word; width: 45%; }
