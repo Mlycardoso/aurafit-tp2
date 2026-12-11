@@ -43,7 +43,10 @@ public class VitrineService {
     public enum Ordem {
         NOME("nome", "p.nome"),
         MENOR_PRECO("menor-preco", "p.preco asc, p.nome"),
-        MAIOR_PRECO("maior-preco", "p.preco desc, p.nome");
+        MAIOR_PRECO("maior-preco", "p.preco desc, p.nome"),
+        /** Menor preco por grama de proteina (preco x porcao / (peso x proteinas da porcao)); sem tabela vai para o fim. */
+        CUSTO_BENEFICIO("custo-beneficio",
+                "(p.preco * n.porcaoG) / (p.pesoGramas * nullif(n.proteinasG, 0)) asc nulls last, p.nome");
 
         final String parametro;
         final String jpql;
@@ -53,7 +56,7 @@ public class VitrineService {
         public static Ordem of(String valor) {
             if (valor == null || valor.isBlank()) return NOME;
             for (Ordem ordem : values()) if (ordem.parametro.equalsIgnoreCase(valor.strip())) return ordem;
-            throw ValidationException.of("ordenar", "Use nome, menor-preco ou maior-preco.");
+            throw ValidationException.of("ordenar", "Use nome, menor-preco, maior-preco ou custo-beneficio.");
         }
     }
 
@@ -104,11 +107,20 @@ public class VitrineService {
         Ordem ordem = consulta.ordem() == null ? Ordem.NOME : consulta.ordem();
         // Esgotados no fim da lista, depois a ordem escolhida.
         String ordenacao = " order by case when p.estoque > 0 then 0 else 1 end, " + ordem.jpql + ", p.id";
-        List<Produto> itens = produtos.find("select p " + origem + ordenacao, params).page(page, pageSize).list();
+        // A tabela nutricional (1:1) so entra no join quando a ordem depende dela; a contagem nao muda.
+        String origemOrdenada = ordem == Ordem.CUSTO_BENEFICIO
+                ? ProdutoRepository.ORIGEM_A_VENDA + " left join ProdutoNutricao n on n.produto = p where " + where
+                : origem;
+        List<Produto> itens = produtos.find("select p " + origemOrdenada + ordenacao, params).page(page, pageSize).list();
         var contagem = entityManager.createQuery("select count(p) " + origem, Long.class);
         params.forEach(contagem::setParameter);
         long total = contagem.getSingleResult();
-        return PageResponse.of(itens, page, pageSize, total, this::paraVitrine);
+        // Tabela nutricional da pagina numa consulta so, para o card mostrar o preco por grama de proteina.
+        Map<Long, ProdutoNutricao> tabelas = new HashMap<>();
+        if (!itens.isEmpty())
+            nutricoes.list("produtoId in ?1", itens.stream().map(Produto::getId).toList())
+                    .forEach(n -> tabelas.put(n.getProdutoId(), n));
+        return PageResponse.of(itens, page, pageSize, total, p -> paraVitrine(p, tabelas.get(p.getId()), false));
     }
 
     @Transactional

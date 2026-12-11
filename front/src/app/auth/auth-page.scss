@@ -4,8 +4,8 @@
 .auth-card.wide { width: min(100%, 680px); }
 .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; color: #292d2c; text-decoration: none; font-weight: 800; font-size: 23px; }
 .brand img { width: 48px; height: 48px; object-fit: contain; }
-.brand small { display: block; color: #68736c; font-size: 10px; letter-spacing: .12em; }
-.eyebrow { margin: 0 0 8px; color: #bc2457; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.brand small { display: block; color: #68736c; font-size: 12px; letter-spacing: .12em; }
+.eyebrow { margin: 0 0 8px; color: #bc2457; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 h1 { margin: 0 0 8px; font-size: clamp(25px, 5vw, 32px); line-height: 1.2; }
 .intro { margin: 0 0 24px; color: #67736a; line-height: 1.6; }
 form { display: grid; gap: 16px; }
@@ -18,7 +18,7 @@ input:focus { outline: 2px solid #268567; outline-offset: 1px; }
 .password { display: flex; }
 .password input { border-radius: 5px 0 0 5px; }
 .password button { border: 1px solid #d6dcd9; border-left: 0; border-radius: 0 5px 5px 0; padding: 0 12px; color: #bc2457; background: #f7faf8; cursor: pointer; }
-.primary { min-height: 48px; border: 0; border-radius: 5px; padding: 12px 18px; background: #bc2457; color: #fff; font: inherit; font-weight: 750; cursor: pointer; }
+.primary { min-height: 48px; border: 0; border-radius: 5px; padding: 12px 18px; background: var(--acao); color: #fff; font: inherit; font-weight: 750; cursor: pointer; }
 .primary:hover { background: #a51f4d; }
 .primary:disabled { opacity: .58; cursor: wait; }
 .links { margin: 18px 0 0; text-align: center; color: #67736a; font-size: 13px; }

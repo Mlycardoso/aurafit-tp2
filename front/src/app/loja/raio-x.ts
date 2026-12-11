@@ -45,7 +45,7 @@ export function calcularRaioX(preco: number, pesoGramas: number | null | undefin
     .metrica strong { font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.03em; }
     .metrica span { font-size: 12px; color: var(--suave, #52615a); }
     .destaque strong { color: var(--primaria, #bc2457); }
-    small { display: block; margin-top: 10px; color: var(--suave, #52615a); font-size: 11px; }
+    small { display: block; margin-top: 10px; color: var(--suave, #52615a); font-size: 12px; }
     @media (max-width: 560px) { .metricas { grid-template-columns: 1fr; } .metrica { grid-template-columns: auto 1fr; align-items: baseline; gap: 10px; } }
   `],
 })

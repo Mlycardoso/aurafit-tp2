@@ -60,22 +60,33 @@
           ><a class="hero-secundario" routerLink="/loja/calculadora">Calcular minha proteína</a><small>Concentrado, isolado, hidrolisado e blends.</small>
         </div>
         <div class="hero-side">
-          <img class="hero-photo" src="/whey-pouch.png" alt="" />
           @if (destaque(); as d) {
+            <img class="hero-photo" [src]="d.imagemUrl || '/whey-pouch.png'" alt="" />
             <article class="hero-card">
-              <span class="kicker">EM DESTAQUE</span>
+              <span class="kicker">{{ custoProteina(d) !== null ? 'MELHOR CUSTO-BENEFÍCIO' : 'EM DESTAQUE' }}</span>
               @if (d.marca?.nome) { <small class="marca">{{ d.marca?.nome }}</small> }
               <a class="hero-card-name" [routerLink]="['/loja/produto', d.id]">{{ d.nome }}</a>
               <span class="product-meta">{{ (flavor(d) | titlecase) || 'Sabor não informado' }} · {{ weight(d) || 'Peso não informado' }}</span>
               <strong class="price">{{ d.preco | currency: 'BRL' }}</strong>
+              @if (custoProteina(d); as c) {
+                <span class="custo-proteina"><b>{{ c | currency: 'BRL' : 'symbol' : '1.2-2' }}</b> por g de proteína</span>
+              }
               <a class="outline" [routerLink]="['/loja/produto', d.id]">Ver produto</a>
             </article>
+          } @else {
+            <img class="hero-photo" src="/whey-pouch.png" alt="" />
           }
         </div>
       </section>
-      <div class="editorial-line">
-        <span>100% focada em whey</span><span>Encontre seu tipo</span><span>Escolha seu sabor</span>
-      </div>
+      <nav class="diferenciais" aria-label="Ferramentas da AuraFit">
+        <a [routerLink]="destaque() ? ['/loja/produto', destaque()!.id] : '/loja'"
+          ><strong>Raio-X do whey</strong><span>Proteína por dose, % de proteína e preço por grama em cada produto.</span></a
+        ><a routerLink="/loja/calculadora"
+          ><strong>Calculadora de proteína</strong><span>Sua meta diária e os wheys que combinam com o seu objetivo.</span></a
+        ><a routerLink="/loja/comparar"
+          ><strong>Comparador</strong><span>Até 3 wheys lado a lado, com o melhor valor de cada linha em destaque.</span></a
+        >
+      </nav>
     }
     @if (loading()) {
       <section class="status" aria-live="polite">
@@ -122,6 +133,7 @@
               <option value="nome">Nome</option>
               <option value="menor-preco">Menor preço</option>
               <option value="maior-preco">Maior preço</option>
+              <option value="custo-beneficio">Melhor custo-benefício</option>
             </select></label
           >
         </div>
@@ -238,7 +250,11 @@
                     >@if (p.disponibilidade === 'ULTIMAS_UNIDADES') {
                       <small class="muted"><strong>Últimas unidades</strong></small>
                     }<strong class="price">{{ p.preco | currency: 'BRL' }}</strong
-                    ><a class="variant-link" [routerLink]="['/loja/produto', p.id]"
+                    >@if (custoProteina(p); as c) {
+                      <span class="custo-proteina" title="Preço dividido pela proteína total do pote, pela tabela nutricional"
+                        ><b>{{ c | currency: 'BRL' : 'symbol' : '1.2-2' }}</b> por g de proteína</span
+                      >
+                    }<a class="variant-link" [routerLink]="['/loja/produto', p.id]"
                       >Ver opções <span aria-hidden="true">→</span></a
                     ><div class="card-foot"><button type="button" class="compare-toggle" [attr.aria-pressed]="comparar.ids().includes(p.id)" (click)="comparar.alternar(p.id)">{{ comparar.ids().includes(p.id) ? "✓ Na comparação" : "Comparar" }}</button>@if (!p.vendavel) {
                       <span class="unavailable-tag">Indisponível</span>
@@ -493,6 +509,18 @@
                   <a routerLink="/loja/conta">Conferir dados da conta</a>
                   <h2>Escolha a entrega</h2>
                   @if (cotacao(); as c) { <p class="muted">Frete para {{ c.municipio }}/{{ c.uf }}, {{ c.pesoTotalGramas / 1000 | number: '1.0-2' }} kg.</p> }
+                  @if (cotacao(); as c) {
+                    @if (c.gratisAPartirDe) {
+                      <div class="frete-gratis" role="status">
+                        @if (c.subtotal < c.gratisAPartirDe) {
+                          <p>Faltam <strong>{{ c.gratisAPartirDe - c.subtotal | currency: 'BRL' }}</strong> para o frete grátis{{ c.gratisTipoEntrega ? ' (' + (c.gratisTipoEntrega === 'RAPIDA' ? 'entrega rápida' : 'entrega normal') + ')' : '' }}.</p>
+                        } @else {
+                          <p><strong>Você ganhou frete grátis!</strong></p>
+                        }
+                        <div class="frete-barra" aria-hidden="true"><span [style.width.%]="c.subtotal >= c.gratisAPartirDe ? 100 : (c.subtotal / c.gratisAPartirDe) * 100"></span></div>
+                      </div>
+                    }
+                  }
                   <div class="delivery-options">
                     @for (opcao of opcoesEntrega(); track opcao.tipo) {
                       <label [class.selected]="tipoEntrega() === opcao.tipo"><input type="radio" name="delivery" [checked]="tipoEntrega() === opcao.tipo" (change)="tipoEntrega.set(opcao.tipo)" /><span><strong>{{ opcao.nome }}</strong><small>Até {{ opcao.diasUteis }} dias úteis · previsão {{ opcao.prazoEstimado | date: 'dd/MM' }}</small></span>@if ($any(opcao).gratis) { <b>Grátis</b> } @else { <b>{{ opcao.frete | currency: 'BRL' }}</b> }</label>

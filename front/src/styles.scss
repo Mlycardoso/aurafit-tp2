@@ -1,3 +1,19 @@
+/* Fontes incluidas no proprio site (SIL Open Font License, ver public/fonts/). */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('/fonts/archivo-latin-wght-normal.woff2') format('woff2-variations');
+}
+
 :root {
   /* Tokens da Fase 3.5 (docs/design/proposta/README.md). */
   --primaria: #bc2457; --primaria-hover: #982047; --menta: #deeee7; --menta-forte: #a8cdbb;
@@ -8,7 +24,9 @@
   --sombra-1: 0 2px 8px #22332a0c; --sombra-2: 0 12px 36px #22332a1c;
   --motion-rapido: 120ms; --motion-base: 200ms; --motion-lento: 320ms; --ease: cubic-bezier(0.2, 0, 0, 1);
   color: #20242d;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  --fonte-texto: Inter, "Segoe UI", Arial, sans-serif;
+  --fonte-titulo: Archivo, Inter, "Segoe UI", Arial, sans-serif;
+  font-family: var(--fonte-texto);
   font-synthesis: none;
 }
 
@@ -66,7 +84,7 @@ a {
 
 .eyebrow {
   color: #008c9e;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   margin: 0 0 6px;
   text-transform: uppercase;
@@ -225,8 +243,11 @@ textarea:focus {
 
 table {
   border-collapse: collapse;
-  min-width: 680px;
   width: 100%;
+}
+/* largura minima so nas listas do admin, que rolam dentro do painel */
+.data-panel table {
+  min-width: 680px;
 }
 
 th,
@@ -240,7 +261,7 @@ td {
 th {
   background: #fafbfc;
   color: #667080;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
 }
@@ -626,3 +647,11 @@ tbody tr:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* Revisao tipografica: titulos com Archivo. */
+h1, h2, h3, .price { font-family: var(--fonte-titulo); }
+
+:root { --acao: #1f2422; --acao-hover: #000; }
+/* Botoes de compra em grafite tambem fora da loja (calculadora, comparador, conta). */
+.primary, .buy { background: var(--acao); color: #fff; }
+.primary:hover, .buy:hover { background: var(--acao-hover); }

@@ -97,7 +97,7 @@ select:focus {
 }
 .store-brand small {
   display: block;
-  font-size: 8px;
+  font-size: 12px;
   margin-top: 2px;
 }
 .store-search {
@@ -150,7 +150,7 @@ select:focus {
   height: 20px;
   text-align: center;
   line-height: 20px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .types {
   border-block: 1px solid #ecefed;
@@ -183,7 +183,7 @@ select:focus {
   padding: 65px 56px;
 }
 .kicker {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   color: #58675e;
 }
@@ -206,14 +206,14 @@ select:focus {
 .hero-copy > small {
   display: block;
   margin-top: 18px;
-  font-size: 11px;
+  font-size: 12px;
   color: #565f5a;
 }
 .image-caption {
   position: absolute;
   right: 20px;
   bottom: 12px;
-  font-size: 10px;
+  font-size: 12px;
   color: #4d5650;
   background: #ffffffc9;
   padding: 4px 6px;
@@ -392,7 +392,7 @@ select:focus {
   left: 0;
   width: 100%;
   text-align: center;
-  font-size: 9px;
+  font-size: 12px;
   color: #68736b;
 }
 .favorite {
@@ -422,7 +422,7 @@ select:focus {
   gap: 8px;
 }
 .product-type {
-  font-size: 9px;
+  font-size: 12px;
   text-transform: uppercase;
   color: #8f294c;
   font-weight: 700;
@@ -434,7 +434,7 @@ select:focus {
   min-height: 42px;
 }
 .product-meta {
-  font-size: 11px;
+  font-size: 12px;
   color: #636e67;
   min-height: 16px;
 }
@@ -444,7 +444,7 @@ select:focus {
   padding-top: 10px;
 }
 .variant-link {
-  font-size: 11px;
+  font-size: 12px;
   color: #686f69;
   display: flex;
   justify-content: space-between;
@@ -535,7 +535,7 @@ select:focus {
   mix-blend-mode: multiply;
 }
 .detail-photo figcaption {
-  font-size: 11px;
+  font-size: 12px;
   color: #66746a;
   margin-top: 18px;
 }
@@ -570,7 +570,7 @@ select:focus {
   flex: 1;
 }
 .quantity {
-  font-size: 10px;
+  font-size: 12px;
   display: grid;
   gap: 5px;
   width: 72px;
@@ -685,7 +685,7 @@ select:focus {
   padding: 4px 9px;
   background: #eef0ef;
   color: #4b524f;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .product-info .outline,
@@ -749,7 +749,7 @@ footer p {
   border-top: 1px solid #d9e3dc;
   padding-top: 24px;
   color: #68786b;
-  font-size: 10px;
+  font-size: 12px;
 }
 .toast {
   position: fixed;
@@ -807,7 +807,7 @@ footer p {
 }
 @media (max-width: 700px) {
   .announcement {
-    font-size: 10px;
+    font-size: 12px;
   }
   .store-header {
     flex-wrap: wrap;
@@ -838,7 +838,7 @@ footer p {
     padding-inline: 18px;
   }
   .types button {
-    font-size: 11px;
+    font-size: 12px;
     padding: 12px 0;
   }
   .hero {
@@ -858,25 +858,25 @@ footer p {
     max-width: 170px;
   }
   .hero .kicker {
-    font-size: 8px;
+    font-size: 12px;
   }
   .hero-copy > small {
     max-width: 145px;
-    font-size: 10px;
+    font-size: 12px;
     line-height: 1.5;
   }
   .hero .primary {
     padding: 12px 14px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .image-caption {
-    font-size: 8px;
+    font-size: 12px;
     right: 8px;
     bottom: 8px;
   }
   .editorial-line {
     gap: 18px;
-    font-size: 9px;
+    font-size: 12px;
     padding: 15px 12px;
   }
   .editorial-line span:before {
@@ -896,7 +896,7 @@ footer p {
   }
   .section-heading .muted {
     white-space: nowrap;
-    font-size: 10px;
+    font-size: 12px;
   }
   .catalog-tools {
     gap: 8px;
@@ -906,7 +906,7 @@ footer p {
     display: inline-flex;
     padding: 8px 10px;
     min-height: 40px;
-    font-size: 11px;
+    font-size: 12px;
     gap: 6px;
   }
   .desktop-label {
@@ -917,7 +917,7 @@ footer p {
     gap: 0;
   }
   .sort select {
-    font-size: 11px;
+    font-size: 12px;
     max-width: 150px;
   }
   .catalog-body {
@@ -944,24 +944,24 @@ footer p {
     min-height: 54px;
   }
   .product-type {
-    font-size: 8px;
+    font-size: 12px;
   }
   .product-info {
     gap: 6px;
   }
   .product-meta,
   .product-info .muted {
-    font-size: 10px;
+    font-size: 12px;
   }
   .price {
     font-size: 20px;
   }
   .buy {
     padding: 10px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .product-photo small {
-    font-size: 8px;
+    font-size: 12px;
   }
   .favorite {
     width: 30px;
@@ -984,7 +984,7 @@ footer p {
     flex-wrap: wrap;
   }
   .add-row .primary {
-    font-size: 11px;
+    font-size: 12px;
     padding: 12px;
   }
   .checkout-layout {
@@ -1011,7 +1011,7 @@ footer p {
   footer {
     grid-template-columns: 1fr 1fr;
     padding: 30px 20px;
-    font-size: 11px;
+    font-size: 12px;
   }
   footer > div:first-child {
     grid-column: 1/-1;
@@ -1100,7 +1100,7 @@ footer a:hover {
   padding: 4px 8px;
   border-radius: var(--raio-1);
   font-weight: 700;
-  font-size: 11px;
+  font-size: 12px;
   transition: background var(--motion-rapido) var(--ease);
 }
 .header-actions .icon-btn:hover { background: #f8ebee; color: var(--pink); }
@@ -1153,7 +1153,7 @@ footer a:hover {
 .hero-card-name { font-weight: 800; font-size: 17px; line-height: 1.25; }
 .hero-card .price { margin: 0; padding: 4px 0 8px; }
 .hero-card .outline { text-align: center; }
-.marca { font-size: 11px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: 0.06em; }
+.marca { font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: 0.06em; }
 
 .product {
   background: var(--papel);
@@ -1177,7 +1177,7 @@ footer a:hover {
   .hero { grid-template-columns: 1fr; width: calc(100% - 24px); }
   .hero-side { border-left: 0; border-top: 1px solid var(--menta-forte); padding: 20px; }
   .header-actions .icon-btn { min-width: 48px; }
-  .header-actions .icon-btn span { font-size: 10px; }
+  .header-actions .icon-btn span { font-size: 12px; }
 }
 @media (max-width: 560px) {
   .header-actions .text-link, .header-actions .account-action { display: none; }
@@ -1186,3 +1186,161 @@ footer a:hover {
 .types .tool-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 700; color: var(--sucesso); }
 .compare-toggle { min-height: 40px; border: 1px solid var(--borda-controle); border-radius: var(--raio-1); background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
 .compare-toggle[aria-pressed='true'] { background: var(--menta); border-color: var(--sucesso); color: var(--sucesso); }
+
+/* ---------- Revisao visual dos cards da loja (inspiracao Dux, sem copiar a marca) ----------
+   Fica no fim do componente para vencer as regras anteriores. */
+.product .product-photo > a { padding: 14px 10px 18px; }
+.product .product-photo > a img {
+  width: 100%;
+  height: 100%;
+  /* sombra suave: o pote "descola" do fundo, inclusive os brancos */
+  filter: drop-shadow(0 10px 14px rgb(34 51 42 / 0.18));
+}
+/* fundos por sabor mais claros, para embalagens brancas nao sumirem */
+.product .product-photo { background: color-mix(in srgb, var(--sabor) 55%, #fff); }
+.product .marca { font-size: 12px; letter-spacing: 0.08em; color: var(--suave); }
+.product .product-type { font-size: 12px; letter-spacing: 0.04em; color: #8f294c; }
+.product .product-name {
+  font-family: var(--fonte-titulo);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--texto);
+  min-height: 42px;
+}
+.product .product-meta { font-size: 13px; color: var(--suave); }
+.product .price { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.product .variant-link { display: none; }
+.product .product-info { gap: 6px; padding: 12px 14px 14px; }
+.product .card-foot { gap: 4px; }
+.product .compare-toggle {
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.product .compare-toggle[aria-pressed='true'] { background: var(--menta); color: var(--sucesso); border-radius: var(--raio-1); }
+.product .buy { font-size: 14px; min-height: 44px; }
+.favorite { width: 44px; height: 44px; right: 6px; top: 6px; box-shadow: var(--sombra-1); }
+.favorite img { width: 20px; height: 20px; }
+/* aviso do rodape com contraste AA */
+.footer-bottom { color: var(--suave); }
+.product-photo small { color: var(--suave); }
+
+@media (max-width: 600px) {
+  .product .product-name { font-size: 14px; min-height: 36px; }
+  .product .price { font-size: 20px; }
+  .product .product-info { padding: 10px 10px 12px; }
+}
+
+/* ---------- Cores sem competir com as embalagens ----------
+   As embalagens ja sao muito coloridas (azul, vermelho, preto). Os botoes de compra
+   ficam em grafite, como nas lojas de suplemento; o rosa da marca fica para detalhes
+   (logo, links, selos, destaques de texto). */
+.primary, .buy { background: var(--acao); color: #fff; }
+.primary:hover, .buy:hover { background: var(--acao-hover); }
+
+/* Pagina de produto: foto sem moldura cinza, menos vazio e sem legenda repetida. */
+.detail { gap: 48px; align-items: start; }
+.detail-photo { background: #fff; padding: 8px; border-radius: var(--raio-2); }
+.detail-photo > img { height: 440px; filter: drop-shadow(0 14px 18px rgb(34 51 42 / 0.16)); }
+.detail-photo figcaption { display: none; }
+.detail-info h1 { font-family: var(--fonte-titulo); font-size: 34px; line-height: 1.15; letter-spacing: -0.01em; }
+.detail-info .kicker { color: var(--primaria); text-transform: uppercase; font-size: 12px; letter-spacing: 0.08em; font-weight: 700; }
+.detail-price { font-family: var(--fonte-titulo); }
+@media (max-width: 900px) {
+  .detail { gap: 20px; }
+  .detail-photo > img { height: 300px; }
+}
+
+/* Contador do carrinho: bolinha no canto do icone, sem cobrir o desenho nem ser cortada. */
+.header-actions .icon-btn { position: relative; overflow: visible; }
+.header-actions .badge {
+  position: absolute;
+  top: -2px;
+  left: calc(50% + 6px);
+  right: auto;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: var(--primaria);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 16px;
+  text-align: center;
+  text-transform: none;
+  box-sizing: border-box;
+}
+
+/* Rodape grafite: texto maior e com mais peso, combinando com os botoes de compra.
+   porque o estilo encapsulado do componente (footer[_ngcontent]) tem mais especificidade. */
+footer { background: var(--acao); border-top: 0; color: #e9ece9; font-size: 15px; gap: 32px; padding-top: 48px; padding-bottom: 36px; }
+footer strong { font-family: var(--fonte-titulo); font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #fff; }
+footer a { color: #d5dbd7; font-size: 15px; font-weight: 500; }
+footer a:hover { color: #ff8fb4; }
+footer p { color: #c3cac5; font-size: 15px; line-height: 1.6; }
+footer > div, footer > nav { gap: 12px; }
+footer .footer-brand { font-family: var(--fonte-titulo); color: #fff; font-size: 34px; }
+footer .footer-brand span { color: #ff5c93; }
+footer .footer-bottom { color: #b8c0bb; font-size: 13px; border-top-color: #3a403d; }
+
+/* Selo de custo-beneficio no card (diferencial do Raio-X visivel na vitrine). */
+.product .custo-proteina {
+  align-self: flex-start;
+  display: inline-flex;
+  gap: 4px;
+  align-items: baseline;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--menta);
+  color: var(--sucesso);
+  font-size: 12px;
+  font-weight: 600;
+}
+.product .custo-proteina b { font-weight: 800; }
+
+/* Home: faixa com os tres diferenciais, clicaveis. */
+.diferenciais {
+  width: min(1400px, calc(100% - 48px));
+  margin: 16px auto 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.diferenciais a {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  background: var(--papel);
+  border-radius: var(--raio-2);
+  box-shadow: var(--sombra-1);
+  border-left: 4px solid var(--primaria);
+  transition: transform var(--motion-rapido) var(--ease), box-shadow var(--motion-rapido) var(--ease);
+}
+.diferenciais a:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); }
+.diferenciais strong { font-family: var(--fonte-titulo); font-size: 17px; color: var(--texto); }
+.diferenciais span { font-size: 14px; color: var(--suave); line-height: 1.4; }
+.hero-card .custo-proteina { align-self: flex-start; padding: 3px 8px; border-radius: 999px; background: var(--menta); color: var(--sucesso); font-size: 12px; font-weight: 600; }
+.hero-photo { filter: drop-shadow(0 14px 18px rgb(34 51 42 / 0.18)); }
+@media (max-width: 760px) {
+  .diferenciais { grid-template-columns: 1fr; width: calc(100% - 24px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .diferenciais a { transition: none; }
+  .diferenciais a:hover { transform: none; }
+}
+
+/* Checkout: quanto falta para o frete gratis. */
+.frete-gratis { margin: 8px 0 12px; padding: 10px 12px; background: var(--menta); border-radius: var(--raio-1); color: var(--sucesso); font-size: 14px; }
+.frete-gratis p { margin: 0 0 6px; }
+.frete-barra { height: 8px; background: #fff; border-radius: 999px; overflow: hidden; }
+.frete-barra span { display: block; height: 100%; background: var(--sucesso); border-radius: 999px; transition: width var(--motion-base) var(--ease); }

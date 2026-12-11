@@ -10,7 +10,7 @@ import { API_BASE_URL, AuthService } from '../auth/auth.service';
 import { OpcaoEntrega, Pedido, PedidoService, TipoEntrega } from '../pedidos/pedido.service';
 import { CarrinhoValidado, ConsultaVitrine, CotacaoFrete, CupomValidado, FiltrosVitrine, ItemValidado, Ordem, VitrineService } from './vitrine.service';
 import { PagamentoPedido } from './pagamento-pedido';
-import { RaioXProduto } from './raio-x';
+import { calcularRaioX, RaioXProduto } from './raio-x';
 import { SelecaoComparador } from './ferramentas';
 import { getApiError } from '../shared/api-error';
 import { AdminBarra } from './admin-barra';
@@ -19,7 +19,7 @@ import { TabelaNutricional } from './tabela-nutricional';
 import { ComposicaoProduto } from './composicao-produto';
 
 export const PAGE_SIZE = 12;
-const ORDENS: Ordem[] = ['nome', 'menor-preco', 'maior-preco'];
+const ORDENS: Ordem[] = ['nome', 'menor-preco', 'maior-preco', 'custo-beneficio'];
 
 export interface CartRow {
   id: number;
@@ -85,9 +85,20 @@ export class Loja {
   readonly address = signal('');
   cep = '';
   readonly flavor = flavor;
+  /** Preco por grama de proteina do card (Raio-X), ou null sem tabela nutricional. */
+  custoProteina(p: ShopProduct): number | null {
+    return calcularRaioX(p.preco, p.pesoGramas, p.nutricao)?.precoPorGramaProteina ?? null;
+  }
   protected readonly comparar = inject(SelecaoComparador);
-  /** Produto vendavel em destaque no hero (o primeiro da pagina atual). */
-  readonly destaque = computed(() => this.products().find((p) => p.vendavel) ?? null);
+  /** Destaque do hero: o vendavel com menor preco por grama de proteina na pagina (ou o primeiro vendavel). */
+  readonly destaque = computed(() => {
+    const vendaveis = this.products().filter((p) => p.vendavel);
+    const comCusto = vendaveis
+      .map((p) => ({ p, c: this.custoProteina(p) }))
+      .filter((x): x is { p: ShopProduct; c: number } => x.c !== null)
+      .sort((a, b) => a.c - b.c);
+    return comCusto[0]?.p ?? vendaveis[0] ?? null;
+  });
   /** Classe da faixa de cor do sabor (tokens da proposta). */
   saborClasse(p: ShopProduct): string {
     const s = (flavor(p) ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
