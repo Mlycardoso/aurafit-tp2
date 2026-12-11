@@ -223,6 +223,10 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_API_USER:-aurafit-api}
       RABBITMQ_PASSWORD: ${RABBITMQ_API_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      PAGAMENTO_GATEWAY: ${PAGAMENTO_GATEWAY:-simulado}
+      PAGAMENTO_RESERVA_MINUTOS: ${PAGAMENTO_RESERVA_MINUTOS:-30}
+      PAGAMENTO_BOLETO_DIAS: ${PAGAMENTO_BOLETO_DIAS:-3}
+      PAGAMENTO_MAX_PARCELAS: ${PAGAMENTO_MAX_PARCELAS:-6}
     depends_on:
       db:
         condition: service_healthy

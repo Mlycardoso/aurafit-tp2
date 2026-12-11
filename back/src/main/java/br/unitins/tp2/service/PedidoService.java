@@ -91,7 +91,9 @@ public class PedidoService {
             pedido.itens.add(item);
             subtotal = subtotal.add(item.precoUnitario.multiply(BigDecimal.valueOf(item.quantidade)));
         }
-        pedido.total = subtotal.add(pedido.frete);
+        pedido.subtotal = subtotal;
+        pedido.desconto = BigDecimal.ZERO;
+        pedido.total = subtotal.subtract(pedido.desconto).add(pedido.frete);
         pedidos.persistAndFlush(pedido);
         emails.registrar(TipoEmail.PEDIDO_CONFIRMADO, cliente.email, cliente.nome,
                 new EmailEventos.PedidoConfirmado(emails.resumo(pedido)));
@@ -132,8 +134,8 @@ public class PedidoService {
         if (filtro.ate() != null) { where.append(" and p.dataHora < :ate"); params.put("ate", inicioDoDia(filtro.ate().plusDays(1))); }
         if (filtro.tipoEntrega() != null) { where.append(" and p.tipoEntrega = :tipo"); params.put("tipo", filtro.tipoEntrega()); }
         if (filtro.atrasados()) {
-            where.append(" and p.status = :pendente and p.prazoEntrega < :hoje");
-            params.put("pendente", StatusPedido.PENDENTE);
+            where.append(" and p.status in :aEnviar and p.prazoEntrega < :hoje");
+            params.put("aEnviar", StatusPedido.A_ENVIAR);
             params.put("hoje", hoje());
         }
         String coluna = ORDENACAO.getOrDefault(filtro.sort() == null ? "dataHora" : filtro.sort(), "p.dataHora");
@@ -144,12 +146,12 @@ public class PedidoService {
         return PageResponse.of(result.page(page, size).list(), page, size, contagem.getSingleResult(), PedidoService::response);
     }
 
-    /** Contadores do painel: pendentes, pendentes com prazo vencido e enviados hoje (fuso de Sao Paulo). */
+    /** Contadores do painel: a enviar (pagos e pendentes antigos), a enviar com prazo vencido e enviados hoje (fuso de Sao Paulo). */
     @Transactional
     public PedidoDTOs.Resumo resumo() {
         LocalDate hoje = hoje();
-        long pendentes = pedidos.count("status", StatusPedido.PENDENTE);
-        long atrasados = pedidos.count("status = ?1 and prazoEntrega < ?2", StatusPedido.PENDENTE, hoje);
+        long pendentes = pedidos.count("status in ?1", StatusPedido.A_ENVIAR);
+        long atrasados = pedidos.count("status in ?1 and prazoEntrega < ?2", StatusPedido.A_ENVIAR, hoje);
         long enviadosHoje = pedidos.count("dataEnvio >= ?1 and dataEnvio < ?2", inicioDoDia(hoje), inicioDoDia(hoje.plusDays(1)));
         return new PedidoDTOs.Resumo(pendentes, atrasados, enviadosHoje);
     }
@@ -174,7 +176,8 @@ public class PedidoService {
         // Lock: dois admins marcando o mesmo pedido ao mesmo tempo -> o segundo recebe 409.
         Pedido pedido = entityManager.find(Pedido.class, id, LockModeType.PESSIMISTIC_WRITE);
         if (pedido == null) throw new NotFoundException("Pedido não encontrado.");
-        if (pedido.status != StatusPedido.PENDENTE) throw new ConflitoException("Este pedido já foi marcado como enviado.");
+        if (pedido.status == StatusPedido.ENVIADO) throw new ConflitoException("Este pedido já foi marcado como enviado.");
+        if (!pedido.status.podeSerEnviado()) throw new ConflitoException("Só pedidos pagos podem ser enviados.");
         pedido.status = StatusPedido.ENVIADO;
         pedido.dataEnvio = OffsetDateTime.now(ZONA);
         emails.registrar(TipoEmail.PEDIDO_ENVIADO, pedido.cliente.email, pedido.nomeCliente,
