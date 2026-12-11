@@ -39,7 +39,11 @@ public class MercadoPagoGateway implements GatewayPagamento {
     private static final Logger LOG = Logger.getLogger(MercadoPagoGateway.class);
     static final String RECUSA_PADRAO = "O pagamento não foi aprovado. Confira os dados ou use outra forma de pagamento.";
 
-    @ConfigProperty(name = "MP_ACCESS_TOKEN", defaultValue = " ") String accessToken;
+    @ConfigProperty(name = "MP_ACCESS_TOKEN") java.util.Optional<String> tokenConfigurado;
+    String accessToken;
+
+    @jakarta.annotation.PostConstruct
+    void lerToken() { if (accessToken == null) accessToken = tokenConfigurado.map(String::strip).orElse(""); }
     @ConfigProperty(name = "aurafit.mercadopago.url", defaultValue = "https://api.mercadopago.com") String url;
     @ConfigProperty(name = "aurafit.mercadopago.timeout-segundos", defaultValue = "15") int timeoutSegundos;
     @Inject ObjectMapper mapper;

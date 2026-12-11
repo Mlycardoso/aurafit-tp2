@@ -20,7 +20,7 @@ A identidade visual combina rosa, verde-menta e superfícies claras, com foco na
 
 **Status:** loja e administração com autenticação Keycloak, criação e acompanhamento de pedidos, e e-mails transacionais (Fase 2.5): boas-vindas, pedido recebido, pedido enviado, recuperação e alteração de senha.
 
-**Pagamento:** ainda não está implementado, e nenhuma cobrança é feita. Ele entra na Fase 2.6, com o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders (Pix, cartão de crédito e boleto), junto com o frete por tabela e os cupons.
+**Pagamento (Fase 2.6):** checkout com frete por CEP, cupom e pagamento na própria tela, usando o Mercado Pago em modo teste (sandbox), pelo Checkout Transparente/API Orders (Pix, cartão de crédito e boleto), junto com o frete por tabela e os cupons.
 
 - Dados de cartão nunca passam pelo back-end nem são armazenados: só o token do Mercado Pago, a bandeira e os 4 últimos dígitos.
 - Credenciais só no `.env`.

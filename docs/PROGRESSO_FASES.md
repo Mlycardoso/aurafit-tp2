@@ -123,6 +123,11 @@ Não perguntar de novo.
   - telas: rótulos dos novos status, desconto no detalhe e contador "A enviar" no admin.
 - Commit 6 (`MercadoPagoGateway`), em 11/12: Pix, cartão e boleto pela API Orders, testados com servidor HTTP simulado; credenciais `MP_PUBLIC_KEY` e `MP_ACCESS_TOKEN` no `.env` (o `setup-vps.sh` avisa). Webhook e reembolso pelo admin (commit 9) foram cortados por prazo.
 - **Pendência (corte do commit 9):** se o gateway aprovar um pagamento depois que o pedido expirou ou foi cancelado, a API só registra um aviso no log ("precisa de reembolso"). O reembolso é feito à mão no painel do Mercado Pago.
+- Commit 7, em 11/12: checkout com frete pelo CEP do cliente, cupom e pagamento na tela (Pix com QR e verificação, cartão pelo Card Payment Brick ou cartões de teste no modo demonstração, boleto); "Meus pedidos" retoma o pagamento pendente.
+- Commit 8, em 11/12: CSP do Nginx libera o Mercado Pago; uma política Report-Only mais estrita fica no console até ser validada com o sandbox real.
+- Correção, em 11/12: `MP_PUBLIC_KEY` e `MP_ACCESS_TOKEN` vazios no Docker impediam a API de subir; agora são opcionais.
+- Validação final em 11/12: back 178, notificacoes 8 e front 187 testes passando; build do front ok; E2E na VPS local (modo demonstração) com Pix, cartão aprovado e recusado, boleto, cupom, cancelamento e expiração, e limpeza dos dados fictícios. Sandbox real do Mercado Pago ainda não testado (faltam credenciais no `.env`).
+- Fase 3.5 (início, na mesma branch por prazo): tokens da proposta em `styles.scss`, animações leves com `prefers-reduced-motion`, hover dos cards e links de ajuda no rodapé (`/loja/termos`, `/loja/privacidade`, `/loja/trocas`, `/loja/faq`, `/loja/contato`; as páginas vêm da branch `feat/catalogo-institucional`).
 - **Lacuna até o commit 7:** o checkout cria o pedido, mas ainda não tem a etapa de pagamento. O pedido feito pela loja fica aguardando pagamento e expira em 30 min, devolvendo o estoque. A confirmação já diz "Aguardando pagamento".
 - O checkout ainda mostra as faixas nacionais de `GET /pedidos/opcoes-entrega`. A cotação por CEP entra na tela no commit 7. Até lá, uma faixa de UF cadastrada no admin muda o valor cobrado sem aparecer antes no checkout.
 
