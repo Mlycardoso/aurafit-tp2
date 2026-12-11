@@ -4,10 +4,12 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+import br.unitins.tp2.dto.CupomDTOs;
 import br.unitins.tp2.dto.FreteDTOs;
 import br.unitins.tp2.dto.PageResponse;
 import br.unitins.tp2.dto.VitrineDTOs;
 import br.unitins.tp2.exception.ValidationException;
+import br.unitins.tp2.service.CupomService;
 import br.unitins.tp2.service.FreteService;
 import br.unitins.tp2.service.VitrineService;
 import jakarta.validation.constraints.NotBlank;
@@ -45,6 +47,9 @@ public class VitrineResource {
 
     @Inject
     FreteService fretes;
+
+    @Inject
+    CupomService cupons;
 
     @GET
     @Path("/produtos")
@@ -98,6 +103,15 @@ public class VitrineResource {
     public FreteDTOs.Cotacao cotarFreteProduto(@PathParam("id") long id,
             @QueryParam("cep") @NotBlank(message = "Informe o CEP.") @Size(max = 9, message = "CEP inválido.") String cep) {
         return fretes.cotarProduto(id, cep);
+    }
+
+    /** Confere o cupom no carrinho (so CLIENTE: os limites sao por cliente). Limitado por IP no Nginx. */
+    @POST
+    @Path("/cupons/validar")
+    @jakarta.annotation.security.RolesAllowed("CLIENTE")
+    public CupomDTOs.Validado validarCupom(@NotNull(message = "Informe o cupom e os itens.") @Valid CupomDTOs.ValidarRequest request,
+            @jakarta.ws.rs.core.Context jakarta.ws.rs.core.SecurityContext context) {
+        return cupons.validar(request, context);
     }
 
     private static List<Long> ids(String valor) {

@@ -1,0 +1,154 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Vendas</p>
+    <h1>Cupons</h1>
+    <p class="page-description">Descontos sobre os produtos (o frete não entra). O uso só conta de vez quando o pagamento é aprovado.</p>
+  </div>
+  @if (!loading() && !loadFailed()) {
+    <button class="btn btn-primary" type="button" (click)="novo()" [disabled]="editando() !== null">
+      <img src="icons/plus.svg" alt="" />Novo cupom
+    </button>
+  }
+</section>
+
+@if (error()) {
+  <div class="alert error" role="alert"><img src="icons/triangle-alert.svg" alt="" />{{ error() }}</div>
+}
+@if (sucesso()) {
+  <div class="alert success" role="status">{{ sucesso() }}</div>
+}
+
+@if (loading()) {
+  <section class="data-panel"><div class="loading-state">Carregando cupons...</div></section>
+} @else if (loadFailed()) {
+  <section class="data-panel">
+    <div class="empty-state">
+      Não foi possível carregar os cupons.
+      <button class="btn btn-secondary" type="button" (click)="carregar()">Tentar de novo</button>
+    </div>
+  </section>
+} @else {
+  @if (editando() !== null) {
+    <section class="form-panel" aria-labelledby="titulo-cupom">
+      <h2 id="titulo-cupom">{{ editando() ? 'Editar cupom' : 'Novo cupom' }}</h2>
+      @if (erroForm()) {
+        <div class="alert error" role="alert"><img src="icons/triangle-alert.svg" alt="" />{{ erroForm() }}</div>
+      }
+      <form #formEl [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+        <div class="form-grid two-columns">
+          <div class="field">
+            <label for="codigo">Código</label>
+            <input id="codigo" formControlName="codigo" maxlength="40" autocomplete="off" placeholder="Ex.: BEMVINDO10"
+              [readonly]="comUso()" [attr.aria-invalid]="erroCampo('codigo') ? 'true' : null" />
+            @if (erroCampo('codigo')) { <small class="field-error">{{ erroCampo('codigo') }}</small> }
+            @else if (comUso()) { <small>Já usado em pedidos: o código não muda.</small> }
+            @else { <small>Letras sem acento, números, hífen ou sublinhado. Fica em maiúsculas.</small> }
+          </div>
+          <div class="field">
+            <label for="descricao">Descrição (opcional)</label>
+            <input id="descricao" formControlName="descricao" maxlength="120" placeholder="Uso interno, ex.: campanha de dezembro" />
+          </div>
+          <div class="field">
+            <label for="tipo">Tipo de desconto</label>
+            <select id="tipo" formControlName="tipo">
+              <option value="PERCENTUAL">Percentual (%)</option>
+              <option value="VALOR_FIXO">Valor em reais (R$)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="valor">{{ form.controls.tipo.value === 'PERCENTUAL' ? 'Desconto (%)' : 'Desconto (R$)' }}</label>
+            <input id="valor" type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="valor"
+              [attr.aria-invalid]="erroCampo('valor') ? 'true' : null" />
+            @if (erroCampo('valor')) { <small class="field-error">{{ erroCampo('valor') }}</small> }
+          </div>
+          <div class="field">
+            <label for="valorMinimo">Compra mínima em produtos (R$){{ form.controls.tipo.value === 'VALOR_FIXO' ? '' : ', opcional' }}</label>
+            <input id="valorMinimo" type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="valorMinimo"
+              [attr.aria-invalid]="erroCampo('valorMinimo') ? 'true' : null" />
+            @if (erroCampo('valorMinimo')) { <small class="field-error">{{ erroCampo('valorMinimo') }}</small> }
+          </div>
+          <div class="field">
+            <label for="limitePorCliente">Usos por cliente (opcional)</label>
+            <input id="limitePorCliente" type="number" inputmode="numeric" min="1" step="1" formControlName="limitePorCliente"
+              [attr.aria-invalid]="erroCampo('limitePorCliente') ? 'true' : null" />
+            @if (erroCampo('limitePorCliente')) { <small class="field-error">{{ erroCampo('limitePorCliente') }}</small> }
+          </div>
+          <div class="field">
+            <label for="limiteTotal">Usos no total (opcional)</label>
+            <input id="limiteTotal" type="number" inputmode="numeric" min="1" step="1" formControlName="limiteTotal"
+              [attr.aria-invalid]="erroCampo('limiteTotal') ? 'true' : null" />
+            @if (erroCampo('limiteTotal')) { <small class="field-error">{{ erroCampo('limiteTotal') }}</small> }
+          </div>
+          <div class="field">
+            <label for="validoDe">Vale a partir de (opcional)</label>
+            <input id="validoDe" type="date" formControlName="validoDe" />
+          </div>
+          <div class="field">
+            <label for="validoAte">Vale até, inclusive (opcional)</label>
+            <input id="validoAte" type="date" formControlName="validoAte" [attr.aria-invalid]="erroCampo('validoAte') ? 'true' : null" />
+            @if (erroCampo('validoAte')) { <small class="field-error">{{ erroCampo('validoAte') }}</small> }
+          </div>
+          <div class="checkbox-field full-field">
+            <input id="ativo" type="checkbox" formControlName="ativo" />
+            <label for="ativo">Cupom ativo</label>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-secondary" type="button" (click)="cancelar()">Cancelar</button>
+          <button class="btn btn-primary" type="submit" [disabled]="salvando()">
+            <img src="icons/save.svg" alt="" />{{ salvando() ? 'Salvando...' : 'Salvar cupom' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="data-panel" aria-label="Cupons">
+    @if (cupons().length === 0) {
+      <div class="empty-state">Nenhum cupom cadastrado.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr><th>Código</th><th>Desconto</th><th>Validade</th><th>Usos</th><th>Situação</th><th aria-label="Ações"></th></tr>
+        </thead>
+        <tbody>
+          @for (c of cupons(); track c.id) {
+            <tr [class.editando]="editando() === c.id">
+              <td class="entity-name">{{ c.codigo }}
+                @if (c.descricao) { <div><small>{{ c.descricao }}</small></div> }
+              </td>
+              <td>
+                {{ c.tipo === 'PERCENTUAL' ? (c.valor | number: '1.0-2') + '%' : (c.valor | currency: 'BRL') }}
+                @if (c.valorMinimo) { <div><small>a partir de {{ c.valorMinimo | currency: 'BRL' }}</small></div> }
+              </td>
+              <td>
+                @if (c.validoDe || c.validoAte) {
+                  {{ c.validoDe ? dataBr(c.validoDe) : 'Desde já' }} a {{ c.validoAte ? dataBr(c.validoAte) : 'sem fim' }}
+                } @else { Sem prazo }
+              </td>
+              <td>
+                {{ c.usosConfirmados }}{{ c.limiteTotal ? ' de ' + c.limiteTotal : '' }}
+                @if (c.usosReservados) { <div><small>+ {{ c.usosReservados }} aguardando pagamento</small></div> }
+                @if (c.limitePorCliente) { <div><small>{{ c.limitePorCliente }} por cliente</small></div> }
+              </td>
+              <td><span class="badge" [class.active]="c.situacao === 'VALENDO'" [class.inactive]="c.situacao !== 'VALENDO'">{{ nomesSituacao[c.situacao] }}</span></td>
+              <td>
+                <div class="actions">
+                  <button class="icon-button" type="button" (click)="editar(c)" [disabled]="salvando()"
+                    [attr.aria-label]="'Editar cupom ' + c.codigo" title="Editar cupom"><img src="icons/pencil.svg" alt="" /></button>
+                  <button class="icon-button danger" type="button" (click)="pedirExclusao(c)" [disabled]="usos(c) > 0"
+                    [attr.aria-label]="'Excluir cupom ' + c.codigo"
+                    [title]="usos(c) > 0 ? 'Cupom já usado: edite e desmarque Cupom ativo' : 'Excluir cupom'"><img src="icons/trash-2.svg" alt="" /></button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+}
+
+<app-confirmacao [aberto]="paraExcluir() !== null" titulo="Excluir cupom"
+  [mensagem]="paraExcluir() ? 'Excluir o cupom ' + paraExcluir()!.codigo + '? Ele nunca foi usado em pedidos.' : ''"
+  textoConfirmar="Excluir" [ocupado]="excluindo()" (confirmar)="confirmarExclusao()" (cancelar)="paraExcluir.set(null)" />

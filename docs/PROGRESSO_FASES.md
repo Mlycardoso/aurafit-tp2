@@ -106,6 +106,13 @@ Não perguntar de novo.
   - cotação pública `POST /vitrine/frete` e `GET /vitrine/produtos/{id}/frete`, com a zona `aurafit_cep` do Nginx;
   - tela `/admin/fretes` e aviso "Sem peso: fora da loja" na lista de produtos;
   - V11 aplicada na VPS (backup `backups/20261210-212623`) e e2e pelo Nginx com o ViaCEP real.
+- Commit 4 (V12, cupons e admin), em 10/12:
+  - `cupom` e `cupom_uso` (RESERVADO, CONFIRMADO, LIBERADO); limites contam reservados + confirmados;
+  - `POST /vitrine/cupons/validar` (CLIENTE), com a zona `aurafit_cupom` do Nginx (10 por minuto por IP, folga de 5);
+  - tela `/admin/cupons`;
+  - decisão de implementação: percentual abaixo de 100% e valor fixo com compra mínima maior que o desconto, para o pedido nunca ficar com produtos de graça (o pagamento exige valor maior que zero);
+  - V12 aplicada na VPS (backup `backups/20261210-221340`) e e2e pelo Nginx;
+  - o cupom entra no pedido no commit 5, junto com o fluxo de pagamento.
 - O checkout ainda mostra as faixas nacionais de `GET /pedidos/opcoes-entrega`. A cotação por CEP entra na tela no commit 7. Até lá, uma faixa de UF cadastrada no admin muda o valor cobrado sem aparecer antes no checkout.
 
 **Pendências herdadas da 2.5:**
