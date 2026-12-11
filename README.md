@@ -27,6 +27,22 @@ A identidade visual combina rosa, verde-menta e superfícies claras, com foco na
 - O valor cobrado é sempre calculado pelo back-end, e nenhum status de pagamento aparece sem vir do gateway configurado.
 - O gateway simulado (`PAGAMENTO_GATEWAY` no `.env`) serve para demonstração e testes; com ele ativo, a interface mostra o selo "modo demonstração".
 
+**O que existe hoje:**
+
+- **Checkout e pagamento:** Mercado Pago em sandbox (Pix com QR e copia-e-cola, cartão pelo Card Payment Brick, boleto) e um gateway simulado para demonstração e testes. O pedido reserva o estoque e o cupom até o pagamento e expira se não for pago no prazo.
+- **Frete:** tabela por UF e faixa de peso, com entrega Normal ou Rápida e frete grátis configurável no admin.
+- **Cupons:** cadastrados pelo admin, validados no checkout e com limite de uso.
+- **E-mails:** a API publica eventos no RabbitMQ; o serviço `notificacoes/` envia os e-mails (no ambiente local, para o Mailpit).
+- **Recuperação de senha:** link por e-mail, válido por 30 minutos e de uso único.
+- **Visual novo (Fase 3.5):** cabeçalho com busca e ícones de Conta, Favoritos e Carrinho; cards por sabor; nova home; telas de acesso em duas colunas; menu do admin agrupado.
+
+### Como demonstrar
+
+1. **Pix aprovado (sandbox):** crie uma conta de cliente cujo primeiro nome seja `APRO` (por exemplo, "APRO Teste"). O Pix gerado é aprovado sozinho em alguns segundos; use "Verificar pagamento".
+2. **Cartão:** use o Visa de teste `4235 6477 2802 5682`, CVV `123`, validade futura. Com o titular `APRO` o cartão é aprovado; com `OTHE` é recusado.
+3. **Boleto:** informe um CPF válido. O boleto é gerado com link e linha digitável e fica pendente.
+4. **Sem internet:** no `.env`, troque para `PAGAMENTO_GATEWAY=simulado` e recrie a API (`docker compose up -d api`). A tela passa a mostrar o selo "modo demonstração", com cartões de teste próprios.
+
 ## Recursos Atuais
 
 ### Administração
