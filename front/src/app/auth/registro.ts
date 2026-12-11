@@ -126,9 +126,10 @@ export class Registro {
       error: (error) => {
         const porCampo = errosPorCampo(error, { telefones: 'telefone' });
         this.errosApi.set(porCampo);
-        this.podeTentarDeNovo.set(error.status === 503);
+        const cepIndisponivel = error.status === 503 || (error.status === 429 && error.error?.title !== 'Muitas tentativas');
+        this.podeTentarDeNovo.set(cepIndisponivel);
         this.error.set(error.status === 409 ? 'Este e-mail já possui uma conta.'
-          : error.status === 503 ? (error.error?.detail ?? CEP_INDISPONIVEL)
+          : cepIndisponivel ? (error.error?.detail ?? CEP_INDISPONIVEL)
           : error.status === 429 ? MUITAS_TENTATIVAS
           : error.status === 0 ? 'Não foi possível conectar à loja. Tente novamente.'
           : Object.keys(porCampo).length ? 'Corrija os campos destacados.'

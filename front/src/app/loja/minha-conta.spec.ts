@@ -69,12 +69,12 @@ describe('MinhaConta', () => {
     expect(tela.dadosMsg()).toContain('Dados salvos');
   });
 
-  it('cep fora do ar avisa com a mensagem da API e salvar consulta de novo', () => {
-    auth.consultarCep.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 503, error: { detail: 'Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.' } })));
+  it('consulta de CEP com 429 mostra indisponibilidade e salvar consulta de novo', () => {
+    auth.consultarCep.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 429 })));
     const tela = TestBed.createComponent(MinhaConta).componentInstance;
     tela.dados.controls.cep.setValue('20040002');
     tela.dados.patchValue({ logradouro: 'Rua digitada', bairro: 'Centro' });
-    expect(tela.cepErro()).toBe('Não foi possível confirmar o CEP agora. Seus dados foram mantidos; tente salvar novamente em alguns minutos.');
+    expect(tela.cepErro()).toContain('Seus dados foram mantidos');
     tela.salvarDados();
     expect(auth.consultarCep).toHaveBeenCalledTimes(2);
     expect(conta.atualizar).toHaveBeenCalledTimes(1);

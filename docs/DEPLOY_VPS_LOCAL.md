@@ -101,6 +101,16 @@ docker compose logs api | grep -i flyway
 
 Mudança no banco = **nova migration** em `back/src/main/resources/db/migration` (`V2__descricao.sql`, `V3__...`). Nunca edite uma migration já aplicada: o Flyway valida os checksums e a API não sobe. Em produção o Hibernate só valida (`validate`) o schema contra as entidades. O `notificacoes` tem migrations próprias, em `notificacoes/src/main/resources/db/migration`, no banco dele.
 
+## Problemas comuns
+
+### RustFS fica `unhealthy` depois de reiniciar
+
+Em algumas reinicializações com `docker compose restart`, o healthcheck do RustFS pode continuar como `unhealthy`. Recrie somente esse contêiner:
+
+```bash
+docker compose up -d --force-recreate rustfs
+```
+
 ## E-mails (RabbitMQ, notificacoes e Mailpit)
 
 Fluxo, garantias e contrato das mensagens: `docs/EMAILS.md`. Na VPS local, todo e-mail vai para o Mailpit, e nada sai para a internet.

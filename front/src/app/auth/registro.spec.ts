@@ -115,6 +115,16 @@ describe('Registro', () => {
     expect(registro.error()).toBe('');
   });
 
+  it('consulta de CEP com 429 usa a mensagem de indisponibilidade e mantem os campos', () => {
+    auth.consultarCep.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 429 })));
+    const fixture = TestBed.createComponent(Registro);
+    const registro = fixture.componentInstance;
+    registro.form.controls.cep.setValue('01001000');
+    registro.form.patchValue({ logradouro: 'Rua digitada', bairro: 'Centro' });
+    expect(registro.cepErro()).toContain('Seus dados foram mantidos');
+    expect(registro.form.controls.logradouro.value).toBe('Rua digitada');
+  });
+
   it('mostra no campo o erro devolvido pela API', () => {
     auth.registrar.mockReturnValue(throwError(() => new HttpErrorResponse({
       status: 400, error: { errors: [{ field: 'telefones', message: 'Telefone inválido.' }] },

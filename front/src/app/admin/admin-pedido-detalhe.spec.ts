@@ -93,7 +93,7 @@ describe('AdminPedidoDetalhe', () => {
     el.querySelector<HTMLButtonElement>('.header-actions button:last-child')!.click();
     await estabilizar();
     expect(pagamentos.reembolsar).not.toHaveBeenCalled();
-    el.querySelector<HTMLButtonElement>('dialog button:last-child')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => b.textContent?.includes('Reembolsar'))!.click();
     await estabilizar();
     expect(pagamentos.reembolsar).toHaveBeenCalledWith(7);
     expect(el.textContent).toContain('Reembolso confirmado pelo gateway');
