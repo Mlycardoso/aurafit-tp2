@@ -75,3 +75,7 @@ Ao incluir outro template, use o nome com extensão (`emails/base.txt`). Sem a e
 ## Operação
 
 Comandos da VPS (fila, DLQ, reprocessamento, SMTP real) em `docs/DEPLOY_VPS_LOCAL.md`, seção "E-mails". Modo de desenvolvimento em `notificacoes/AGENTS.md`.
+
+## Contato pelo site (V13)
+
+O formulário de `/loja/contato` chama `POST /contato` (público, limitado a 3 por minuto por IP no Nginx). A API valida os campos e grava um evento `CONTATO` no outbox, endereçado a `AURAFIT_ADMIN_EMAIL`. O e-mail leva nome, e-mail para resposta, assunto e mensagem do cliente, e é a única mensagem que traz o e-mail de um cliente, porque o admin precisa responder. Nada mais fica gravado além do outbox.

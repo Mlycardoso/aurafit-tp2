@@ -22,8 +22,8 @@
         <fieldset><legend>Restrição (opcional)</legend>
           <label class="chip"><input type="radio" name="restricao" [checked]="restricao() === null" (change)="restricao.set(null)" />Nenhuma</label>
           <label class="chip"><input type="radio" name="restricao" [checked]="restricao() === 'SEM_LACTOSE'" (change)="restricao.set('SEM_LACTOSE')" />Sem lactose</label>
-          <label class="chip"><input type="radio" name="restricao" [checked]="restricao() === 'VEGANO'" (change)="restricao.set('VEGANO')" />Vegano</label>
         </fieldset>
+        <p class="muted nota">Whey é derivado do leite e não é vegano.</p>
         <div class="campo"><label for="orcamento">Orçamento por pote (R$, opcional)</label>
           <input id="orcamento" inputmode="decimal" placeholder="Ex.: 200" [value]="orcamento() ?? ''" (input)="orcamento.set(numero($any($event.target).value))" /></div>
         <div class="campo"><label for="alimentacao">Proteína que sua alimentação já fornece (g/dia, opcional)</label>

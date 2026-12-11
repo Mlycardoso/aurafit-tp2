@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { ContatoForm } from './contato-form';
 
 export type PaginaInstitucional = 'termos' | 'privacidade' | 'trocas' | 'faq' | 'contato';
 interface Secao { titulo: string; paragrafos: string[] }
@@ -55,9 +56,9 @@ export const PAGINAS: Record<PaginaInstitucional, Conteudo> = {
   },
   contato: {
     titulo: 'Contato',
-    descricao: 'Fale com a AuraFit sobre pedidos, trocas e dados pessoais.',
+    descricao: 'Fale com a AuraFit sobre pedidos, trocas e dados pessoais pelo formulário de contato.',
     secoes: [
-      { titulo: 'Atendimento', paragrafos: ['A AuraFit é um projeto acadêmico de demonstração e ainda não tem um canal de atendimento ao público (e-mail ou telefone) ativo.', 'Para acompanhar uma compra, use "Meus pedidos". Para corrigir seus dados, use "Minha conta".'] },
+      { titulo: 'Fale com a gente', paragrafos: ['Envie sua mensagem pelo formulário abaixo e responderemos no e-mail informado. Para acompanhar uma compra, use "Meus pedidos"; para corrigir seus dados, use "Minha conta".'] },
     ],
   },
 };
@@ -65,7 +66,7 @@ export const PAGINAS: Record<PaginaInstitucional, Conteudo> = {
 /** Paginas institucionais da loja (/loja/termos, /privacidade, /trocas, /faq e /contato). */
 @Component({
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, ContatoForm],
   styleUrl: './institucional.scss',
   template: `
     <main class="institucional">
@@ -76,13 +77,14 @@ export const PAGINAS: Record<PaginaInstitucional, Conteudo> = {
       @for (s of conteudo().secoes; track s.titulo) {
         <section><h2>{{ s.titulo }}</h2>@for (p of s.paragrafos; track $index) { <p>{{ p }}</p> }</section>
       }
+      @if (pagina() === 'contato') { <section aria-label="Formulário de contato"><app-contato-form /></section> }
       <nav class="outras" aria-label="Outras páginas de ajuda">
         <a routerLink="/loja/faq">Perguntas frequentes</a><a routerLink="/loja/trocas">Trocas e devoluções</a><a routerLink="/loja/contato">Contato</a><a routerLink="/loja/termos">Termos de uso</a><a routerLink="/loja/privacidade">Privacidade</a>
       </nav>
     </main>`,
 })
 export class Institucional {
-  private readonly pagina = toSignal(inject(ActivatedRoute).data.pipe(map((d) => d['pagina'] as PaginaInstitucional)), { initialValue: 'faq' as PaginaInstitucional });
+  protected readonly pagina = toSignal(inject(ActivatedRoute).data.pipe(map((d) => d['pagina'] as PaginaInstitucional)), { initialValue: 'faq' as PaginaInstitucional });
   readonly conteudo = computed(() => PAGINAS[this.pagina()] ?? PAGINAS.faq);
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);

@@ -44,6 +44,9 @@ public final class Eventos {
 
     public record SenhaAlterada(OffsetDateTime alteradaEm, String urlRecuperar) {}
 
+    /** Mensagem do formulario de contato. O e-mail do cliente vai so para o admin responder. */
+    public record Contato(String nome, String email, String assunto, String mensagem, OffsetDateTime enviadoEm) {}
+
     public record AguardandoPagamento(Pedido pedido, String forma, String pixCopiaECola, String boletoUrl,
             OffsetDateTime expiraEm) implements ComPedido {}
 
@@ -65,6 +68,7 @@ public final class Eventos {
             case PAGAMENTO_APROVADO -> PagamentoAprovado.class;
             case PAGAMENTO_RECUSADO -> PagamentoRecusado.class;
             case PEDIDO_CANCELADO -> PedidoCancelado.class;
+            case CONTATO -> Contato.class;
         };
     }
 }

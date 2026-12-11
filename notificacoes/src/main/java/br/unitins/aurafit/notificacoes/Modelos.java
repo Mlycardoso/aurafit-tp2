@@ -50,6 +50,7 @@ public class Modelos {
             case PedidoEnviado d -> "Seu pedido #" + d.pedido().numero() + " está a caminho";
             case RecuperarSenha d -> "Redefinição de senha da AuraFit";
             case SenhaAlterada d -> "Sua senha da AuraFit foi alterada";
+            case Contato d -> "Contato pelo site: " + d.assunto();
             case AguardandoPagamento d -> "Pedido #" + d.pedido().numero() + " aguardando pagamento";
             case PagamentoAprovado d -> "Pagamento aprovado: pedido #" + d.pedido().numero();
             case PagamentoRecusado d -> "Pagamento não aprovado: pedido #" + d.pedido().numero();

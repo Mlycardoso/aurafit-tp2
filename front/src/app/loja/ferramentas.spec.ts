@@ -43,7 +43,7 @@ describe('regras de recomendacao', () => {
     expect(sem.map((r) => r.item.produto.id)).toEqual([2]);
     expect(sem[0].motivo).toContain('zero lactose');
     expect(recomendar(itens, 'MASSA', null, 120).map((r) => r.item.produto.id)).toEqual([1]);
-    expect(recomendar(itens, 'MASSA', 'VEGANO', null)).toEqual([]);
+    expect(recomendar(itens.filter((i) => i.produto.id !== 2), 'MANTER', 'SEM_LACTOSE', null)).toEqual([]);
   });
   it('nunca recomenda produto fora de venda', () => {
     expect(recomendar(itens, 'MANTER', null, null).some((r) => r.item.produto.id === 4)).toBe(false);

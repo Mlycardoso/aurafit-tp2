@@ -43,6 +43,9 @@ public final class EmailEventos {
 
     public record SenhaAlterada(OffsetDateTime alteradaEm, String urlRecuperar) {}
 
+    /** Mensagem do formulario de contato. O e-mail do cliente vai so para o admin responder. */
+    public record Contato(String nome, String email, String assunto, String mensagem, OffsetDateTime enviadoEm) {}
+
     // ---- Pagamento (disparados a partir da Fase 2.6) ----
 
     /** forma: PIX, BOLETO ou CARTAO. Pix copia-e-cola e link do boleto nao sao segredos. */

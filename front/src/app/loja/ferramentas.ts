@@ -5,7 +5,8 @@ import { ProdutoVitrine, VitrineService } from './vitrine.service';
 
 export type Objetivo = 'MASSA' | 'MANTER' | 'EMAGRECER';
 export type Atividade = 'LEVE' | 'MODERADA' | 'INTENSA';
-export type Restricao = 'SEM_LACTOSE' | 'VEGANO' | null;
+/** Whey e derivado do leite: nao ha opcao vegana. */
+export type Restricao = 'SEM_LACTOSE' | null;
 
 /** Fatores em g de proteina por kg de peso por dia (1,2 a 2,0), por objetivo e atividade. */
 export const FATORES: Record<Objetivo, Record<Atividade, number>> = {
@@ -58,7 +59,6 @@ export function recomendar(itens: ProdutoAnalisado[], objetivo: Objetivo, restri
   const custo = (i: ProdutoAnalisado) => i.precoPorGramaProteina ?? Number.POSITIVE_INFINITY;
   const elegiveis = itens.filter((i) => i.produto.vendavel !== false
     && (restricao !== 'SEM_LACTOSE' || i.produto.zeroLactose === true)
-    && (restricao !== 'VEGANO' || i.produto.vegano === true)
     && (orcamento == null || i.produto.preco <= orcamento));
   const ordem: Record<Objetivo, (a: ProdutoAnalisado, b: ProdutoAnalisado) => number> = {
     MASSA: (a, b) => b.proteinaDoseG - a.proteinaDoseG || custo(a) - custo(b),
@@ -74,7 +74,7 @@ function motivo(i: ProdutoAnalisado, objetivo: Objetivo, restricao: Restricao, o
     : objetivo === 'EMAGRECER'
       ? `${fmt(i.proteinaPercentual, 0)}% de proteína com ${fmt(i.kcalDose, 0)} kcal por dose`
       : i.precoPorGramaProteina !== null ? `${brl(i.precoPorGramaProteina)} por grama de proteína, um dos menores custos` : `${fmt(i.proteinaDoseG)} g de proteína por dose`;
-  const extras = [restricao === 'SEM_LACTOSE' ? 'zero lactose' : restricao === 'VEGANO' ? 'vegano' : '', orcamento != null ? `dentro do orçamento de ${brl(orcamento)}` : ''].filter(Boolean);
+  const extras = [restricao === 'SEM_LACTOSE' ? 'zero lactose' : '', orcamento != null ? `dentro do orçamento de ${brl(orcamento)}` : ''].filter(Boolean);
   return `${base[0].toUpperCase()}${base.slice(1)}${extras.length ? `; ${extras.join(' e ')}` : ''}.`;
 }
 const fmt = (v: number, casas = 1) => v.toLocaleString('pt-BR', { maximumFractionDigits: casas });

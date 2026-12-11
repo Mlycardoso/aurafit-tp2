@@ -63,9 +63,9 @@ for (const p of dados.produtos) {
     preco: p.preco, estoque: p.estoque, ativo: true,
     idCategoria: categorias.get(chave(p.categoria)).id, idMarca: marcas.get(chave(p.marca)).id, idsFornecedores: [],
     sku: p.sku, sabor: p.sabor, pesoGramas: p.pesoGramas, gtin: p.gtin, nutricao: { ...p.nutricao, fonte: "OPEN_FOOD_FACTS", importadoEm: `${dados.consultadoEm}T12:00:00` },
-    zeroLactose: null, vegano: null, semAcucar: null, ingredientes: null, alergenos: p.alergenos ?? null,
+    zeroLactose: p.zeroLactose ?? null, vegano: false, semAcucar: null, ingredientes: null, alergenos: p.alergenos ?? null,
   };
-  const atual = porSku.get(p.sku);
+  const atual = porSku.get(p.sku) ?? (p.skuAnterior ? porSku.get(p.skuAnterior) : undefined);
   // No update, preserva o estoque atual (pode ter mudado com pedidos).
   const salvo = atual ? await api('PUT', `/produtos/${atual.id}`, { ...corpo, estoque: atual.estoque, idsFornecedores: (atual.fornecedores ?? []).map((f) => f.id) })
                       : await api('POST', '/produtos', corpo);
@@ -78,4 +78,11 @@ for (const p of dados.produtos) {
     if (r.ok) fotos++; else console.warn(`foto de ${p.sku}: ${r.status}`);
   }
 }
+// Itens trocados em versoes anteriores do catalogo: inativa (preserva pedidos e historico).
+let inativados = 0;
+for (const sku of dados.skusRemovidos ?? []) {
+  const antigo = porSku.get(sku);
+  if (antigo?.ativo) { await api('PATCH', `/produtos/${antigo.id}/inativar`); inativados++; }
+}
+console.log(`Inativados: ${inativados}.`);
 console.log(`Catalogo de demonstracao: ${criados} criados, ${atualizados} atualizados, ${fotos} fotos enviadas.`);

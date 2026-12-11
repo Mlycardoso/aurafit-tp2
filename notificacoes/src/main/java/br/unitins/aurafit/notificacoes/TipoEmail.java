@@ -10,5 +10,7 @@ public enum TipoEmail {
     PEDIDO_AGUARDANDO_PAGAMENTO,
     PAGAMENTO_APROVADO,
     PAGAMENTO_RECUSADO,
-    PEDIDO_CANCELADO
+    PEDIDO_CANCELADO,
+    // Formulario de contato da loja (V13): vai para o e-mail do admin.
+    CONTATO
 }
