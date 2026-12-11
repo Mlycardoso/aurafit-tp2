@@ -65,9 +65,10 @@ public class MercadoPagoGateway implements GatewayPagamento {
         Pagador p = c.pagador();
         if (p != null) {
             payer.put("email", p.email());
+            // Nome em todas as formas: no sandbox, o primeiro nome (APRO, OTHE...) define o resultado.
+            payer.put("first_name", p.primeiroNome());
+            payer.put("last_name", p.sobrenome() == null || p.sobrenome().isBlank() ? p.primeiroNome() : p.sobrenome());
             if (c.forma() == FormaPagamento.BOLETO) {
-                payer.put("first_name", p.primeiroNome());
-                payer.put("last_name", p.sobrenome() == null || p.sobrenome().isBlank() ? p.primeiroNome() : p.sobrenome());
                 payer.putObject("identification").put("type", "CPF").put("number", p.cpf());
                 Endereco e = p.endereco();
                 if (e != null) {
