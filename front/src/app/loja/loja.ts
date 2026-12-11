@@ -17,6 +17,9 @@ import { AdminBarra } from './admin-barra';
 import { ProdutoSugestoes } from './produto-sugestoes';
 import { TabelaNutricional } from './tabela-nutricional';
 import { ComposicaoProduto } from './composicao-produto';
+import { CookieBanner } from './cookie-banner';
+import { CookiesService } from './cookies.service';
+import { SeoService } from '../seo/seo.service';
 
 export const PAGE_SIZE = 12;
 const ORDENS: Ordem[] = ['nome', 'menor-preco', 'maior-preco', 'custo-beneficio'];
@@ -36,13 +39,15 @@ function idPositivo(valor: string | null): number | null {
 
 @Component({
   selector: 'app-loja',
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, DecimalPipe, TitleCasePipe, AdminBarra, ProdutoSugestoes, TabelaNutricional, ComposicaoProduto, PagamentoPedido, RaioXProduto],
+  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, DecimalPipe, TitleCasePipe, AdminBarra, ProdutoSugestoes, TabelaNutricional, ComposicaoProduto, PagamentoPedido, RaioXProduto, CookieBanner],
   templateUrl: './loja.html',
   styleUrl: './loja.scss',
 })
 export class Loja {
   readonly state = inject(LojaState);
   readonly auth = inject(AuthService);
+  readonly cookies = inject(CookiesService);
+  private readonly seo = inject(SeoService);
   private readonly pedidos = inject(PedidoService);
   private readonly vitrine = inject(VitrineService);
   private readonly http = inject(HttpClient);
@@ -188,6 +193,7 @@ export class Loja {
   );
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.seo.limpar());
     // No checkout, mudar o carrinho recalcula o frete (peso) e o cupom (subtotal).
     let carrinhoAnterior = '';
     effect(() => {
@@ -215,6 +221,8 @@ export class Loja {
                 ? 'favorites'
                 : 'catalog',
       );
+      if (this.view() === 'catalog') this.seo.vitrine();
+      else if (this.view() !== 'detail') this.seo.limpar();
       this.productId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
       this.quantity.set(1);
       if (!['catalog', 'favorites', 'detail'].includes(this.view())) this.loading.set(false);
@@ -266,11 +274,12 @@ export class Loja {
         this.loading.set(true);
         this.error.set('');
         this.selected.set(null);
+        this.seo.limpar();
         this.variantOptions.set([]);
         this.sugestoes.set([]);
         return this.vitrine.detalhar(id).pipe(
           timeout(20000),
-          tap((produto) => { this.selected.set(produto); this.loading.set(false); }),
+          tap((produto) => { this.selected.set(produto); this.loading.set(false); this.seo.produto(produto); }),
           switchMap((produto) => forkJoin({
             variantes: this.vitrine.listar({ categoria: produto.categoria.id, marca: produto.marca?.id, pageSize: 100 }),
             categoria: this.vitrine.listar({ categoria: produto.categoria.id, ordenar: 'nome', pageSize: 12 }),

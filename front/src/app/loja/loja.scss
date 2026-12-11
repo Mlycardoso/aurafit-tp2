@@ -1291,6 +1291,8 @@ footer p { color: #c3cac5; font-size: 15px; line-height: 1.6; }
 footer > div, footer > nav { gap: 12px; }
 footer .footer-brand { font-family: var(--fonte-titulo); color: #fff; font-size: 34px; }
 footer .footer-brand span { color: #ff5c93; }
+footer .cookie-pref { width: fit-content; min-height: 44px; padding: 6px 0; border: 0; color: #d5dbd7; background: transparent; font: inherit; text-align: left; text-decoration: underline; cursor: pointer; }
+footer .cookie-pref:focus-visible { outline: 3px solid #ff8fb4; outline-offset: 3px; }
 footer .footer-bottom { color: #b8c0bb; font-size: 13px; border-top-color: #3a403d; }
 
 /* Selo de custo-beneficio no card (diferencial do Raio-X visivel na vitrine). */
