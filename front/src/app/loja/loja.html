@@ -19,21 +19,23 @@
     /></label>
     <div class="header-actions">
       @if (auth.isAuthenticated()) {
-        <span class="account-name">{{auth.usuario()?.nome}}</span>
-        @if (auth.roles().includes('CLIENTE')) { <a routerLink="/loja/conta">Minha conta</a><a routerLink="/loja/meus-pedidos">Meus pedidos</a> }
+        <a class="icon-btn" [routerLink]="auth.roles().includes('CLIENTE') ? '/loja/conta' : '/admin'" title="Conta"
+          ><img src="/icons/user-round.svg" alt="" /><span>Conta</span></a
+        >
+        @if (auth.roles().includes('CLIENTE')) { <a class="text-link" routerLink="/loja/meus-pedidos">Meus pedidos</a> }
         <button type="button" class="account-action" (click)="sair()">Sair</button>
       } @else {
-        <a routerLink="/login" title="Entrar"><img src="/icons/user-round.svg" alt="" /><span>Entrar</span></a>
-        <a routerLink="/registro" title="Criar conta"><span>Criar conta</span></a>
+        <a class="icon-btn" routerLink="/login" title="Entrar na conta"><img src="/icons/user-round.svg" alt="" /><span>Conta</span></a>
       }
-      <a routerLink="/loja/favoritos" title="Favoritos" aria-label="Favoritos"
+      <a class="icon-btn" routerLink="/loja/favoritos" title="Favoritos"
         ><img src="/icons/heart.svg" alt="" /><span>Favoritos</span></a
       >
       <a
+        class="icon-btn cart-link"
         routerLink="/loja/carrinho"
         title="Carrinho"
-        [attr.aria-label]="'Carrinho, ' + state.count() + ' itens'"
-        ><img src="/icons/shopping-bag.svg" alt="" /><b>{{ state.count() }}</b></a
+        [attr.aria-label]="'Carrinho, ' + state.count() + (state.count() === 1 ? ' item' : ' itens')"
+        ><img src="/icons/shopping-bag.svg" alt="" /><span>Carrinho</span>@if (state.count()) {<b class="badge">{{ state.count() }}</b>}</a
       >
     </div>
   </header>
@@ -49,14 +51,26 @@
     @if (view() === 'catalog' && !query() && !category()) {
       <section class="hero" aria-label="AuraFit, especializada em whey">
         <div class="hero-copy">
-          <span class="kicker">SUA ROTINA. SEU SABOR.</span>
-          <h1>AuraFit<span>.</span></h1>
-          <p>Seu próximo scoop<br />começa aqui.</p>
+          <span class="kicker">SÓ WHEY PROTEIN</span>
+          <h1>Escolha seu whey pelo que ele <span>entrega.</span></h1>
+          <p>Compare tipo, sabor, peso e preço e encontre o pote que combina com a sua rotina.</p>
           <a class="primary" href="#catalogo" (click)="scrollTo('catalogo', $event)"
-            >Comprar whey <img src="/icons/arrow-up-right.svg" alt="" /></a
+            >Explorar a vitrine <img src="/icons/arrow-up-right.svg" alt="" /></a
           ><small>Concentrado, isolado, hidrolisado e blends.</small>
         </div>
-        <span class="image-caption">Composição ilustrativa</span>
+        <div class="hero-side">
+          <img class="hero-photo" src="/whey-pouch.png" alt="" />
+          @if (destaque(); as d) {
+            <article class="hero-card">
+              <span class="kicker">EM DESTAQUE</span>
+              @if (d.marca?.nome) { <small class="marca">{{ d.marca?.nome }}</small> }
+              <a class="hero-card-name" [routerLink]="['/loja/produto', d.id]">{{ d.nome }}</a>
+              <span class="product-meta">{{ (flavor(d) | titlecase) || 'Sabor não informado' }} · {{ weight(d) || 'Peso não informado' }}</span>
+              <strong class="price">{{ d.preco | currency: 'BRL' }}</strong>
+              <a class="outline" [routerLink]="['/loja/produto', d.id]">Ver produto</a>
+            </article>
+          }
+        </div>
       </section>
       <div class="editorial-line">
         <span>100% focada em whey</span><span>Encontre seu tipo</span><span>Escolha seu sabor</span>
@@ -172,21 +186,22 @@
           <div class="results">
             @if (!products().length) {
               <div class="status">
-                <img src="/icons/search.svg" alt="" width="32" />
-                <h2>
-                  {{
-                    view() === 'favorites'
-                      ? 'Nenhum favorito por aqui'
-                      : 'Não encontramos esse whey'
-                  }}
-                </h2>
-                <p>Experimente outro termo ou ajuste os filtros.</p>
-                <button class="outline" (click)="clear()">Limpar filtros</button>
+                @if (view() === 'favorites') {
+                  <img src="/icons/heart.svg" alt="" width="32" />
+                  <h2>Nenhum favorito por aqui</h2>
+                  <p>Toque no coração de um whey para guardá-lo nesta lista.</p>
+                  <a class="primary" routerLink="/loja">Explorar a loja</a>
+                } @else {
+                  <img src="/icons/search.svg" alt="" width="32" />
+                  <h2>Não encontramos esse whey</h2>
+                  <p>Experimente outro termo ou ajuste os filtros.</p>
+                  <button class="outline" (click)="clear()">Limpar filtros</button>
+                }
               </div>
             }
             <div class="product-grid">
               @for (p of products(); track p.id) {
-                <article class="product">
+                <article class="product" [attr.data-sabor]="saborClasse(p)">
                   <div class="product-photo">
                     <a [routerLink]="['/loja/produto', p.id]" [attr.aria-label]="'Ver ' + p.nome"
                       ><img
@@ -213,18 +228,18 @@
                     }
                   </div>
                   <div class="product-info">
-                    <span class="product-type">{{ p.categoria.nome }}</span
+                    <small class="marca">{{ p.marca?.nome || 'Marca não informada' }}</small
+                    ><span class="product-type">{{ p.categoria.nome }}</span
                     ><a class="product-name" [routerLink]="['/loja/produto', p.id]">{{ p.nome }}</a
                     ><span class="product-meta"
                       >{{ (flavor(p) | titlecase) || 'Sabor não informado' }} ·
                       {{ weight(p) || 'Peso não informado' }}</span
-                    ><small class="muted">Marca: {{ p.marca?.nome || 'não informada' }}</small
                     >@if (p.disponibilidade === 'ULTIMAS_UNIDADES') {
                       <small class="muted"><strong>Últimas unidades</strong></small>
                     }<strong class="price">{{ p.preco | currency: 'BRL' }}</strong
                     ><a class="variant-link" [routerLink]="['/loja/produto', p.id]"
                       >Ver opções <span aria-hidden="true">→</span></a
-                    >@if (!p.vendavel) {
+                    ><div class="card-foot">@if (!p.vendavel) {
                       <span class="unavailable-tag">Indisponível</span>
                       <button class="outline" type="button" (click)="state.favorite(p.id)" [attr.aria-label]="'Remover ' + p.nome + ' dos favoritos'">Remover</button>
                     } @else {
@@ -232,7 +247,7 @@
                         {{ podeComprar(p) ? 'Adicionar' : disponibilidade(p)
                         }}<img src="/icons/plus.svg" alt="" />
                       </button>
-                    }
+                    }</div>
                   </div>
                 </article>
               }

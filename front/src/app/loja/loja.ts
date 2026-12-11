@@ -83,6 +83,14 @@ export class Loja {
   readonly address = signal('');
   cep = '';
   readonly flavor = flavor;
+  /** Produto vendavel em destaque no hero (o primeiro da pagina atual). */
+  readonly destaque = computed(() => this.products().find((p) => p.vendavel) ?? null);
+  /** Classe da faixa de cor do sabor (tokens da proposta). */
+  saborClasse(p: ShopProduct): string {
+    const s = (flavor(p) ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    for (const k of ['chocolate', 'baunilha', 'morango', 'cookies', 'doce de leite']) if (s.includes(k)) return k.replaceAll(' ', '-');
+    return 'sem-sabor';
+  }
   readonly weight = weight;
   readonly podeComprar = podeComprar;
   readonly view = signal('catalog');

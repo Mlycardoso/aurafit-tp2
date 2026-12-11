@@ -724,7 +724,7 @@ footer {
   border-top: 1px solid #dce7df;
   padding: 44px max(24px, calc((100% - 1420px) / 2));
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
   gap: 30px;
   font-size: 12px;
 }
@@ -1087,4 +1087,98 @@ footer a:hover {
   footer {
     grid-template-columns: 1fr 1fr;
   }
+}
+
+/* ---------- Fase 3.5: estrutura da proposta (docs/design/proposta/) ---------- */
+.header-actions { gap: 6px; }
+.header-actions .icon-btn {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 4px 8px;
+  border-radius: var(--raio-1);
+  font-weight: 700;
+  font-size: 11px;
+  transition: background var(--motion-rapido) var(--ease);
+}
+.header-actions .icon-btn:hover { background: #f8ebee; color: var(--pink); }
+.header-actions .icon-btn img { width: 22px; height: 22px; }
+.header-actions .text-link { font-size: 12px; font-weight: 700; padding: 0 6px; }
+.header-actions .badge {
+  position: absolute;
+  top: 0;
+  right: 12px;
+  animation: aurafit-pulo var(--motion-base) var(--ease);
+}
+@keyframes aurafit-pulo { 50% { transform: scale(1.25); } }
+
+.hero {
+  height: auto;
+  min-height: 440px;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  background: #f0f3ec;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-3);
+  overflow: hidden;
+  width: min(1400px, calc(100% - 48px));
+  margin: 24px auto 0;
+}
+.hero .hero-copy { width: auto; margin: 0; align-self: center; padding: clamp(24px, 5vw, 64px); }
+.hero h1 { font-size: clamp(38px, 5vw, 64px); line-height: 1.02; letter-spacing: -0.04em; }
+.hero p { font-size: 18px; max-width: 40ch; }
+.hero-side {
+  background: var(--menta);
+  border-left: 1px solid var(--menta-forte);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px;
+}
+.hero-photo { mix-blend-mode: multiply; width: 44%; max-width: 230px; border-radius: var(--raio-2); }
+.hero-card {
+  background: var(--papel);
+  border-radius: var(--raio-2);
+  box-shadow: var(--sombra-2);
+  padding: 20px;
+  width: min(250px, 52%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: aurafit-surgir var(--motion-lento) var(--ease) 120ms both;
+}
+.hero-card-name { font-weight: 800; font-size: 17px; line-height: 1.25; }
+.hero-card .price { margin: 0; padding: 4px 0 8px; }
+.hero-card .outline { text-align: center; }
+.marca { font-size: 11px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: 0.06em; }
+
+.product {
+  background: var(--papel);
+  border-radius: var(--raio-2);
+  box-shadow: var(--sombra-1);
+  overflow: hidden;
+  height: 100%;
+  --sabor: var(--sem-sabor, #e8ece8);
+}
+.product[data-sabor='chocolate'] { --sabor: #ece1d7; }
+.product[data-sabor='baunilha'] { --sabor: #f5ebce; }
+.product[data-sabor='morango'] { --sabor: #f7e0e6; }
+.product[data-sabor='cookies'] { --sabor: #ebe4ef; }
+.product[data-sabor='doce-de-leite'] { --sabor: #f3dfca; }
+.product .product-photo { border: 0; border-radius: 0; background: var(--sabor); border-bottom: 6px solid color-mix(in srgb, var(--sabor) 70%, #52615a); }
+.product .product-info { padding: 14px 16px 16px; }
+.product .card-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.product .price { margin-top: 0; }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; width: calc(100% - 24px); }
+  .hero-side { border-left: 0; border-top: 1px solid var(--menta-forte); padding: 20px; }
+  .header-actions .icon-btn { min-width: 48px; }
+  .header-actions .icon-btn span { font-size: 10px; }
+}
+@media (max-width: 560px) {
+  .header-actions .text-link, .header-actions .account-action { display: none; }
 }
