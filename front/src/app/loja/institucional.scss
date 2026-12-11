@@ -1,0 +1,12 @@
+:host { display: block; background: var(--fundo, #f8f9f5); color: var(--texto, #292d2c); min-height: 100vh; }
+.institucional { width: min(760px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 64px; animation: aurafit-surgir var(--motion-lento) var(--ease) both; }
+.back { color: var(--primaria); font-weight: 700; text-decoration: none; display: inline-flex; min-height: 44px; align-items: center; }
+.eyebrow { margin: 16px 0 6px; color: var(--sucesso); font-size: 12px; font-weight: 800; letter-spacing: .14em; }
+h1 { margin: 0 0 8px; font-size: clamp(30px, 5vw, 44px); letter-spacing: -.04em; line-height: 1.05; }
+.resumo { margin: 0 0 24px; color: var(--suave); font-size: 18px; }
+section { background: var(--papel); border-radius: var(--raio-2); box-shadow: var(--sombra-1); padding: 20px 24px; margin-bottom: 14px; }
+h2 { margin: 0 0 8px; font-size: 19px; }
+section p { margin: 0; line-height: 1.6; }
+section p + p { margin-top: 8px; }
+.outras { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 28px; }
+.outras a { color: var(--primaria); font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }

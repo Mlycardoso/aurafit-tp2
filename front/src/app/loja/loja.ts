@@ -10,6 +10,8 @@ import { API_BASE_URL, AuthService } from '../auth/auth.service';
 import { OpcaoEntrega, Pedido, PedidoService, TipoEntrega } from '../pedidos/pedido.service';
 import { CarrinhoValidado, ConsultaVitrine, CotacaoFrete, CupomValidado, FiltrosVitrine, ItemValidado, Ordem, VitrineService } from './vitrine.service';
 import { PagamentoPedido } from './pagamento-pedido';
+import { RaioXProduto } from './raio-x';
+import { SelecaoComparador } from './ferramentas';
 import { getApiError } from '../shared/api-error';
 import { AdminBarra } from './admin-barra';
 import { ProdutoSugestoes } from './produto-sugestoes';
@@ -34,7 +36,7 @@ function idPositivo(valor: string | null): number | null {
 
 @Component({
   selector: 'app-loja',
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, DecimalPipe, TitleCasePipe, AdminBarra, ProdutoSugestoes, TabelaNutricional, ComposicaoProduto, PagamentoPedido],
+  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, DecimalPipe, TitleCasePipe, AdminBarra, ProdutoSugestoes, TabelaNutricional, ComposicaoProduto, PagamentoPedido, RaioXProduto],
   templateUrl: './loja.html',
   styleUrl: './loja.scss',
 })
@@ -83,6 +85,7 @@ export class Loja {
   readonly address = signal('');
   cep = '';
   readonly flavor = flavor;
+  protected readonly comparar = inject(SelecaoComparador);
   /** Produto vendavel em destaque no hero (o primeiro da pagina atual). */
   readonly destaque = computed(() => this.products().find((p) => p.vendavel) ?? null);
   /** Classe da faixa de cor do sabor (tokens da proposta). */

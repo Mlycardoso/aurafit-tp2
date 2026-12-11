@@ -46,6 +46,7 @@
         {{ type.nome }}
       </button>
     }
+    <a class="tool-link" routerLink="/loja/calculadora">Calculadora</a><a class="tool-link" routerLink="/loja/comparar">Comparador@if (comparar.ids().length) { ({{ comparar.ids().length }}) }</a>
   </nav>
   <main id="conteudo" tabindex="-1">
     @if (view() === 'catalog' && !query() && !category()) {
@@ -56,7 +57,7 @@
           <p>Compare tipo, sabor, peso e preço e encontre o pote que combina com a sua rotina.</p>
           <a class="primary" href="#catalogo" (click)="scrollTo('catalogo', $event)"
             >Explorar a vitrine <img src="/icons/arrow-up-right.svg" alt="" /></a
-          ><small>Concentrado, isolado, hidrolisado e blends.</small>
+          ><a class="hero-secundario" routerLink="/loja/calculadora">Calcular minha proteína</a><small>Concentrado, isolado, hidrolisado e blends.</small>
         </div>
         <div class="hero-side">
           <img class="hero-photo" src="/whey-pouch.png" alt="" />
@@ -239,7 +240,7 @@
                     }<strong class="price">{{ p.preco | currency: 'BRL' }}</strong
                     ><a class="variant-link" [routerLink]="['/loja/produto', p.id]"
                       >Ver opções <span aria-hidden="true">→</span></a
-                    ><div class="card-foot">@if (!p.vendavel) {
+                    ><div class="card-foot"><button type="button" class="compare-toggle" [attr.aria-pressed]="comparar.ids().includes(p.id)" (click)="comparar.alternar(p.id)">{{ comparar.ids().includes(p.id) ? "✓ Na comparação" : "Comparar" }}</button>@if (!p.vendavel) {
                       <span class="unavailable-tag">Indisponível</span>
                       <button class="outline" type="button" (click)="state.favorite(p.id)" [attr.aria-label]="'Remover ' + p.nome + ' dos favoritos'">Remover</button>
                     } @else {
@@ -374,6 +375,7 @@
                   <p class="muted">{{ opcoesEntregaErro() }}</p>
                 }
               </div>
+              <app-raio-x [preco]="p.preco" [pesoGramas]="p.pesoGramas" [nutricao]="p.nutricao" />
               <details>
                 <summary>Informações do produto</summary>
                 <p>{{ p.descricao || 'Descrição não informada.' }}</p>

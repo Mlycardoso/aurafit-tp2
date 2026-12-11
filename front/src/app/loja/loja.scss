@@ -1182,3 +1182,7 @@ footer a:hover {
 @media (max-width: 560px) {
   .header-actions .text-link, .header-actions .account-action { display: none; }
 }
+.hero-secundario { display: inline-flex; align-items: center; min-height: 44px; margin-left: 16px; font-weight: 800; color: var(--pink); text-decoration: underline; text-underline-offset: 4px; }
+.types .tool-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 700; color: var(--sucesso); }
+.compare-toggle { min-height: 40px; border: 1px solid var(--borda-controle); border-radius: var(--raio-1); background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+.compare-toggle[aria-pressed='true'] { background: var(--menta); border-color: var(--sucesso); color: var(--sucesso); }
