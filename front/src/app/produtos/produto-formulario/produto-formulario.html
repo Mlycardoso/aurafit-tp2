@@ -42,6 +42,7 @@
         <div class="field"><label for="pesoGramas">Peso líquido (g)</label>
           <input id="pesoGramas" type="number" formControlName="pesoGramas" min="1" max="2147483647" step="1" placeholder="Ex.: 900" />
           @if (form.controls.pesoGramas.touched && form.controls.pesoGramas.invalid) { <small class="field-error">Informe um peso inteiro e positivo em gramas.</small> }
+          @else if (!form.controls.pesoGramas.value) { <small>Sem o peso, o produto não é vendido: o frete é calculado pelo peso.</small> }
         </div>
         <div class="field"><label for="sabor">Sabor</label>
           <input id="sabor" formControlName="sabor" maxlength="60" placeholder="Ex.: Chocolate ou Sem sabor" />

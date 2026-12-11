@@ -18,7 +18,6 @@ import br.unitins.tp2.model.Pedido;
 import br.unitins.tp2.model.Perfil;
 import br.unitins.tp2.model.Produto;
 import br.unitins.tp2.model.StatusPedido;
-import br.unitins.tp2.model.TipoEntrega;
 import br.unitins.tp2.model.Usuario;
 import br.unitins.tp2.exception.ConflitoException;
 import br.unitins.tp2.exception.UnprocessableException;
@@ -44,6 +43,7 @@ public class PedidoService {
     @Inject UsuarioRepository usuarios;
     @Inject EntityManager entityManager;
     @Inject EmailOutboxService emails;
+    @Inject FreteService fretes;
 
     /** Mesmo limite da vitrine e do carrinho (`aurafit.loja.limite-por-item`), somando linhas repetidas do mesmo produto. */
     @ConfigProperty(name = "aurafit.loja.limite-por-item", defaultValue = "10")
@@ -63,8 +63,6 @@ public class PedidoService {
         pedido.dataHora = OffsetDateTime.now();
         pedido.status = StatusPedido.PENDENTE;
         pedido.tipoEntrega = request.tipoEntrega();
-        pedido.frete = request.tipoEntrega().getFrete();
-        pedido.prazoEntrega = request.tipoEntrega().prazoAPartirDe(LocalDate.now());
         pedido.nomeCliente = cliente.nome;
         pedido.cep = cliente.cep;
         pedido.logradouro = cliente.logradouro;
@@ -74,10 +72,14 @@ public class PedidoService {
         pedido.municipio = cliente.municipio.nome;
         pedido.estado = cliente.municipio.estado.sigla;
         BigDecimal subtotal = BigDecimal.ZERO;
+        long peso = 0;
         for (PedidoDTOs.ItemRequest requestItem : request.itens()) {
             Produto produto = entityManager.find(Produto.class, requestItem.produtoId(), LockModeType.PESSIMISTIC_WRITE);
             if (produto == null || !produto.estaAVenda())
                 throw new UnprocessableException("Um ou mais produtos não estão disponíveis para compra.");
+            if (!produto.temPeso())
+                throw new UnprocessableException(FreteService.SEM_PESO + " (" + produto.getNome() + ")");
+            peso += (long) produto.getPesoGramas() * requestItem.quantidade();
             if (requestItem.quantidade() > produto.getEstoque())
                 throw new UnprocessableException("Estoque insuficiente para " + produto.getNome() + ". Diminua a quantidade e tente novamente.");
             produto.setEstoque(produto.getEstoque() - requestItem.quantidade());
@@ -93,6 +95,11 @@ public class PedidoService {
         }
         pedido.subtotal = subtotal;
         pedido.desconto = BigDecimal.ZERO;
+        pedido.pesoTotalGramas = FreteService.pesoTotal(peso);
+        // Frete e prazo da tabela (V11) pela UF do endereco do cliente; gravados no pedido como snapshot.
+        var opcao = fretes.opcao(pedido.estado, pedido.pesoTotalGramas, subtotal.subtract(pedido.desconto), request.tipoEntrega());
+        pedido.frete = opcao.frete();
+        pedido.prazoEntrega = opcao.prazoEstimado();
         pedido.total = subtotal.subtract(pedido.desconto).add(pedido.frete);
         pedidos.persistAndFlush(pedido);
         emails.registrar(TipoEmail.PEDIDO_CONFIRMADO, cliente.email, cliente.nome,
@@ -190,11 +197,13 @@ public class PedidoService {
         return usuarios.find("keycloakId", subject).firstResultOptional().orElseThrow(() -> new NotFoundException("Usuário AuraFit não encontrado."));
     }
 
-    /** Opcoes de entrega para o checkout, com o prazo estimado a partir de hoje. */
+    /**
+     * Opcoes de entrega sem CEP (faixas nacionais, 1 unidade minima de peso), com o prazo a partir de hoje. O valor
+     * cobrado vem da UF do endereco e do peso do pedido; a cotacao por CEP e o POST /vitrine/frete.
+     */
     public List<PedidoDTOs.OpcaoEntrega> opcoesEntrega() {
-        LocalDate hoje = LocalDate.now();
-        return java.util.Arrays.stream(TipoEntrega.values())
-                .map(t -> new PedidoDTOs.OpcaoEntrega(t, t.getNome(), t.getFrete(), t.getDiasUteis(), t.prazoAPartirDe(hoje)))
+        return fretes.opcoes(null, 1, null).stream()
+                .map(o -> new PedidoDTOs.OpcaoEntrega(o.tipo(), o.nome(), o.frete(), o.diasUteis(), o.prazoEstimado()))
                 .toList();
     }
 

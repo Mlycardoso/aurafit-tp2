@@ -279,6 +279,13 @@ tbody tr:hover {
   color: #687181;
 }
 
+/* Produto ativo sem peso: fica fora da loja (o frete depende do peso). */
+.badge.warning {
+  background: #fff1d5;
+  color: #75551a;
+  margin-top: 6px;
+}
+
 .empty-state,
 .loading-state {
   color: #687181;

@@ -4,10 +4,13 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+import br.unitins.tp2.dto.FreteDTOs;
 import br.unitins.tp2.dto.PageResponse;
 import br.unitins.tp2.dto.VitrineDTOs;
 import br.unitins.tp2.exception.ValidationException;
+import br.unitins.tp2.service.FreteService;
 import br.unitins.tp2.service.VitrineService;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -39,6 +42,9 @@ public class VitrineResource {
 
     @Inject
     VitrineService service;
+
+    @Inject
+    FreteService fretes;
 
     @GET
     @Path("/produtos")
@@ -77,6 +83,21 @@ public class VitrineResource {
     public VitrineDTOs.CarrinhoValidado validarCarrinho(
             @NotNull(message = "Informe os itens do carrinho.") @Valid VitrineDTOs.CarrinhoRequest request) {
         return service.validarCarrinho(request);
+    }
+
+    /** Cotacao do carrinho pelo CEP (so a UF e usada). Limitada por IP no Nginx, como a consulta de CEP. */
+    @POST
+    @Path("/frete")
+    public FreteDTOs.Cotacao cotarFrete(@NotNull(message = "Informe o CEP e os itens.") @Valid FreteDTOs.CotacaoRequest request) {
+        return fretes.cotar(request.cep(), request.itens());
+    }
+
+    /** Cotacao de 1 unidade na pagina do produto. Limitada por IP no Nginx. */
+    @GET
+    @Path("/produtos/{id}/frete")
+    public FreteDTOs.Cotacao cotarFreteProduto(@PathParam("id") long id,
+            @QueryParam("cep") @NotBlank(message = "Informe o CEP.") @Size(max = 9, message = "CEP inválido.") String cep) {
+        return fretes.cotarProduto(id, cep);
     }
 
     private static List<Long> ids(String valor) {

@@ -36,4 +36,20 @@ describe('ProdutoLista', () => {
     expect(filtrada.request.params.get('page')).toBe('0');
     filtrada.flush(vazio);
   });
+
+  it('avisa que produto ativo sem peso fica fora da loja', async () => {
+    const fixture = TestBed.createComponent(ProdutoLista);
+    await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+    const base = { preco: 100, estoque: 5, categoria: { id: 1, nome: 'Whey' }, fornecedores: [] };
+    http.expectOne((req) => req.url.endsWith('/produtos')).flush({ ...vazio, totalItems: 3, totalPages: 1, items: [
+      { ...base, id: 1, nome: 'Com peso', ativo: true, pesoGramas: 900 },
+      { ...base, id: 2, nome: 'Sem peso', ativo: true, pesoGramas: null },
+      { ...base, id: 3, nome: 'Inativo sem peso', ativo: false, pesoGramas: null },
+    ] });
+    fixture.detectChanges();
+    const linhas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr')];
+    expect(linhas.map((tr) => tr.querySelector('.badge.warning')?.textContent?.trim() ?? null))
+      .toEqual([null, 'Sem peso: fora da loja', null]);
+  });
 });

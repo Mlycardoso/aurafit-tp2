@@ -269,6 +269,62 @@ class PedidoServiceTest {
     }
 
     @Test @TestTransaction
+    void produtoSemPesoNaoEVendido() {
+        Fixture fixture = fixture(10);
+        fixture.produto.setPesoGramas(null);
+        em.flush();
+        var erro = assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> comprar(fixture, 1));
+        assertTrue(((String) erro.getResponse().getEntity()).startsWith(FreteService.SEM_PESO));
+        assertEquals(10, fixture.produto.getEstoque());
+    }
+
+    @Test @TestTransaction
+    void freteVemDaFaixaDaUfDoEnderecoEFicaGratisAcimaDoLimite() {
+        Fixture fixture = fixture(10); // CEP 01001000 = SP, produto de 900 g a R$ 100,00
+        faixa("SP", 0, 1000, TipoEntrega.NORMAL, "9.90", 3);
+        faixa("SP", 1001, 5000, TipoEntrega.NORMAL, "19.90", 4);
+        var umaUnidade = comprar(fixture, 1); // 900 g: primeira faixa de SP
+        assertEquals(new BigDecimal("9.90"), umaUnidade.frete());
+        assertEquals(new BigDecimal("109.90"), umaUnidade.total());
+        assertEquals(FreteService.prazo(LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")), 3), umaUnidade.prazoEntrega());
+        var duasUnidades = pedidos.findById(comprar(fixture, 2).id()); // 1800 g: segunda faixa
+        assertEquals(1800, duasUnidades.pesoTotalGramas);
+        assertEquals(new BigDecimal("19.90"), duasUnidades.frete);
+        // RAPIDA nao tem faixa em SP: vale a nacional.
+        var rapida = service.create(new PedidoDTOs.CreateRequest(TipoEntrega.RAPIDA,
+                List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 1))), context(fixture.subject));
+        assertEquals(new BigDecimal("29.90"), rapida.frete());
+        // Frete gratis so para NORMAL, a partir de R$ 300,00 de produtos.
+        var config = em.find(br.unitins.tp2.model.FreteConfig.class, br.unitins.tp2.model.FreteConfig.ID);
+        if (config == null) { config = new br.unitins.tp2.model.FreteConfig(); em.persist(config); }
+        config.gratisAPartirDe = new BigDecimal("300.00");
+        config.gratisTipoEntrega = TipoEntrega.NORMAL;
+        em.flush();
+        assertEquals(new BigDecimal("19.90"), comprar(fixture, 2).frete()); // R$ 200,00: abaixo do limite
+        var gratis = comprar(fixture, 3); // R$ 300,00
+        assertEquals(0, BigDecimal.ZERO.compareTo(gratis.frete()));
+        assertEquals(0, new BigDecimal("300.00").compareTo(gratis.total()));
+    }
+
+    @Test @TestTransaction
+    void ufSemFaixaQueAtendaOPesoRecusaOPedido() {
+        Fixture fixture = fixture(10);
+        em.createQuery("update FaixaFrete f set f.ativo = false where f.uf is null and f.tipoEntrega = :t")
+                .setParameter("t", TipoEntrega.RAPIDA).executeUpdate();
+        var erro = assertThrows(br.unitins.tp2.exception.UnprocessableException.class,
+                () -> service.create(new PedidoDTOs.CreateRequest(TipoEntrega.RAPIDA,
+                        List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 1))), context(fixture.subject)));
+        assertTrue(((String) erro.getResponse().getEntity()).contains("não está disponível para o seu endereço"));
+    }
+
+    private void faixa(String uf, int min, int max, TipoEntrega tipo, String valor, int dias) {
+        var f = new br.unitins.tp2.model.FaixaFrete();
+        f.uf = uf; f.pesoMinG = min; f.pesoMaxG = max; f.tipoEntrega = tipo; f.valor = new BigDecimal(valor); f.diasUteis = dias;
+        em.persist(f);
+        em.flush();
+    }
+
+    @Test @TestTransaction
     void meusPedidosSaoPaginadosDoMaisRecente() {
         Fixture fixture = fixture(10);
         var primeiro = comprar(fixture, 1);
@@ -325,7 +381,7 @@ class PedidoServiceTest {
         Usuario user = new Usuario(); user.nome = client.nome; user.email = client.email; user.ativo = true;
         user.keycloakId = subject; user.cliente = client; user.perfis.add(Perfil.CLIENTE); em.persist(user);
         Produto product = new Produto(); product.setNome("Chocolate snapshot " + subject.substring(0, 8)); product.setSku("T-" + subject.substring(0, 8));
-        product.setPreco(new BigDecimal("100.00")); product.setEstoque(stock); product.setAtivo(true);
+        product.setPreco(new BigDecimal("100.00")); product.setEstoque(stock); product.setAtivo(true); product.setPesoGramas(900);
         product.setCategoria(categorias.findAll().firstResult()); em.persist(product);
         em.flush();
         return new Fixture(subject, client, product);

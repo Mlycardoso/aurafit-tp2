@@ -52,7 +52,11 @@
             <td>{{ item.categoria.nome }}</td>
             <td>{{ item.preco | currency: 'BRL' }}</td>
             <td>{{ item.estoque }} un.</td>
-            <td><span class="badge" [class.active]="item.ativo" [class.inactive]="!item.ativo">{{ item.ativo ? 'Ativo' : 'Inativo' }}</span></td>
+            <td><span class="badge" [class.active]="item.ativo" [class.inactive]="!item.ativo">{{ item.ativo ? 'Ativo' : 'Inativo' }}</span>
+              @if (item.ativo && !item.pesoGramas) {
+                <span class="badge warning" title="Sem peso não há como calcular o frete. Cadastre o peso para vender.">Sem peso: fora da loja</span>
+              }
+            </td>
             <td>
               <div class="actions">
                 <a class="icon-button" [routerLink]="['/admin/produtos/editar', item.id]" title="Editar produto"><img src="icons/pencil.svg" alt="Editar" /></a>

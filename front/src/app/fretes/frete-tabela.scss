@@ -1,0 +1,17 @@
+:host { display: block; }
+
+.alert.success { background: #eef8f2; border-color: #b8dfc7; color: #1f5e3a; }
+.alert.warning { background: #fff8e8; border-color: #f1d9a0; color: #6b4e12; }
+.avisos-frete { flex-wrap: wrap; }
+.avisos-frete ul { flex: 1 1 260px; margin: 0; padding-left: 18px; line-height: 1.5; }
+.avisos-frete a { color: inherit; font-weight: 700; }
+
+.form-panel { margin-bottom: 18px; }
+.form-panel h2 { margin: 0 0 6px; font-size: 17px; color: #20242d; }
+.ajuda { margin: 0 0 18px; color: #687181; font-size: 13px; }
+.field-error { display: block; margin-top: 10px; }
+
+tr.editando { background: #fff5f8; }
+td { white-space: nowrap; }
+
+.empty-state .btn { margin-left: 10px; }

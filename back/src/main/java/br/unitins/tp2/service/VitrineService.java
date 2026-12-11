@@ -173,7 +173,7 @@ public class VitrineService {
 
     /** {@code detalhe}: inclui ingredientes e alergenos (colecao lazy, lida so no detalhe). */
     private ProdutoVitrine paraVitrine(Produto produto, ProdutoNutricao nutricao, boolean detalhe) {
-        boolean vendavel = produto.estaAVenda();
+        boolean vendavel = produto.estaAVenda() && produto.temPeso();
         Disponibilidade disponibilidade = disponibilidade(produto, vendavel);
         boolean compravel = disponibilidade == Disponibilidade.DISPONIVEL || disponibilidade == Disponibilidade.ULTIMAS_UNIDADES;
         return new ProdutoVitrine(produto.getId(), produto.getNome(), produto.getDescricao(), produto.getPreco(),
@@ -211,6 +211,7 @@ public class VitrineService {
     private String motivoRecusa(Produto produto, int quantidade) {
         if (produto == null) return "Produto não encontrado.";
         if (!produto.estaAVenda()) return "Produto indisponível no momento.";
+        if (!produto.temPeso()) return "Frete indisponível para este produto: peso não cadastrado.";
         int estoque = produto.getEstoque() == null ? 0 : produto.getEstoque();
         if (estoque <= 0) return "Produto esgotado.";
         if (quantidade > limitePorItem) return "Limite de " + limitePorItem + " unidades por produto.";

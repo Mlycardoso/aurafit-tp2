@@ -159,4 +159,9 @@ public class Produto extends DefaultEntity {
                 && categoria != null && Boolean.TRUE.equals(categoria.getAtivo())
                 && (marca == null || Boolean.TRUE.equals(marca.getAtivo()));
     }
+
+    /** Sem peso nao ha como calcular o frete por faixa: o produto fica fora de venda ate o admin cadastrar o peso. */
+    public boolean temPeso() {
+        return pesoGramas != null && pesoGramas > 0;
+    }
 }

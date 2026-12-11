@@ -62,5 +62,5 @@
 - Produtos possuem SKU, sabor e peso em gramas; inativacao preserva dados e vinculos. Nao reintroduza exclusao fisica como comportamento comum.
 - Pedidos preservam o historico por snapshot; nao recalcule pedidos antigos a partir do cadastro atual.
 - Carrinho e favoritos ficam no navegador e nao sao sincronizados com a conta.
-- Frete e prazo sao regras fixas do back-end (NORMAL e RAPIDA); nao existe cotacao de transportadora. A Fase 2.6 troca isso por uma tabela do back-end por regiao/UF e faixa de peso (com frete gratis configuravel), ainda sem transportadora.
+- Frete e prazo vem de uma tabela do back-end por UF e faixa de peso (NORMAL e RAPIDA, com frete gratis configuravel, V11); nao existe cotacao de transportadora. Produto sem peso nao e vendido.
 - Antes de declarar um fluxo pronto, examine seus testes e valide a alteracao; existencia de arquivos ou dependencias nao basta.

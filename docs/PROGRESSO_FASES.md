@@ -99,6 +99,15 @@ Não perguntar de novo.
   9. cancelamento e reembolso no admin;
   10. docs.
 
+**Andamento:**
+- Commit 3 (V11, frete e admin), em 10/12:
+  - tabela `faixa_frete` (UF ou nacional, faixa de peso, tipo) e `frete_config` (frete grátis, desligado);
+  - o pedido usa a UF do cadastro e o peso total; produto sem peso não é vendido;
+  - cotação pública `POST /vitrine/frete` e `GET /vitrine/produtos/{id}/frete`, com a zona `aurafit_cep` do Nginx;
+  - tela `/admin/fretes` e aviso "Sem peso: fora da loja" na lista de produtos;
+  - V11 aplicada na VPS (backup `backups/20261210-212623`) e e2e pelo Nginx com o ViaCEP real.
+- O checkout ainda mostra as faixas nacionais de `GET /pedidos/opcoes-entrega`. A cotação por CEP entra na tela no commit 7. Até lá, uma faixa de UF cadastrada no admin muda o valor cobrado sem aparecer antes no checkout.
+
 **Pendências herdadas da 2.5:**
 - **Reteste da DLQ com os usuários próprios (feito em 10/12, commit 1):**
   - com o SMTP parado, um evento fictício foi para a DLQ depois das novas tentativas;
@@ -126,7 +135,7 @@ Não perguntar de novo.
 
 ## Fase 3: acréscimo (decidido em 10/12/2026)
 
-- **3.0 Limite por IP na consulta pública de CEP** (`/api/clientes/cep/` e `/api/fornecedores/cep/`), no começo da fase: zona própria no Nginx (sugestão: 30 por minuto por IP, burst de 10, `limit_req_status 429`), separada de `aurafit_auth` e `aurafit_refresh`. No front, um 429 do CEP mostra a mesma mensagem amigável do 503 e mantém os dados do formulário.
+- **3.0 Limite por IP na consulta pública de CEP** (`/api/clientes/cep/` e `/api/fornecedores/cep/`), no começo da fase: usar a zona `aurafit_cep` do Nginx, criada na 2.6 (commit 3) para a cotação de frete (30 por minuto por IP, burst de 10, `limit_req_status 429`), separada de `aurafit_auth` e `aurafit_refresh`. No front, um 429 do CEP mostra a mesma mensagem amigável do 503 e mantém os dados do formulário.
 - **Páginas institucionais:** Termos de uso, Política de privacidade (LGPD), Trocas e devoluções, FAQ e Contato; aviso de cookies com recusa dos não essenciais; links no rodapé e no sitemap.
 
 ## Fase 4: acréscimo (decidido em 10/12/2026) — avaliações de compradores
