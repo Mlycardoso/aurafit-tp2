@@ -140,4 +140,14 @@ class MercadoPagoGatewayTest {
         assertThrows(ConflitoException.class, () -> gateway.cancelar("ORD05", UUID.randomUUID()));
         assertThrows(IllegalArgumentException.class, () -> gateway.consultar("../admin"));
     }
+
+    @Test
+    void reembolsaOrderComChaveDeIdempotencia() {
+        status = 200;
+        resposta = "{\"id\":\"ORD06\",\"status\":\"refunded\",\"transactions\":{\"payments\":[{}]}}";
+        UUID chave = UUID.randomUUID();
+        var resultado = gateway.reembolsar("ORD06", chave);
+        assertEquals(StatusPagamento.REEMBOLSADO, resultado.status());
+        assertTrue(recebidos.get(0).startsWith("POST /v1/orders/ORD06/refund key=" + chave));
+    }
 }

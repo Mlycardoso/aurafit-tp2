@@ -69,6 +69,7 @@ import jakarta.ws.rs.core.SecurityContext;
 @QuarkusTest
 class PagamentoServiceTest {
     @Inject PagamentoService service;
+    @Inject DashboardService dashboard;
     @Inject PedidoService pedidos;
     @Inject GatewaySimulado simulado;
     @Inject ClienteService clienteService;
@@ -281,6 +282,45 @@ class PagamentoServiceTest {
                 assertThrows(ConflitoException.class, () -> service.cancelar(pedido.id(), ctx(f))).getMessage());
     }
 
+    @Test
+    void adminReembolsaUmaVezDevolveEstoqueELiberaCupom() {
+        Fixture f = fixture(4);
+        String codigo = cupom(TipoCupom.PERCENTUAL, "5", null, null);
+        var pedido = comprar(f, 2, codigo);
+        service.pagar(pedido.id(), cartao("master", "3311", 1, "APRO Maria Teste"), ctx(f));
+        QuarkusTransaction.requiringNew().run(() -> {
+            Usuario admin = em.createQuery("from Usuario where keycloakId = :s", Usuario.class)
+                    .setParameter("s", f.subject).getSingleResult();
+            admin.perfis.add(Perfil.ADMIN);
+        });
+
+        var reembolsado = service.reembolsar(pedido.id(), adminCtx(f));
+        assertEquals(StatusPedido.CANCELADO, reembolsado.statusPedido());
+        assertEquals(StatusPagamento.REEMBOLSADO, reembolsado.pagamento().status());
+        assertNotNull(reembolsado.pagamento().reembolsadoEm());
+        assertEquals("Cliente Pagamento Teste", reembolsado.pagamento().reembolsadoPor());
+        assertEquals(4, estoque(f));
+        assertEquals(StatusCupomUso.LIBERADO, uso(pedido.id()).status);
+        assertEquals(1, emails(f, TipoEmail.PEDIDO_CANCELADO).size());
+        assertTrue(emails(f, TipoEmail.PEDIDO_CANCELADO).get(0).payload.contains("REEMBOLSADO"));
+        assertThrows(ConflitoException.class, () -> service.reembolsar(pedido.id(), adminCtx(f)));
+        assertEquals(4, estoque(f), "repetir não devolve o estoque novamente");
+        assertEquals(1, emails(f, TipoEmail.PEDIDO_CANCELADO).size(), "repetir não duplica o e-mail");
+    }
+
+    @Test
+    void dashboardContaVendaAprovadaEListaPedidoMaisRecente() {
+        var antes = dashboard.obter();
+        Fixture f = fixture(3);
+        var pedido = comprar(f, 1, null);
+        service.pagar(pedido.id(), cartao("master", "3311", 1, "APRO Maria Teste"), ctx(f));
+        var depois = dashboard.obter();
+        assertEquals(antes.pedidosHoje() + 1, depois.pedidosHoje());
+        assertEquals(antes.pedidosMes() + 1, depois.pedidosMes());
+        assertTrue(depois.vendasHoje().compareTo(antes.vendasHoje()) > 0);
+        assertTrue(depois.ultimosPedidos().stream().anyMatch(p -> p.id() == pedido.id()));
+    }
+
     // ---------------------------------------------------------------- concorrencia
 
     @Test
@@ -427,6 +467,16 @@ class PagamentoServiceTest {
             private final Principal principal = () -> f.subject;
             @Override public Principal getUserPrincipal() { return principal; }
             @Override public boolean isUserInRole(String role) { return "CLIENTE".equals(role); }
+            @Override public boolean isSecure() { return true; }
+            @Override public String getAuthenticationScheme() { return "Bearer"; }
+        };
+    }
+
+    private static SecurityContext adminCtx(Fixture f) {
+        return new SecurityContext() {
+            private final Principal principal = () -> f.subject;
+            @Override public Principal getUserPrincipal() { return principal; }
+            @Override public boolean isUserInRole(String role) { return "ADMIN".equals(role); }
             @Override public boolean isSecure() { return true; }
             @Override public String getAuthenticationScheme() { return "Bearer"; }
         };

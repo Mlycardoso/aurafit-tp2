@@ -209,6 +209,78 @@ public class PagamentoService {
         return QuarkusTransaction.requiringNew().call(() -> situacao(pedidoDoCliente(pedidoId, subject, false), null));
     }
 
+    private record Reembolso(long pagamentoId, String orderId, UUID chave) {}
+
+    /** Reembolso total solicitado pelo ADMIN. A chamada externa ocorre sem manter a transacao/lock do pedido. */
+    public PagamentoDTOs.Situacao reembolsar(long pedidoId, SecurityContext context) {
+        String subject = subject(context);
+        Reembolso preparo = QuarkusTransaction.requiringNew().call(() -> {
+            Pedido pedido = entityManager.find(Pedido.class, pedidoId, LockModeType.PESSIMISTIC_WRITE);
+            if (pedido == null) throw new NotFoundException(NAO_ENCONTRADO);
+            if (pedido.status == StatusPedido.ENVIADO)
+                throw new ConflitoException("Pedidos enviados não podem ser reembolsados por esta tela.");
+            if (pedido.status != StatusPedido.PAGO)
+                throw new ConflitoException("Somente pedidos pagos podem ser reembolsados.");
+            Pagamento pagamento = pagamentos.ultimo(pedidoId)
+                    .orElseThrow(() -> new ConflitoException("O pedido não possui pagamento para reembolsar."));
+            entityManager.lock(pagamento, LockModeType.PESSIMISTIC_WRITE);
+            entityManager.refresh(pagamento);
+            if (pagamento.status == StatusPagamento.REEMBOLSADO)
+                throw new ConflitoException("Este pedido já foi reembolsado.");
+            if (pagamento.status != StatusPagamento.APROVADO || pagamento.gatewayOrderId == null)
+                throw new ConflitoException("O pagamento não está aprovado para reembolso.");
+            if (pagamento.reembolsoIdempotencyKey == null)
+                pagamento.reembolsoIdempotencyKey = UUID.randomUUID();
+            pagamento.reembolsoProcessando = true;
+            entityManager.flush();
+            return new Reembolso(pagamento.id, pagamento.gatewayOrderId, pagamento.reembolsoIdempotencyKey);
+        });
+
+        GatewayPagamento.Resultado resultado;
+        try {
+            resultado = gateway.reembolsar(preparo.orderId(), preparo.chave());
+        } catch (ConflitoException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            LOG.warnf("Gateway sem resposta ao reembolsar o pagamento %d (%s).", preparo.pagamentoId(), e.getClass().getSimpleName());
+            throw ServicoExternoException.indisponivel("Não foi possível confirmar o reembolso agora. Tente novamente.");
+        }
+        if (resultado == null || resultado.status() != StatusPagamento.REEMBOLSADO)
+            throw ServicoExternoException.indisponivel("O gateway ainda não confirmou o reembolso. Tente novamente.");
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Long idPedido = entityManager.createQuery("select p.pedido.id from Pagamento p where p.id = :id", Long.class)
+                    .setParameter("id", preparo.pagamentoId()).getSingleResult();
+            Pedido pedido = entityManager.find(Pedido.class, idPedido, LockModeType.PESSIMISTIC_WRITE);
+            Pagamento pagamento = entityManager.find(Pagamento.class, preparo.pagamentoId(), LockModeType.PESSIMISTIC_WRITE);
+            entityManager.refresh(pagamento);
+            if (pagamento.status == StatusPagamento.REEMBOLSADO) return;
+            if (pedido.status != StatusPedido.PAGO || !pagamento.reembolsoProcessando)
+                throw new ConflitoException("O pedido mudou durante o reembolso. Atualize a página.");
+            Usuario admin = usuarios.find("keycloakId", subject).firstResultOptional()
+                    .orElseThrow(() -> new NotFoundException("Usuário AuraFit não encontrado."));
+            pagamento.status = StatusPagamento.REEMBOLSADO;
+            pagamento.reembolsadoEm = agora();
+            pagamento.reembolsadoPor = admin;
+            pagamento.reembolsoProcessando = false;
+            pedido.status = StatusPedido.CANCELADO;
+            for (ItemPedido item : pedido.itens) {
+                if (item.produto == null) continue;
+                Produto produto = entityManager.find(Produto.class, item.produto.getId(), LockModeType.PESSIMISTIC_WRITE);
+                if (produto != null) produto.setEstoque(produto.getEstoque() + item.quantidade);
+            }
+            usosCupom.doPedido(pedidoId).ifPresent(u -> u.status = StatusCupomUso.LIBERADO);
+            emails.registrar(TipoEmail.PEDIDO_CANCELADO, pedido.cliente.email, pedido.nomeCliente,
+                    new EmailEventos.PedidoCancelado(emails.resumo(pedido), "REEMBOLSADO"));
+        });
+        return QuarkusTransaction.requiringNew().call(() -> situacaoAdmin(pedidoId));
+    }
+
+    private PagamentoDTOs.Situacao situacaoAdmin(long pedidoId) {
+        Pedido pedido = entityManager.find(Pedido.class, pedidoId);
+        return situacao(pedido, null);
+    }
+
     // ---------------------------------------------------------------- administracao
 
     /** So no modo demonstracao: o ADMIN marca como pago o boleto pendente do pedido (no sandbox, quem paga e o cliente). */
@@ -239,6 +311,13 @@ public class PagamentoService {
             Duration espera = p.status == StatusPagamento.PROCESSANDO ? PROCESSANDO_PARADO : PENDENTE_CONSULTA;
             if (p.atualizadoEm.isAfter(agora.minus(espera))) continue;
             if (atualizar(p.id, p.status, p.gatewayOrderId)) consultados++;
+        }
+        List<Long> reembolsosPendentes = QuarkusTransaction.requiringNew().call(() -> entityManager.createQuery(
+                "select p.id from Pagamento p where p.reembolsoProcessando = true and p.status = :status order by p.atualizadoEm",
+                Long.class).setParameter("status", StatusPagamento.APROVADO).setMaxResults(LOTE).getResultList());
+        for (Long id : reembolsosPendentes) {
+            try { reembolsarAprovacaoTardia(id); }
+            catch (RuntimeException e) { LOG.warnf("Reembolso automatico do pagamento %d sera repetido (%s).", id, e.getClass().getSimpleName()); }
         }
         return consultados;
     }
@@ -280,6 +359,7 @@ public class PagamentoService {
             return false;
         }
         QuarkusTransaction.requiringNew().run(() -> aplicar(pagamentoId, resultado));
+        reembolsarAprovacaoTardia(pagamentoId);
         return true;
     }
 
@@ -311,6 +391,15 @@ public class PagamentoService {
         pagamento.atualizadoEm = agora;
         StatusPagamento anterior = pagamento.status;
         if (!anterior.emAberto()) {
+            if (r.status() == StatusPagamento.APROVADO
+                    && (anterior == StatusPagamento.CANCELADO || anterior == StatusPagamento.EXPIRADO)
+                    && (pedido.status == StatusPedido.EXPIRADO || pedido.status == StatusPedido.CANCELADO)) {
+                pagamento.status = StatusPagamento.APROVADO;
+                pagamento.aprovadoEm = agora;
+                LOG.warnf("Pagamento %d aprovado depois do encerramento do pedido %d; iniciando reembolso automatico.",
+                        pagamento.id, pedido.getId());
+                return;
+            }
             if (r.status() != anterior)
                 LOG.warnf("Status %s do gateway ignorado: o pagamento %d já está %s.", r.status(), pagamento.id, anterior);
             return;
@@ -402,6 +491,7 @@ public class PagamentoService {
                 return false;
             }
             QuarkusTransaction.requiringNew().run(() -> aplicar(p.id, resultado));
+            reembolsarAprovacaoTardia(p.id);
         }
         return QuarkusTransaction.requiringNew().call(() -> {
             Pedido pedido = entityManager.find(Pedido.class, pedidoId, LockModeType.PESSIMISTIC_WRITE);
@@ -418,9 +508,50 @@ public class PagamentoService {
         try {
             GatewayPagamento.Resultado r = gateway.consultar(orderId);
             QuarkusTransaction.requiringNew().run(() -> aplicar(pagamentoId, r));
+            reembolsarAprovacaoTardia(pagamentoId);
         } catch (RuntimeException e) {
             LOG.warnf("Gateway sem resposta ao consultar o pagamento %d (%s).", pagamentoId, e.getClass().getSimpleName());
         }
+    }
+
+    /** Reembolsa aprovacoes tardias depois de EXPIRADO/CANCELADO; chave persistida antes da chamada externa. */
+    private void reembolsarAprovacaoTardia(long pagamentoId) {
+        Reembolso preparo = QuarkusTransaction.requiringNew().call(() -> {
+            Long pedidoId = entityManager.createQuery("select p.pedido.id from Pagamento p where p.id = :id", Long.class)
+                    .setParameter("id", pagamentoId).getResultStream().findFirst().orElse(null);
+            if (pedidoId == null) return null;
+            Pedido pedido = entityManager.find(Pedido.class, pedidoId, LockModeType.PESSIMISTIC_WRITE);
+            Pagamento pagamento = entityManager.find(Pagamento.class, pagamentoId, LockModeType.PESSIMISTIC_WRITE);
+            if (pagamento.status != StatusPagamento.APROVADO) return null;
+            if (pedido.status != StatusPedido.EXPIRADO && pedido.status != StatusPedido.CANCELADO) return null;
+            if (pagamento.gatewayOrderId == null) return null;
+            if (pagamento.reembolsoIdempotencyKey == null) pagamento.reembolsoIdempotencyKey = UUID.randomUUID();
+            pagamento.reembolsoProcessando = true;
+            entityManager.flush();
+            return new Reembolso(pagamento.id, pagamento.gatewayOrderId, pagamento.reembolsoIdempotencyKey);
+        });
+        if (preparo == null) return;
+        GatewayPagamento.Resultado resultado;
+        try {
+            resultado = gateway.reembolsar(preparo.orderId(), preparo.chave());
+        } catch (RuntimeException e) {
+            LOG.warnf("Gateway sem resposta ao reembolsar aprovacao tardia do pagamento %d (%s).", pagamentoId, e.getClass().getSimpleName());
+            return;
+        }
+        if (resultado == null || resultado.status() != StatusPagamento.REEMBOLSADO) return;
+        QuarkusTransaction.requiringNew().run(() -> {
+            Long pedidoId = entityManager.createQuery("select p.pedido.id from Pagamento p where p.id = :id", Long.class)
+                    .setParameter("id", pagamentoId).getSingleResult();
+            Pedido pedido = entityManager.find(Pedido.class, pedidoId, LockModeType.PESSIMISTIC_WRITE);
+            Pagamento pagamento = entityManager.find(Pagamento.class, pagamentoId, LockModeType.PESSIMISTIC_WRITE);
+            if (pagamento.status != StatusPagamento.APROVADO
+                    || (pedido.status != StatusPedido.EXPIRADO && pedido.status != StatusPedido.CANCELADO)) return;
+            pagamento.status = StatusPagamento.REEMBOLSADO;
+            pagamento.reembolsadoEm = agora();
+            pagamento.reembolsoProcessando = false;
+            emails.registrar(TipoEmail.PEDIDO_CANCELADO, pedido.cliente.email, pedido.nomeCliente,
+                    new EmailEventos.PedidoCancelado(emails.resumo(pedido), "REEMBOLSO_AUTOMATICO"));
+        });
     }
 
     /** Pedido travado: novo status final, estoque de volta, cupom liberado e e-mail (expirado/cancelado). */
@@ -449,7 +580,8 @@ public class PagamentoService {
                 ultimo.status.emAberto() ? pixQrBase64 : null,
                 ultimo.status.emAberto() ? ultimo.boletoUrl : null,
                 ultimo.status.emAberto() ? ultimo.boletoLinha : null,
-                ultimo.expiraEm, ultimo.motivo, ultimo.criadoEm, ultimo.aprovadoEm);
+                ultimo.expiraEm, ultimo.motivo, ultimo.criadoEm, ultimo.aprovadoEm,
+                ultimo.reembolsadoEm, ultimo.reembolsadoPor == null ? null : ultimo.reembolsadoPor.nome);
         int restantes = pedido.status == StatusPedido.AGUARDANDO_PAGAMENTO
                 ? Math.max(0, config.maxTentativas() - pedido.tentativasPagamento) : 0;
         return new PagamentoDTOs.Situacao(pedido.getId(), pedido.status, pedido.total, pedido.reservaExpiraEm,

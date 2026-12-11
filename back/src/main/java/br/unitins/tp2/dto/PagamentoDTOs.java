@@ -58,7 +58,7 @@ public final class PagamentoDTOs {
     public record Pagamento(long id, TipoGateway gateway, FormaPagamento forma, StatusPagamento status, BigDecimal valor,
             Integer parcelas, String bandeira, String ultimos4, String pixCopiaECola, String pixQrBase64,
             String boletoUrl, String boletoLinha, OffsetDateTime expiraEm, String motivo, OffsetDateTime criadoEm,
-            OffsetDateTime aprovadoEm) {}
+            OffsetDateTime aprovadoEm, OffsetDateTime reembolsadoEm, String reembolsadoPor) {}
 
     /**
      * Situacao do pagamento de um pedido: status do pedido, prazo da reserva, tentativas restantes e a ultima

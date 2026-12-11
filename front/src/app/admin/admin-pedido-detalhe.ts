@@ -7,6 +7,7 @@ import { EMPTY, catchError, map, switchMap, tap } from 'rxjs';
 import { Pedido, PedidoService, estaAtrasado, podeSerEnviado, rotuloStatus, encerrado } from '../pedidos/pedido.service';
 import { getApiError } from '../shared/api-error';
 import { Confirmacao } from '../shared/confirmacao';
+import { PagamentoService, SituacaoPagamento } from '../pedidos/pagamento.service';
 
 /** Detalhe de um pedido no admin (/admin/pedidos/:id): linha do tempo, itens, entrega, envio e impressão. */
 @Component({
@@ -30,10 +31,16 @@ import { Confirmacao } from '../shared/confirmacao';
           @if (enviavel(p.status)) {
             <button type="button" class="btn btn-primary" [disabled]="enviando()" (click)="confirmando.set(true)">Marcar como enviado</button>
           }
+          @if (p.status === 'PAGO') {
+            <button type="button" class="btn btn-secondary" [disabled]="reembolsando()" (click)="confirmandoReembolso.set(true)">Reembolsar pedido</button>
+          }
         </div>
       </section>
       @if (aviso()) { <div class="alert success" role="status">{{ aviso() }}</div> }
       @if (error()) { <div class="alert error" role="alert">{{ error() }}</div> }
+      @if (situacao()?.pagamento?.reembolsadoEm; as reembolsadoEm) {
+        <p class="muted">Reembolsado em {{ reembolsadoEm | date: 'dd/MM/yyyy HH:mm' }} por {{ situacao()?.pagamento?.reembolsadoPor }}.</p>
+      }
 
       <div class="grid">
         <section class="painel" aria-labelledby="itens-titulo">
@@ -90,6 +97,9 @@ import { Confirmacao } from '../shared/confirmacao';
       <app-confirmacao [aberto]="confirmando()" [ocupado]="enviando()" titulo="Marcar como enviado"
         [mensagem]="'Confirmar o envio do pedido #' + p.id + ' de ' + p.nomeCliente + '? A data de envio será registrada e o pedido não volta para pendente.'"
         textoConfirmar="Marcar como enviado" (confirmar)="marcarEnviado()" (cancelar)="cancelar()" />
+      <app-confirmacao [aberto]="confirmandoReembolso()" [ocupado]="reembolsando()" titulo="Reembolsar pedido"
+        [mensagem]="'Confirmar o reembolso total do pedido #' + p.id + '? O estoque será devolvido e o pedido cancelado.'"
+        textoConfirmar="Reembolsar" (confirmar)="reembolsar()" (cancelar)="cancelarReembolso()" />
     }`,
   styles: `
     :host { display: block; }
@@ -139,6 +149,7 @@ export class AdminPedidoDetalhe {
   protected readonly enviavel = podeSerEnviado;
   protected readonly fechado = encerrado;
   private readonly service = inject(PedidoService);
+  private readonly pagamentos = inject(PagamentoService);
   private readonly route = inject(ActivatedRoute);
   protected readonly pedido = signal<Pedido | null>(null);
   protected readonly loading = signal(true);
@@ -147,6 +158,9 @@ export class AdminPedidoDetalhe {
   protected readonly aviso = signal('');
   protected readonly confirmando = signal(false);
   protected readonly enviando = signal(false);
+  protected readonly situacao = signal<SituacaoPagamento | null>(null);
+  protected readonly confirmandoReembolso = signal(false);
+  protected readonly reembolsando = signal(false);
   protected readonly subtotal = computed(() => (this.pedido()?.itens ?? []).reduce((s, i) => s + i.quantidade * i.precoUnitario, 0));
   protected readonly atrasado = computed(() => { const p = this.pedido(); return !!p && estaAtrasado(p); });
 
@@ -160,12 +174,33 @@ export class AdminPedidoDetalhe {
         return EMPTY;
       }))),
       takeUntilDestroyed(),
-    ).subscribe((p) => { this.pedido.set(p); this.loading.set(false); });
+    ).subscribe((p) => {
+      this.pedido.set(p); this.loading.set(false);
+      this.pagamentos.situacao(p.id).subscribe({ next: (s) => this.situacao.set(s), error: () => undefined });
+    });
   }
 
   protected cep(valor: string): string { return /^\d{8}$/.test(valor) ? valor.slice(0, 5) + '-' + valor.slice(5) : valor; }
   protected imprimir(): void { window.print(); }
   protected cancelar(): void { if (!this.enviando()) this.confirmando.set(false); }
+  protected cancelarReembolso(): void { if (!this.reembolsando()) this.confirmandoReembolso.set(false); }
+
+  protected reembolsar(): void {
+    const p = this.pedido();
+    if (!p || this.reembolsando()) return;
+    this.reembolsando.set(true); this.error.set(''); this.aviso.set('');
+    this.pagamentos.reembolsar(p.id).subscribe({
+      next: (s) => {
+        this.situacao.set(s); this.aviso.set('Reembolso confirmado pelo gateway. O estoque foi devolvido e o pedido cancelado.');
+        this.pedido.set({ ...p, status: 'CANCELADO' }); this.reembolsando.set(false); this.confirmandoReembolso.set(false);
+      },
+      error: (e) => {
+        this.error.set(getApiError(e)); this.reembolsando.set(false); this.confirmandoReembolso.set(false);
+        this.service.buscar(p.id).subscribe({ next: (atual) => this.pedido.set(atual), error: () => undefined });
+        this.pagamentos.situacao(p.id).subscribe({ next: (s) => this.situacao.set(s), error: () => undefined });
+      },
+    });
+  }
 
   protected marcarEnviado(): void {
     const p = this.pedido();

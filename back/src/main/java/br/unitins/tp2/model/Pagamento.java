@@ -69,6 +69,10 @@ public class Pagamento {
     public OffsetDateTime aprovadoEm;
     @Column(name = "reembolsado_em")
     public OffsetDateTime reembolsadoEm;
+    @Column(name = "reembolso_idempotency_key", unique = true)
+    public UUID reembolsoIdempotencyKey;
+    @Column(name = "reembolso_processando", nullable = false)
+    public boolean reembolsoProcessando;
     @ManyToOne(fetch = FetchType.LAZY) @JoinColumn(name = "reembolsado_por_id")
     public Usuario reembolsadoPor;
     @Version @Column(nullable = false)

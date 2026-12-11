@@ -1,8 +1,8 @@
 {#include emails/base.html}
 {#rotulo}Pedido #{d.pedido.numero}{/rotulo}
-{#titulo}{#if d.motivo == 'EXPIRADO'}Pedido expirado{#else}Pedido cancelado{/if}{/titulo}
+{#titulo}{#if d.motivo == 'EXPIRADO'}Pedido expirado{#else if d.motivo == 'REEMBOLSADO' || d.motivo == 'REEMBOLSO_AUTOMATICO'}Pedido reembolsado{#else}Pedido cancelado{/if}{/titulo}
 {#corpo}
-<p style="margin:0 0 12px;">Olá{#if nome}, {nome}{/if}. {#if d.motivo == 'EXPIRADO'}O prazo de pagamento terminou e o pedido foi cancelado.{#else}Seu pedido foi cancelado.{/if}</p>
+<p style="margin:0 0 12px;">Olá{#if nome}, {nome}{/if}. {#if d.motivo == 'EXPIRADO'}O prazo de pagamento terminou e o pedido foi cancelado.{#else if d.motivo == 'REEMBOLSADO' || d.motivo == 'REEMBOLSO_AUTOMATICO'}O pagamento foi reembolsado e o pedido foi cancelado.{#else}Seu pedido foi cancelado.{/if}</p>
 {#include emails/_pedido.html /}
 {#include emails/_botao.html url=d.pedido.urlPedido texto="Ver pedido" /}
 {/corpo}
