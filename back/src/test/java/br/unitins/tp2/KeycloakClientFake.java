@@ -17,11 +17,17 @@ import br.unitins.tp2.service.KeycloakException;
 class KeycloakClientFake implements KeycloakClient {
     private final Map<String, UserAccount> users = new ConcurrentHashMap<>();
     private final Map<String, List<String>> roles = new ConcurrentHashMap<>();
+    // Senhas definidas pelo cadastro ou pela troca de senha; login dessas contas confere a senha.
+    private final Map<String, String> passwords = new ConcurrentHashMap<>();
+    /** Id usado no proximo createUser (uma vez), para casar a conta com o principal do @TestSecurity. */
+    static volatile String proximoId;
 
     @Override public Token login(String email, String password) {
         if ("invalid-client".equals(password)) throw new KeycloakException(503, "Serviço de autenticação temporariamente indisponível.");
         if (password == null || password.isBlank() || "wrong".equals(password)) throw new KeycloakException(401, "Credenciais inválidas.");
         UserAccount account = findUserByEmail(email);
+        if (account != null && passwords.containsKey(account.id()) && !passwords.get(account.id()).equals(password))
+            throw new KeycloakException(401, "Credenciais inválidas.");
         if (account == null) {
             account = new UserAccount(UUID.randomUUID().toString(), email, email, true);
             users.put(account.id(), account);
@@ -36,9 +42,11 @@ class KeycloakClientFake implements KeycloakClient {
     @Override public void logout(String refreshToken) {}
     @Override public UserAccount createUser(String name, String email, String password, boolean temporaryPassword) {
         if (users.values().stream().anyMatch(u -> u.email().equalsIgnoreCase(email))) throw new KeycloakException(409, "E-mail duplicado.");
-        String id = UUID.randomUUID().toString();
+        String id = proximoId != null ? proximoId : UUID.randomUUID().toString();
+        proximoId = null;
         UserAccount account = new UserAccount(id, name, email, true);
         users.put(id, account);
+        if (password != null) passwords.put(id, password);
         return account;
     }
     @Override public UserAccount findUser(String id) { return users.get(id); }
@@ -46,6 +54,22 @@ class KeycloakClientFake implements KeycloakClient {
     @Override public void updateUser(String id, String name, String email, boolean enabled) {
         users.put(id, new UserAccount(id, name, email, enabled));
     }
+    /** Simula o Keycloak recusando a troca de senha (teste de rollback). Volta a false no proximo uso. */
+    private volatile boolean falharSetPassword;
+    void falharProximoSetPassword() { falharSetPassword = true; }
+    @Override public void setPassword(String id, String password) {
+        if (falharSetPassword) { falharSetPassword = false; throw new KeycloakException(503, "Serviço de autenticação temporariamente indisponível."); }
+        passwords.put(id, password);
+    }
+    /** Ids cujas sessoes foram encerradas (para os testes conferirem). */
+    private final java.util.Set<String> sessoesEncerradas = ConcurrentHashMap.newKeySet();
+    @Override public void logoutSessions(String id) { sessoesEncerradas.add(id); }
+    boolean sessoesEncerradas(String id) { return sessoesEncerradas.contains(id); }
+    String senha(String id) { return passwords.get(id); }
+    /** Ultima chamada de logoutOtherSessions por usuario: valor = sessao mantida ("" quando null). */
+    private final Map<String, String> sessaoMantida = new ConcurrentHashMap<>();
+    @Override public void logoutOtherSessions(String id, String manter) { sessaoMantida.put(id, manter == null ? "" : manter); }
+    String sessaoMantida(String id) { return sessaoMantida.get(id); }
     @Override public void disableUser(String id) { updateUser(id, users.get(id).name(), users.get(id).email(), false); }
     @Override public List<String> listRoles() { return List.of("ADMIN", "CLIENTE"); }
     @Override public List<String> listUserRoles(String id) { return roles.getOrDefault(id, List.of()); }

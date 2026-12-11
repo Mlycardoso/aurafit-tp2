@@ -1,0 +1,45 @@
+<main class="page">
+  <a class="back" routerLink="/loja/meus-pedidos">← Meus pedidos</a>
+  @if (loading()) { <p aria-live="polite">Carregando o pedido...</p> }
+  @else if (error()) {
+    <p class="eyebrow">SUA CONTA AURAFIT</p><h1>{{ error() }}</h1>
+    <a class="detalhes" routerLink="/loja/meus-pedidos">Voltar para meus pedidos</a>
+  } @else if (pedido(); as p) {
+    <p class="eyebrow">SUA CONTA AURAFIT</p>
+    <div class="order-head">
+      <div><h1>Pedido #{{ p.id }}</h1><span class="muted">Feito em {{ p.dataHora | date: 'dd/MM/yyyy HH:mm' }}</span></div>
+      <span class="badge" [class.enviado]="p.status === 'ENVIADO'">{{ rotulo(p.status) }}</span>
+    </div>
+    <div class="grid">
+      <section class="order" aria-labelledby="itens-titulo">
+        <h2 id="itens-titulo">Itens</h2>
+        <div class="items">
+          @for (item of p.itens; track $index) {
+            <div class="linha">
+              <span>{{ item.quantidade }} × {{ item.nomeProduto }}@if (item.sku) { <small> · SKU {{ item.sku }}</small> }<br /><small>{{ item.precoUnitario | currency: 'BRL' }} cada</small></span>
+              <strong>{{ item.quantidade * item.precoUnitario | currency: 'BRL' }}</strong>
+            </div>
+          }
+        </div>
+        <div class="items">
+          <div class="linha"><span>Subtotal</span><span>{{ subtotal() | currency: 'BRL' }}</span></div>
+          @if (p.desconto) { <div class="linha"><span>Desconto{{ p.cupomCodigo ? ' (cupom ' + p.cupomCodigo + ')' : '' }}</span><span>−{{ p.desconto | currency: 'BRL' }}</span></div> }
+          <div class="linha"><span>Frete ({{ p.tipoEntrega === 'RAPIDA' ? 'rápida' : 'normal' }})</span><span>{{ p.frete | currency: 'BRL' }}</span></div>
+          <div class="total"><strong>Total</strong><strong>{{ p.total | currency: 'BRL' }}</strong></div>
+        </div>
+        @if (p.status === 'AGUARDANDO_PAGAMENTO') { <app-pagamento-pedido [pedidoId]="p.id" (mudou)="recarregar(p.id)" /> }
+      </section>
+      <section class="order" aria-labelledby="entrega-titulo">
+        <h2 id="entrega-titulo">Entrega</h2>
+        <p>{{ situacaoEntrega(p.status) }} Previsão: até {{ p.prazoEntrega | date: 'dd/MM/yyyy' }}.</p>
+        <address>
+          {{ p.nomeCliente }}<br />
+          {{ p.logradouro }}, {{ p.numero }}{{ p.complemento ? ", " + p.complemento : "" }}<br />
+          {{ p.bairro }} · {{ p.municipio }}/{{ p.estado }}<br />
+          CEP {{ p.cep }}
+        </address>
+        <small>Endereço usado na compra. Mudanças em "Minha conta" valem para os próximos pedidos.</small>
+      </section>
+    </div>
+  }
+</main>

@@ -1,0 +1,9 @@
+{#include emails/base.html}
+{#rotulo}Pedido #{d.pedido.numero}{/rotulo}
+{#titulo}Seu pedido está a caminho{/titulo}
+{#corpo}
+<p style="margin:0 0 12px;">Olá{#if nome}, {nome}{/if}. Seu pedido foi enviado{#if d.pedido.dataEnvio} em {d.pedido.dataEnvio.dataHora}{/if}.</p>
+{#include emails/_pedido.html /}
+{#include emails/_botao.html url=d.pedido.urlPedido texto="Acompanhar pedido" /}
+{/corpo}
+{/include}

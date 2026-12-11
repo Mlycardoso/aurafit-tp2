@@ -1,0 +1,10 @@
+{#include emails/base.txt}
+{#rotulo}Conta criada{/rotulo}
+{#titulo}Boas-vindas{#if nome}, {nome}{/if}!{/titulo}
+{#corpo}
+Sua conta na AuraFit está pronta para a primeira compra.
+Na vitrine você encontra nossos wheys com sabor, peso e preço de cada embalagem. Seus pedidos ficam em "Meus pedidos", na sua conta.
+
+Explorar a vitrine: {d.urlLoja}
+{/corpo}
+{/include}

@@ -1,19 +1,92 @@
 <section class="page-header"><div><p class="eyebrow">ACOMPANHAMENTO DE VENDAS</p><h1>Produtos vendidos</h1><p class="page-description">Pedidos recebidos, entrega e situação de envio.</p></div></section>
-<div class="filters">
-  <label>Status<select [ngModel]="status()" (ngModelChange)="changeStatus($event)"><option value="">Todos</option><option value="PENDENTE">Pendente</option><option value="ENVIADO">Enviado</option></select></label>
-  <label>Nome do cliente<input [ngModel]="nome()" (ngModelChange)="nome.set($event)" (keyup.enter)="search()" placeholder="Buscar cliente" /></label>
-  <button class="btn btn-primary" (click)="search()">Buscar</button>
-</div>
-@if (error()) { <div class="alert error" role="alert">{{error()}}</div> }
+
+<section class="contadores" aria-label="Resumo dos pedidos">
+  <button type="button" class="contador" [class.ativo]="consulta().status === 'PAGO' && !consulta().atrasados"
+    (click)="aplicar({ status: 'PAGO', atrasados: false })">
+    <strong>{{ resumo()?.pendentes ?? '–' }}</strong><span>A enviar</span></button>
+  <button type="button" class="contador alerta" [class.ativo]="consulta().atrasados"
+    (click)="aplicar({ status: '', atrasados: true })">
+    <strong>{{ resumo()?.atrasados ?? '–' }}</strong><span>Atrasados</span></button>
+  <div class="contador estatico"><strong>{{ resumo()?.enviadosHoje ?? '–' }}</strong><span>Enviados hoje</span></div>
+</section>
+
+<section class="filters" aria-label="Filtros de pedidos">
+  <label class="busca">Cliente ou nº do pedido
+    <input #busca type="search" [value]="consulta().busca" placeholder="Nome ou #123"
+      (input)="digitado.next(busca.value)" (keyup.enter)="aplicar({ busca: busca.value })" /></label>
+  <label>Status
+    <select #status (change)="aplicar({ status: $any(status.value) })">
+      <option value="" [selected]="!consulta().status">Todos</option>
+      @for (s of statusLista; track s) { <option [value]="s" [selected]="consulta().status === s">{{ rotulo(s) }}</option> }
+    </select></label>
+  <label>Entrega
+    <select #tipo (change)="aplicar({ tipo: $any(tipo.value) })">
+      <option value="" [selected]="!consulta().tipo">Todas</option>
+      <option value="NORMAL" [selected]="consulta().tipo === 'NORMAL'">Normal</option>
+      <option value="RAPIDA" [selected]="consulta().tipo === 'RAPIDA'">Rápida</option>
+    </select></label>
+  <label>De<input #de type="date" [value]="consulta().de" (change)="aplicar({ de: de.value })" /></label>
+  <label>Até<input #ate type="date" [value]="consulta().ate" [min]="consulta().de" (change)="aplicar({ ate: ate.value })" /></label>
+  <label class="check"><input #atrasados type="checkbox" [checked]="consulta().atrasados" (change)="aplicar({ atrasados: atrasados.checked })" />Só atrasados</label>
+  @if (temFiltro()) { <button type="button" class="btn btn-secondary" (click)="limpar()">Limpar filtros</button> }
+  <span class="result-count" aria-live="polite">{{ total() }} pedido(s)</span>
+</section>
+
+@if (aviso()) { <div class="alert success" role="status">{{ aviso() }}</div> }
+@if (error()) { <div class="alert error" role="alert">{{ error() }}</div> }
+
+<section class="data-panel">
 @if (loading()) { <div class="loading-state">Carregando pedidos...</div> }
-@else if (!pedidos().length) { <div class="empty-state">Nenhum pedido encontrado.</div> }
-@else { <div class="orders">@for (pedido of pedidos(); track pedido.id) {
-  <article class="order-card">
-    <header><div><h2>Pedido #{{pedido.id}} · {{pedido.nomeCliente}}</h2><span>{{pedido.dataHora | date:'dd/MM/yyyy HH:mm'}}</span></div><span class="badge" [class.sent]="pedido.status === 'ENVIADO'">{{pedido.status === 'PENDENTE' ? 'Pendente' : 'Enviado'}}</span></header>
-    <div class="order-meta"><span>Entrega {{pedido.tipoEntrega === 'RAPIDA' ? 'rápida' : 'normal'}}</span><span>Prazo: {{pedido.prazoEntrega | date:'dd/MM/yyyy'}}</span><span>CEP {{pedido.cep}}</span></div>
-    <p class="address">{{pedido.logradouro}}, {{pedido.numero}} {{pedido.complemento || ''}} · {{pedido.bairro}} · {{pedido.municipio}}/{{pedido.estado}}</p>
-    <div class="items">@for (item of pedido.itens; track $index) { <div><span>{{item.nomeProduto}} · {{item.quantidade}} un.</span><strong>{{item.precoUnitario | currency:'BRL'}}</strong></div> }</div>
-    <footer><strong>Total {{pedido.total | currency:'BRL'}}</strong>@if (pedido.status === 'PENDENTE') { <button class="btn btn-primary" [disabled]="updating() === pedido.id" (click)="marcarEnviado(pedido)">{{updating() === pedido.id ? 'Atualizando...' : 'Marcar como enviado'}}</button> }</footer>
-  </article>
-}</div>
-<nav class="pagination" aria-label="Paginação de pedidos"><button class="btn btn-secondary" [disabled]="page() === 0" (click)="changePage(-1)">Anterior</button><span>Página {{page()+1}} de {{totalPages()}}</span><button class="btn btn-secondary" [disabled]="page()+1 >= totalPages()" (click)="changePage(1)">Próxima</button></nav> }
+@else if (!pedidos().length) { <div class="empty-state">Nenhum pedido encontrado{{ temFiltro() ? ' com estes filtros' : '' }}.</div> }
+@else {
+  <table class="pedidos">
+    <thead><tr>
+      <th>Nº</th>
+      <th [attr.aria-sort]="ariaSort('dataHora')"><button class="sort-header" type="button" (click)="ordenar('dataHora')">Data{{ seta('dataHora') }}</button></th>
+      <th [attr.aria-sort]="ariaSort('nomeCliente')"><button class="sort-header" type="button" (click)="ordenar('nomeCliente')">Cliente{{ seta('nomeCliente') }}</button></th>
+      <th>Itens</th>
+      <th [attr.aria-sort]="ariaSort('total')"><button class="sort-header" type="button" (click)="ordenar('total')">Total{{ seta('total') }}</button></th>
+      <th [attr.aria-sort]="ariaSort('prazoEntrega')"><button class="sort-header" type="button" (click)="ordenar('prazoEntrega')">Entrega{{ seta('prazoEntrega') }}</button></th>
+      <th>Status</th>
+      <th>Ações</th>
+    </tr></thead>
+    <tbody>
+    @for (p of pedidos(); track p.id) {
+      <tr>
+        <td data-label="Nº" class="nowrap"><a class="numero" [routerLink]="['/admin/pedidos', p.id]">#{{ p.id }}</a></td>
+        <td data-label="Data" class="nowrap">{{ p.dataHora | date: 'dd/MM/yyyy HH:mm' }}</td>
+        <td data-label="Cliente" class="entity-name">{{ p.nomeCliente }}<br /><small>{{ p.municipio }}/{{ p.estado }}</small></td>
+        <td data-label="Itens">{{ resumoItens(p) }}<br /><small>{{ quantidade(p) }} unidade(s)</small></td>
+        <td data-label="Total" class="nowrap"><strong>{{ p.total | currency: 'BRL' }}</strong></td>
+        <td data-label="Entrega">{{ p.tipoEntrega === 'RAPIDA' ? 'Rápida' : 'Normal' }}<br />
+          <small class="nowrap">até {{ p.prazoEntrega | date: 'dd/MM/yyyy' }}</small>
+          @if (atrasado(p)) { <span class="badge late">Atrasado</span> }</td>
+        <td data-label="Status"><span class="badge" [class.sent]="p.status === 'ENVIADO'" [class.inactive]="fechado(p.status)">{{ rotulo(p.status) }}</span>
+          @if (p.dataEnvio) { <br /><small class="nowrap">{{ p.dataEnvio | date: 'dd/MM HH:mm' }}</small> }</td>
+        <td data-label="Ações"><div class="actions">
+          <a class="btn btn-secondary" [routerLink]="['/admin/pedidos', p.id]" [attr.aria-label]="'Ver pedido ' + p.id">Ver</a>
+          @if (enviavel(p.status)) {
+            <button type="button" class="btn btn-primary" [disabled]="enviando()" (click)="pedirEnvio(p)"
+              [attr.aria-label]="'Marcar o pedido ' + p.id + ' como enviado'">Marcar enviado</button>
+          }
+        </div></td>
+      </tr>
+    }
+    </tbody>
+  </table>
+}
+</section>
+
+<nav class="pagination" aria-label="Páginas de pedidos">
+  <label class="toolbar-filter">Por página
+    <select #tamanho (change)="aplicar({ tamanho: +tamanho.value })">
+      @for (t of tamanhos; track t) { <option [value]="'' + t" [selected]="t === consulta().tamanho">{{ t }}</option> }
+    </select></label>
+  <button class="btn btn-secondary" [disabled]="loading() || consulta().pagina <= 1" (click)="irPara(consulta().pagina - 1)">Anterior</button>
+  <span>Página {{ consulta().pagina }} de {{ totalPages() || 1 }}</span>
+  <button class="btn btn-secondary" [disabled]="loading() || consulta().pagina >= totalPages()" (click)="irPara(consulta().pagina + 1)">Próxima</button>
+</nav>
+
+<app-confirmacao [aberto]="paraEnviar() !== null" [ocupado]="enviando()" titulo="Marcar como enviado"
+  [mensagem]="paraEnviar() ? 'Confirmar o envio do pedido #' + paraEnviar()!.id + ' de ' + paraEnviar()!.nomeCliente + '? A data de envio será registrada e o pedido não volta para pendente.' : ''"
+  textoConfirmar="Marcar como enviado" (confirmar)="confirmarEnvio()" (cancelar)="cancelarEnvio()" />

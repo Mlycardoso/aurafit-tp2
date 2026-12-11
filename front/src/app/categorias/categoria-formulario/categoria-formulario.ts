@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { getApiError } from '../../shared/api-error';
+import { avisoInativacao } from '../../shared/inativacao';
 import { CategoriaPayload } from '../categoria.model';
 import { CategoriaService } from '../categoria.service';
 
@@ -22,6 +23,7 @@ export class CategoriaFormulario {
   protected readonly loading = signal(!!this.id);
   protected readonly error = signal('');
   protected readonly loadFailed = signal(false);
+  private ativoOriginal = false;
   protected readonly form = this.fb.nonNullable.group({
     nome: ['', [Validators.required, Validators.pattern(/\S/), Validators.minLength(2), Validators.maxLength(80)]],
     descricao: ['', [Validators.maxLength(255)]],
@@ -33,6 +35,7 @@ export class CategoriaFormulario {
       this.service.findById(this.id).subscribe({
         next: (categoria) => {
           this.form.patchValue({ nome: categoria.nome, descricao: categoria.descricao ?? '', ativo: categoria.ativo });
+          this.ativoOriginal = categoria.ativo;
           this.loading.set(false);
         },
         error: (error) => {
@@ -57,10 +60,27 @@ export class CategoriaFormulario {
       descricao: value.descricao.trim() || null,
       ativo: value.ativo,
     };
-    const request = this.id ? this.service.update(this.id, payload) : this.service.create(payload);
-
     this.saving.set(true);
     this.error.set('');
+    if (this.id && this.ativoOriginal && !payload.ativo) {
+      const id = this.id;
+      this.service.produtosAVenda(id).subscribe({
+        next: (quantidade) => {
+          if (confirm(avisoInativacao('categoria', payload.nome, quantidade))) this.enviar(payload);
+          else this.saving.set(false);
+        },
+        error: (error) => {
+          this.error.set(getApiError(error));
+          this.saving.set(false);
+        },
+      });
+      return;
+    }
+    this.enviar(payload);
+  }
+
+  private enviar(payload: CategoriaPayload): void {
+    const request = this.id ? this.service.update(this.id, payload) : this.service.create(payload);
     request.subscribe({
       next: () => this.router.navigate(['/admin/categorias']),
       error: (error) => {

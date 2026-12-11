@@ -20,6 +20,9 @@ public class MarcaServiceImpl implements MarcaService {
     @Inject
     br.unitins.tp2.repository.ProdutoRepository produtoRepository;
 
+    @Inject
+    br.unitins.tp2.repository.CategoriaRepository categoriaRepository;
+
     @Override
     @Transactional
     public Marca create(MarcaDTO dto) {
@@ -45,15 +48,20 @@ public class MarcaServiceImpl implements MarcaService {
         if (produtoRepository.count("marca.id", id) > 0) {
             throw ValidationException.of("id", "A marca possui produtos vinculados.");
         }
-        if (!repository.deleteById(id)) {
-            throw new NotFoundException("Marca nao encontrada.");
-        }
+        Marca marca = findById(id);
+        marca.getCategorias().clear();
+        repository.delete(marca);
     }
 
     @Override
     public Marca findById(long id) {
         return repository.findByIdOptional(id)
                 .orElseThrow(() -> new NotFoundException("Marca nao encontrada."));
+    }
+
+    @Override
+    public List<Marca> opcoes() {
+        return repository.findAll().list();
     }
 
     @Override
@@ -76,6 +84,31 @@ public class MarcaServiceImpl implements MarcaService {
         return repository.searchByNome(nome).count();
     }
 
+    @Override
+    public long produtosAVenda(long id) {
+        findById(id);
+        return produtoRepository.contarAVendaNaMarca(id);
+    }
+
+    private void vincularCategorias(Marca marca, java.util.List<Long> ids) {
+        if (ids.stream().distinct().count() != ids.size()) {
+            throw ValidationException.of("idsCategorias", "Não repita a mesma categoria.");
+        }
+        var novas = ids.stream().map(idCategoria -> categoriaRepository.findByIdOptional(idCategoria)
+                .orElseThrow(() -> ValidationException.of("idsCategorias", "Categoria não encontrada."))).toList();
+        if (marca.getId() != null) {
+            for (var atual : marca.getCategorias()) {
+                boolean removida = novas.stream().noneMatch(c -> c.getId().equals(atual.getId()));
+                if (removida && produtoRepository.count("marca.id = ?1 and categoria.id = ?2", marca.getId(), atual.getId()) > 0) {
+                    throw ValidationException.of("idsCategorias", "A categoria \"" + atual.getNome()
+                            + "\" tem produtos desta marca. Troque a marca ou a categoria desses produtos antes de remover o vínculo.");
+                }
+            }
+        }
+        marca.getCategorias().clear();
+        marca.getCategorias().addAll(novas);
+    }
+
     private void validate(MarcaDTO dto, Long id) {
         if (repository.findByNomeExceptId(dto.nome().trim(), id) != null) {
             throw ValidationException.of("nome", "Ja existe uma marca cadastrada com esse nome.");
@@ -86,6 +119,7 @@ public class MarcaServiceImpl implements MarcaService {
         marca.setNome(dto.nome().trim());
         marca.setDescricao(normalize(dto.descricao()));
         marca.setAtivo(dto.ativo());
+        if (dto.idsCategorias() != null) vincularCategorias(marca, dto.idsCategorias());
     }
 
     private String normalize(String value) {

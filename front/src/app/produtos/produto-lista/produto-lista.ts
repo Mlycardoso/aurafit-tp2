@@ -6,7 +6,7 @@ import { EMPTY, Subject, catchError, switchMap, timer } from 'rxjs';
 
 import { getApiError } from '../../shared/api-error';
 import { Produto } from '../produto.model';
-import { ProdutoService } from '../produto.service';
+import { ProdutoService, SituacaoProduto } from '../produto.service';
 
 @Component({
   selector: 'app-produto-lista',
@@ -22,6 +22,7 @@ export class ProdutoLista {
   protected readonly loading = signal(true);
   protected readonly error = signal('');
   protected readonly search = signal('');
+  protected readonly situacao = signal<SituacaoProduto>('todos');
   protected readonly page = signal(0);
   protected readonly totalItems = signal(0);
   protected readonly totalPages = signal(0);
@@ -29,7 +30,7 @@ export class ProdutoLista {
   constructor() {
     this.requests.pipe(
       switchMap(({ nome, page, delay }) => timer(delay).pipe(
-        switchMap(() => this.service.findAll(nome, page, this.pageSize)),
+        switchMap(() => this.service.findAll(nome, page, this.pageSize, this.situacao())),
         catchError((error) => {
           this.error.set(getApiError(error));
           this.loading.set(false);
@@ -45,6 +46,11 @@ export class ProdutoLista {
       this.loading.set(false);
     });
     this.load();
+  }
+
+  protected mudarSituacao(valor: string): void {
+    this.situacao.set(valor === 'ativos' || valor === 'inativos' ? valor : 'todos');
+    this.load(this.search(), 0);
   }
 
   protected onSearch(nome: string): void {

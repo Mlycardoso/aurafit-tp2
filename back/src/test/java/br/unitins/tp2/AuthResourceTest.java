@@ -49,4 +49,15 @@ class AuthResourceTest {
     void meExigeAutenticacaoEDevolveRoles() {
         given().get("/auth/me").then().statusCode(200).body("roles", contains("CLIENTE"));
     }
+
+    @Test void senhaDoCadastroTemMinimoDe10Caracteres() {
+        var curta = new java.util.HashMap<>(registration(UUID.randomUUID() + "@example.com"));
+        curta.put("senha", "123456789");
+        given().contentType("application/json").body(curta).post("/auth/registro").then().statusCode(400)
+                .body("errors.field", hasItem("senha"))
+                .body("errors.message", hasItem("A senha deve ter entre 10 e 128 caracteres."));
+        var minima = new java.util.HashMap<>(registration(UUID.randomUUID() + "@example.com"));
+        minima.put("senha", "1234567890");
+        given().contentType("application/json").body(minima).post("/auth/registro").then().statusCode(201);
+    }
 }

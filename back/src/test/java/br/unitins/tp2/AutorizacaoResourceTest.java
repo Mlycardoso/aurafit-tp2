@@ -19,6 +19,7 @@ class AutorizacaoResourceTest {
     void roleIncorretaRecebe403ComProblem() {
         given().get("/usuarios").then().statusCode(403)
                 .contentType("application/problem+json").body("title", org.hamcrest.Matchers.is("Acesso negado"));
+        given().delete("/produtos/1/nutricao").then().statusCode(403);
     }
 
     @Test

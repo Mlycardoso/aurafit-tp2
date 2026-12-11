@@ -1,0 +1,17 @@
+# AuraFit - painéis web da VPS local, só para desenvolvimento e demonstração (opcional).
+# Uso: docker compose -f docker-compose.yml -f compose.dev.yaml up -d
+# Portas apenas em 127.0.0.1; o docker-compose.yml principal continua publicando só o Nginx.
+# A rede "interna" é internal (sem saída), e o Docker não publica portas nela: por isso os painéis
+# entram também na rede "paineis", usada só para essas portas locais.
+services:
+  rabbitmq:
+    ports:
+      - "127.0.0.1:15672:15672"
+    networks: [interna, paineis]
+  mailpit:
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks: [interna, paineis]
+
+networks:
+  paineis:

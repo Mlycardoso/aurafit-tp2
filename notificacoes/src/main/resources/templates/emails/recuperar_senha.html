@@ -1,0 +1,10 @@
+{#include emails/base.html}
+{#rotulo}Recuperação de senha{/rotulo}
+{#titulo}Redefina sua senha{/titulo}
+{#corpo}
+<p style="margin:0 0 12px;">Olá{#if nome}, {nome}{/if}. Recebemos um pedido para redefinir a senha da sua conta na AuraFit.</p>
+<p style="margin:0 0 12px;">O link abaixo vale até <b>{d.expiraEm.dataHora}</b> (horário de Brasília) e só pode ser usado uma vez.</p>
+{#include emails/_botao.html url=d.link texto="Criar nova senha" /}
+<p style="margin:24px 0 0;color:#52615a;">Se você não pediu a troca, ignore este e-mail: sua senha atual continua valendo. Não encaminhe esta mensagem.</p>
+{/corpo}
+{/include}

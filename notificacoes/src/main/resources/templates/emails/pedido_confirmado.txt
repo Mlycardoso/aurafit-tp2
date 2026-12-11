@@ -1,0 +1,11 @@
+{#include emails/base.txt}
+{#rotulo}Pedido #{d.pedido.numero}{/rotulo}
+{#titulo}Recebemos seu pedido{/titulo}
+{#corpo}
+Olá{#if nome}, {nome}{/if}. Seu pedido de {d.pedido.dataHora.dataHora} entrou na fila de preparação. Avisaremos por e-mail quando ele for enviado.
+
+{#include emails/_pedido.txt /}
+
+Ver pedido: {d.pedido.urlPedido}
+{/corpo}
+{/include}

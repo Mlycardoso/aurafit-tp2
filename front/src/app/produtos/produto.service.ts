@@ -5,15 +5,20 @@ import { API_BASE_URL } from '../auth/auth.service';
 
 import { PageResponse } from '../shared/page-response.model';
 import { Produto, ProdutoPayload } from './produto.model';
+import { ImportacaoOff } from './importacao-off';
 
+export type SituacaoProduto = 'todos' | 'ativos' | 'inativos';
+
+/** Cadastro completo de produtos (somente ADMIN). A loja usa o VitrineService. */
 @Injectable({ providedIn: 'root' })
 export class ProdutoService {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_BASE_URL}/produtos`;
 
-  findAll(nome = '', page = 0, pageSize = 5): Observable<PageResponse<Produto>> {
+  findAll(nome = '', page = 0, pageSize = 5, situacao: SituacaoProduto = 'todos'): Observable<PageResponse<Produto>> {
     const endpoint = nome.trim() ? `${this.url}/nome/${encodeURIComponent(nome.trim())}` : this.url;
-    const params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    let params = new HttpParams().set('page', page).set('pageSize', pageSize);
+    if (situacao !== 'todos') params = params.set('situacao', situacao);
     return this.http.get<PageResponse<Produto>>(endpoint, { params }).pipe(
       map(page => ({ ...page, items: page.items.map(p => this.normalizar(p)) })));
   }
@@ -28,6 +33,16 @@ export class ProdutoService {
 
   update(id: number, payload: ProdutoPayload): Observable<Produto> {
     return this.http.put<Produto>(`${this.url}/${id}`, payload);
+  }
+
+  /** Pré-visualização do Open Food Facts pelo GTIN (a API consulta; nada é gravado). */
+  importarOpenFoodFacts(gtin: string): Observable<ImportacaoOff> {
+    return this.http.get<ImportacaoOff>(`${API_BASE_URL}/nutricao/importar/${encodeURIComponent(gtin)}`);
+  }
+
+  /** Remove a tabela nutricional (enviar nutricao null no update apenas a preserva). */
+  removerNutricao(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}/nutricao`);
   }
 
   inativar(id: number): Observable<void> {

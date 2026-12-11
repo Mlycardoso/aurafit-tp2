@@ -14,5 +14,8 @@ public record MarcaDTO(
         String descricao,
 
         @NotNull(message = "A situacao deve ser informada.")
-        Boolean ativo) {
+        Boolean ativo,
+
+        /** Categorias em que a marca pode ter produtos. {@code null} mantém os vínculos; lista substitui. */
+        java.util.List<@NotNull(message = "Informe a categoria.") Long> idsCategorias) {
 }

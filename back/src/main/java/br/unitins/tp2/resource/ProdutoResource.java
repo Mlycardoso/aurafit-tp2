@@ -9,6 +9,8 @@ import br.unitins.tp2.model.Produto;
 import br.unitins.tp2.service.ProdutoService;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.DefaultValue;
@@ -31,36 +33,62 @@ public class ProdutoResource {
     @Inject
     ProdutoService service;
 
+    // Cadastro completo (estoque e fornecedores): somente ADMIN. A loja usa /vitrine.
     @GET
-    @jakarta.annotation.security.PermitAll
     public PageResponse<ProdutoResponseDTO> findAll(
-            @QueryParam("page") @DefaultValue("0") int page,
-            @QueryParam("pageSize") @DefaultValue("5") int pageSize) {
-        List<Produto> produtos = service.findAll(page, pageSize);
-        return PageResponse.of(produtos, page, pageSize, service.count(), ProdutoResponseDTO::valueOf);
+            @QueryParam("situacao") String situacao,
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("5")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
+        return listar(null, situacao, page, pageSize);
     }
 
     @GET
-    @jakarta.annotation.security.PermitAll
     @Path("/nome/{nome}")
     public PageResponse<ProdutoResponseDTO> findByNome(
             @PathParam("nome") String nome,
-            @QueryParam("page") @DefaultValue("0") int page,
-            @QueryParam("pageSize") @DefaultValue("5") int pageSize) {
-        List<Produto> produtos = service.findByNome(nome, page, pageSize);
-        return PageResponse.of(produtos, page, pageSize, service.count(nome), ProdutoResponseDTO::valueOf);
+            @QueryParam("situacao") String situacao,
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("5")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
+        return listar(nome, situacao, page, pageSize);
+    }
+
+    private PageResponse<ProdutoResponseDTO> listar(String nome, String situacao, int page, int pageSize) {
+        Boolean ativo = ativo(situacao);
+        List<Produto> produtos = service.findAll(nome, ativo, page, pageSize);
+        return PageResponse.of(produtos, page, pageSize, service.count(nome, ativo), ProdutoResponseDTO::valueOf);
+    }
+
+    /** situacao: ativos, inativos ou todos (padrao). */
+    private static Boolean ativo(String situacao) {
+        if (situacao == null || situacao.isBlank() || situacao.equalsIgnoreCase("todos")) return null;
+        if (situacao.equalsIgnoreCase("ativos")) return Boolean.TRUE;
+        if (situacao.equalsIgnoreCase("inativos")) return Boolean.FALSE;
+        throw br.unitins.tp2.exception.ValidationException.of("situacao", "Use ativos, inativos ou todos.");
     }
 
     @GET
-    @jakarta.annotation.security.PermitAll
     @Path("/{id}")
     public ProdutoResponseDTO findById(@PathParam("id") long id) {
-        return ProdutoResponseDTO.valueOf(service.findById(id));
+        return comNutricao(service.findById(id));
+    }
+
+    private ProdutoResponseDTO comNutricao(Produto produto) {
+        return ProdutoResponseDTO.valueOf(produto, service.nutricao(produto.getId()));
+    }
+
+    /** Remove a tabela nutricional do produto (enviar nutricao null no PUT apenas a preserva). */
+    @DELETE
+    @Path("/{id}/nutricao")
+    public Response removerNutricao(@PathParam("id") long id) {
+        service.removerNutricao(id);
+        return Response.noContent().build();
     }
 
     @POST
     public Response create(@Valid ProdutoDTO dto) {
-        ProdutoResponseDTO response = ProdutoResponseDTO.valueOf(service.create(dto));
+        ProdutoResponseDTO response = comNutricao(service.create(dto));
         return Response.status(Response.Status.CREATED).entity(response).build();
     }
 
@@ -68,7 +96,7 @@ public class ProdutoResource {
     @Path("/{id}")
     @jakarta.transaction.Transactional
     public ProdutoResponseDTO update(@PathParam("id") long id, @Valid ProdutoDTO dto) {
-        return ProdutoResponseDTO.valueOf(service.update(id, dto));
+        return comNutricao(service.update(id, dto));
     }
 
     @jakarta.ws.rs.PATCH

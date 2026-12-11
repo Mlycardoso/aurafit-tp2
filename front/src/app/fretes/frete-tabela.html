@@ -1,0 +1,179 @@
+<section class="page-header">
+  <div>
+    <p class="eyebrow">Vendas</p>
+    <h1>Frete</h1>
+    <p class="page-description">Valor e prazo por região e peso do pedido. A faixa de uma UF vale antes da faixa de todo o Brasil.</p>
+  </div>
+  @if (!loading() && !loadFailed()) {
+    <button class="btn btn-primary" type="button" (click)="nova()" [disabled]="editando() !== null">
+      <img src="icons/plus.svg" alt="" />Nova faixa
+    </button>
+  }
+</section>
+
+@if (error()) {
+  <div class="alert error" role="alert"><img src="icons/triangle-alert.svg" alt="" />{{ error() }}</div>
+}
+@if (sucesso()) {
+  <div class="alert success" role="status">{{ sucesso() }}</div>
+}
+
+@if (loading()) {
+  <section class="data-panel"><div class="loading-state">Carregando tabela de frete...</div></section>
+} @else if (loadFailed()) {
+  <section class="data-panel">
+    <div class="empty-state">
+      Não foi possível carregar a tabela de frete.
+      <button class="btn btn-secondary" type="button" (click)="carregar()">Tentar de novo</button>
+    </div>
+  </section>
+} @else {
+  @if (avisos().length) {
+    <div class="alert warning avisos-frete" role="status">
+      <img src="icons/triangle-alert.svg" alt="" />
+      <ul>
+        @for (aviso of avisos(); track aviso) { <li>{{ aviso }}</li> }
+      </ul>
+      @if (produtosSemPeso() > 0) {
+        <a routerLink="/admin/produtos">Ir para Produtos</a>
+      }
+    </div>
+  }
+
+  <section class="form-panel frete-gratis" aria-labelledby="titulo-gratis">
+    <h2 id="titulo-gratis">Frete grátis</h2>
+    <p class="ajuda">Compara o valor dos produtos, já com o desconto de cupom. O frete da outra entrega continua cobrado.</p>
+    <form [formGroup]="formConfig" (ngSubmit)="salvarConfig()">
+      <div class="form-grid two-columns">
+        <div class="checkbox-field full-field">
+          <input id="gratisLigado" type="checkbox" formControlName="gratisLigado" />
+          <label for="gratisLigado">Oferecer frete grátis</label>
+        </div>
+        @if (formConfig.controls.gratisLigado.value) {
+          <div class="field">
+            <label for="gratisAPartirDe">A partir de (R$)</label>
+            <input id="gratisAPartirDe" type="number" inputmode="decimal" min="0.01" step="0.01" formControlName="gratisAPartirDe"
+              [attr.aria-invalid]="erroConfig() ? 'true' : null" aria-describedby="erro-config" />
+          </div>
+          <div class="field">
+            <label for="gratisTipoEntrega">Entrega que fica grátis</label>
+            <select id="gratisTipoEntrega" formControlName="gratisTipoEntrega">
+              <option value="NORMAL">Normal</option>
+              <option value="RAPIDA">Rápida</option>
+            </select>
+          </div>
+        }
+      </div>
+      @if (erroConfig()) {
+        <small id="erro-config" class="field-error" role="alert">{{ erroConfig() }}</small>
+      }
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" [disabled]="salvandoConfig()">
+          <img src="icons/save.svg" alt="" />{{ salvandoConfig() ? 'Salvando...' : 'Salvar frete grátis' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  @if (editando() !== null) {
+    <section class="form-panel" aria-labelledby="titulo-faixa">
+      <h2 id="titulo-faixa">{{ editando() ? 'Editar faixa' : 'Nova faixa' }}</h2>
+      @if (erroFaixa()) {
+        <div class="alert error" role="alert"><img src="icons/triangle-alert.svg" alt="" />{{ erroFaixa() }}</div>
+      }
+      <form #formFaixaEl [formGroup]="formFaixa" (ngSubmit)="salvarFaixa()" novalidate>
+        <div class="form-grid two-columns">
+          <div class="field">
+            <label for="uf">Região</label>
+            <select id="uf" formControlName="uf" [attr.aria-invalid]="erroCampo('uf') ? 'true' : null">
+              <option value="">Todo o Brasil</option>
+              @for (uf of ufs; track uf) { <option [value]="uf">{{ uf }}</option> }
+            </select>
+            @if (erroCampo('uf')) { <small class="field-error">{{ erroCampo('uf') }}</small> }
+          </div>
+          <div class="field">
+            <label for="tipoEntrega">Entrega</label>
+            <select id="tipoEntrega" formControlName="tipoEntrega">
+              <option value="NORMAL">Normal</option>
+              <option value="RAPIDA">Rápida</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pesoMinG">Peso inicial (g)</label>
+            <input id="pesoMinG" type="number" inputmode="numeric" min="0" [max]="pesoMaximo" step="1" formControlName="pesoMinG"
+              [attr.aria-invalid]="erroCampo('pesoMinG') ? 'true' : null" />
+            @if (erroCampo('pesoMinG')) { <small class="field-error">{{ erroCampo('pesoMinG') }}</small> }
+          </div>
+          <div class="field">
+            <label for="pesoMaxG">Peso final (g)</label>
+            <input id="pesoMaxG" type="number" inputmode="numeric" min="1" [max]="pesoMaximo" step="1" formControlName="pesoMaxG"
+              [attr.aria-invalid]="erroCampo('pesoMaxG') ? 'true' : null" />
+            @if (erroCampo('pesoMaxG')) { <small class="field-error">{{ erroCampo('pesoMaxG') }}</small> }
+          </div>
+          <div class="field">
+            <label for="valor">Valor (R$)</label>
+            <input id="valor" type="number" inputmode="decimal" min="0" step="0.01" formControlName="valor"
+              [attr.aria-invalid]="erroCampo('valor') ? 'true' : null" />
+            @if (erroCampo('valor')) { <small class="field-error">{{ erroCampo('valor') }}</small> }
+          </div>
+          <div class="field">
+            <label for="diasUteis">Prazo (dias úteis)</label>
+            <input id="diasUteis" type="number" inputmode="numeric" min="1" max="60" step="1" formControlName="diasUteis"
+              [attr.aria-invalid]="erroCampo('diasUteis') ? 'true' : null" />
+            @if (erroCampo('diasUteis')) { <small class="field-error">{{ erroCampo('diasUteis') }}</small> }
+          </div>
+          <div class="checkbox-field full-field">
+            <input id="ativo" type="checkbox" formControlName="ativo" />
+            <label for="ativo">Faixa ativa</label>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-secondary" type="button" (click)="cancelarFaixa()">Cancelar</button>
+          <button class="btn btn-primary" type="submit" [disabled]="salvando()">
+            <img src="icons/save.svg" alt="" />{{ salvando() ? 'Salvando...' : 'Salvar faixa' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  <section class="data-panel" aria-label="Faixas de frete">
+    @if (faixas().length === 0) {
+      <div class="empty-state">Nenhuma faixa cadastrada. Sem faixas, nenhum pedido pode ser fechado.</div>
+    } @else {
+      <table>
+        <thead>
+          <tr><th>Região</th><th>Entrega</th><th>Peso</th><th>Valor</th><th>Prazo</th><th>Situação</th><th aria-label="Ações"></th></tr>
+        </thead>
+        <tbody>
+          @for (faixa of faixas(); track faixa.id) {
+            <tr [class.editando]="editando() === faixa.id">
+              <td class="entity-name">{{ regiao(faixa) }}</td>
+              <td>{{ nomesEntrega[faixa.tipoEntrega] }}</td>
+              <td>{{ faixa.pesoMinG | number: '1.0-0' }} g a {{ faixa.pesoMaxG | number: '1.0-0' }} g</td>
+              <td>{{ faixa.valor | currency: 'BRL' }}</td>
+              <td>{{ faixa.diasUteis }} {{ faixa.diasUteis === 1 ? 'dia útil' : 'dias úteis' }}</td>
+              <td><span class="badge" [class.active]="faixa.ativo" [class.inactive]="!faixa.ativo">{{ faixa.ativo ? 'Ativa' : 'Inativa' }}</span></td>
+              <td>
+                <div class="actions">
+                  <button class="icon-button" type="button" (click)="editar(faixa)" [disabled]="salvando()"
+                    [attr.aria-label]="'Editar faixa ' + nomesEntrega[faixa.tipoEntrega] + ' de ' + regiao(faixa)" title="Editar faixa">
+                    <img src="icons/pencil.svg" alt="" />
+                  </button>
+                  <button class="icon-button danger" type="button" (click)="pedirExclusao(faixa)"
+                    [attr.aria-label]="'Excluir faixa ' + nomesEntrega[faixa.tipoEntrega] + ' de ' + regiao(faixa)" title="Excluir faixa">
+                    <img src="icons/trash-2.svg" alt="" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+}
+
+<app-confirmacao [aberto]="paraExcluir() !== null" titulo="Excluir faixa de frete"
+  [mensagem]="paraExcluir() ? mensagemExclusao(paraExcluir()!) : ''" textoConfirmar="Excluir" [ocupado]="excluindo()"
+  (confirmar)="confirmarExclusao()" (cancelar)="paraExcluir.set(null)" />

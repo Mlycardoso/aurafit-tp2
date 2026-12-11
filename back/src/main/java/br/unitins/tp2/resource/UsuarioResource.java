@@ -19,20 +19,22 @@ public class UsuarioResource {
 
     @GET
     public PageResponse<UsuarioResponseDTO> buscarTodos(
-            @QueryParam("page") @DefaultValue("0") @Min(0) int page,
-            @QueryParam("pageSize") @DefaultValue("10") @Min(1) @Max(100) int pageSize) {
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("10")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
         return listar("", page, pageSize);
     }
 
     @GET @Path("/nome/{nome}")
     public PageResponse<UsuarioResponseDTO> buscarPorNome(@PathParam("nome") String nome,
-            @QueryParam("page") @DefaultValue("0") @Min(0) int page,
-            @QueryParam("pageSize") @DefaultValue("10") @Min(1) @Max(100) int pageSize) {
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("10")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
         return listar(nome, page, pageSize);
     }
 
-    private PageResponse<UsuarioResponseDTO> listar(String nome, int page, int size) {
-        return PageResponse.of(service.findByNome(nome, page, size), page, size, service.count(nome),
+    private PageResponse<UsuarioResponseDTO> listar(String nome, int page, int pageSize) {
+        return PageResponse.of(service.findByNome(nome, page, pageSize), page, pageSize, service.count(nome),
                 UsuarioResponseMapper::toResponse);
     }
 

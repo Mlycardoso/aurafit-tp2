@@ -47,6 +47,8 @@ public class CategoriaServiceImpl implements CategoriaService {
             throw ValidationException.of("categoria",
                     "Esta categoria possui produtos vinculados. Altere a categoria dos produtos antes de excluir.");
         }
+        repository.getEntityManager().createNativeQuery("DELETE FROM marca_categoria WHERE categoria_id = :id")
+                .setParameter("id", id).executeUpdate();
         if (!repository.deleteById(id)) {
             throw new NotFoundException("Categoria nao encontrada.");
         }
@@ -56,6 +58,11 @@ public class CategoriaServiceImpl implements CategoriaService {
     public Categoria findById(long id) {
         return repository.findByIdOptional(id)
                 .orElseThrow(() -> new NotFoundException("Categoria nao encontrada."));
+    }
+
+    @Override
+    public List<Categoria> opcoes() {
+        return repository.findAll().list();
     }
 
     @Override
@@ -76,6 +83,12 @@ public class CategoriaServiceImpl implements CategoriaService {
     @Override
     public long count(String nome) {
         return repository.searchByNome(nome).count();
+    }
+
+    @Override
+    public long produtosAVenda(long id) {
+        findById(id);
+        return produtos.contarAVendaNaCategoria(id);
     }
 
     private void validate(CategoriaDTO dto, Long id) {

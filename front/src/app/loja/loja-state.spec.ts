@@ -5,29 +5,42 @@ const product: ShopProduct = {
   nome: 'Whey Chocolate 900g',
   descricao: null,
   preco: 99.9,
-  estoque: 2,
-  ativo: true,
-  categoria: { id: 1, nome: 'Whey concentrado', descricao: null, ativo: true },
+  categoria: { id: 1, nome: 'Whey concentrado' },
+  disponibilidade: 'DISPONIVEL',
+  vendavel: true,
+  limiteCompra: 2,
 };
 describe('LojaState', () => {
   beforeEach(() => localStorage.clear());
-  it('adiciona, altera quantidades e remove sem ultrapassar o estoque', () => {
+  it('adiciona, altera quantidades e remove sem ultrapassar o limite de compra', () => {
     const state = new LojaState();
     state.add(product);
     state.add(product);
     expect(state.count()).toBe(2);
     state.add(product);
     expect(state.count()).toBe(2);
+    expect(state.notice()).toContain('Limite de 2');
     state.quantity(1, 1, 2);
+    expect(state.count()).toBe(1);
+    state.quantity(1, 3, 2);
     expect(state.count()).toBe(1);
     state.quantity(1, -3, 2);
     expect(state.count()).toBe(1);
     state.remove(1);
     expect(state.count()).toBe(0);
   });
-  it('rejeita produto inativo e quantidade fracionada', () => {
+  it('permite diminuir um item que ficou acima do limite', () => {
+    localStorage.setItem('aurafit.cart.v1', '[{"id":1,"quantity":15}]');
     const state = new LojaState();
-    state.add({ ...product, ativo: false });
+    state.quantity(1, 14, 10);
+    expect(state.count()).toBe(14);
+    state.quantity(1, 15, 10);
+    expect(state.count()).toBe(14);
+  });
+  it('rejeita produto fora de venda, esgotado e quantidade fracionada', () => {
+    const state = new LojaState();
+    state.add({ ...product, vendavel: false, limiteCompra: 0, disponibilidade: 'INDISPONIVEL' });
+    state.add({ ...product, limiteCompra: 0, disponibilidade: 'ESGOTADO' });
     state.add(product, 1.5);
     expect(state.count()).toBe(0);
   });
@@ -50,8 +63,8 @@ describe('LojaState', () => {
   it('extrai apenas sabor e peso presentes no cadastro', () => {
     expect(flavor(product)).toBe('Chocolate');
     expect(weight(product)).toBe('900g');
-    expect(weight({...product, pesoGramas: 1800})).toBe('1800 g');
-    expect(flavor({...product, sabor: 'Baunilha'})).toBe('Baunilha');
+    expect(weight({ ...product, pesoGramas: 1800 })).toBe('1800 g');
+    expect(flavor({ ...product, sabor: 'Baunilha' })).toBe('Baunilha');
     expect(flavor({ ...product, nome: 'Whey' })).toBe('');
   });
 });

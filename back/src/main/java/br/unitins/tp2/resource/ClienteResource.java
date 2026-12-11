@@ -16,16 +16,18 @@ public class ClienteResource {
     @Inject CepService ceps;
     @GET
     public PageResponse<ClienteResponseDTO> buscarTodos(
-            @QueryParam("page") @DefaultValue("0") @Min(0) int page,
-            @QueryParam("pageSize") @DefaultValue("10") @Min(1) @Max(100) int size) {
-        return PageResponse.of(service.findAll(page, size), page, size, service.count(),
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("10")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
+        return PageResponse.of(service.findAll(page, pageSize), page, pageSize, service.count(),
                 ClienteResponseMapper::toResponse);
     }
     @GET @Path("/nome/{nome}")
     public PageResponse<ClienteResponseDTO> buscarPorNome(@PathParam("nome") String nome,
-            @QueryParam("page") @DefaultValue("0") @Min(0) int page,
-            @QueryParam("pageSize") @DefaultValue("10") @Min(1) @Max(100) int size) {
-        return PageResponse.of(service.findByNome(nome, page, size), page, size, service.count(nome),
+            @QueryParam("page") @DefaultValue("0") @Min(value = 0, message = Paginacao.PAGINA) int page,
+            @QueryParam("pageSize") @DefaultValue("10")
+            @Min(value = 1, message = Paginacao.TAMANHO) @Max(value = 100, message = Paginacao.TAMANHO) int pageSize) {
+        return PageResponse.of(service.findByNome(nome, page, pageSize), page, pageSize, service.count(nome),
                 ClienteResponseMapper::toResponse);
     }
     @GET @Path("cep/{cep}") @jakarta.annotation.security.PermitAll

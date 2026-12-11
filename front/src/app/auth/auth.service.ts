@@ -19,6 +19,9 @@ export interface AuthResponse {
 }
 
 export const API_BASE_URL = environment.apiBaseUrl;
+export interface CepEndereco { cep: string; logradouro: string; bairro: string; municipio: string; uf: string; }
+/** Resposta 429 do Nginx (limite de tentativas de login e cadastro por IP). */
+export const MUITAS_TENTATIVAS = 'Muitas tentativas. Aguarde um minuto e tente novamente.';
 const REFRESH_KEY = 'aurafit.refresh';
 
 @Injectable({ providedIn: 'root' })
@@ -39,11 +42,26 @@ export class AuthService {
     );
   }
 
+  /** Consulta pública de CEP (ViaCEP pelo back-end), usada no cadastro. */
+  consultarCep(cep: string): Observable<CepEndereco> {
+    return this.http.get<CepEndereco>(`${API_BASE_URL}/clientes/cep/${cep}`);
+  }
+
   registrar(payload: unknown): Observable<AuthUser> {
     return this.http.post<AuthResponse>(`${API_BASE_URL}/auth/registro`, payload).pipe(
       tap((response) => this.save(response)),
       switchMap((response) => response.usuario ? of(response.usuario) : this.carregarUsuario()),
     );
+  }
+
+  /** Pede o link de redefinição (202 sempre, exista a conta ou não). */
+  recuperarSenha(email: string): Observable<void> {
+    return this.http.post<void>(`${API_BASE_URL}/auth/recuperar-senha`, { email });
+  }
+
+  /** Troca a senha com o token do link do e-mail (uso único, 30 minutos). */
+  redefinirSenha(token: string, senha: string): Observable<void> {
+    return this.http.post<void>(`${API_BASE_URL}/auth/redefinir-senha`, { token, senha });
   }
 
   carregarUsuario(): Observable<AuthUser> {

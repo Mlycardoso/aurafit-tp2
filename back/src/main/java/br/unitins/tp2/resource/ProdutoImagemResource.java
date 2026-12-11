@@ -28,13 +28,18 @@ public class ProdutoImagemResource {
     @GET
     @jakarta.annotation.security.PermitAll
     @Produces({"image/png", "image/jpeg"})
-    public Response visualizar(@PathParam("id") long id, @QueryParam("download") @DefaultValue("false") boolean download) {
-        var arquivo = service.ler(id);
+    public Response visualizar(@PathParam("id") long id, @QueryParam("download") @DefaultValue("false") boolean download,
+            @QueryParam("v") String versao) {
+        var lida = service.lerComVersao(id);
+        var arquivo = lida.arquivo();
         String extensao = "image/png".equals(arquivo.tipo()) ? "png" : "jpg";
+        // Cada envio gera uma chave nova; a URL com ?v= da versao atual nunca muda de conteudo.
+        // Sem v (ou com v antigo), o navegador revalida para nao exibir uma imagem trocada.
+        String cache = lida.versao().equals(versao) ? "public, max-age=31536000, immutable" : "no-cache";
         return Response.ok(arquivo.bytes(), arquivo.tipo())
             .header("Content-Disposition", (download ? "attachment" : "inline") + "; filename=\"produto-" + id + "." + extensao + "\"")
             .header("X-Content-Type-Options", "nosniff")
-            .header("Cache-Control", "no-cache")
+            .header("Cache-Control", cache)
             .build();
     }
 

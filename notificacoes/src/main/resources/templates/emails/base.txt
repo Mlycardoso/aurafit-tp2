@@ -1,0 +1,10 @@
+AuraFit
+{#insert rotulo}{/}
+
+{#insert titulo}{/}
+
+{#insert corpo}{/}
+
+Equipe AuraFit
+--
+Mensagem automática da AuraFit, enviada por causa da sua conta na loja. Não é preciso responder.

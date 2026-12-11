@@ -45,8 +45,13 @@ class ProdutoImagemResourceTest {
                 .header("X-Content-Type-Options", is("nosniff"))
                 .contentType("image/png").extract().asByteArray();
             assertNotNull(ImageIO.read(new java.io.ByteArrayInputStream(downloaded)));
+            // Cache: so a URL com a versao atual e imutavel.
+            given().get(url).then().statusCode(200).header("Cache-Control", is("public, max-age=31536000, immutable"));
+            given().get(endpoint).then().statusCode(200).header("Cache-Control", is("no-cache"));
+            given().get(endpoint + "?v=outra").then().statusCode(200).header("Cache-Control", is("no-cache"));
             given().multiPart("arquivo", "foto.jpg", imagem("jpg"), "image/jpeg").post(endpoint).then().statusCode(200);
             assertThrows(NoSuchKeyException.class, () -> storage.ler(chaveAntiga));
+            given().get(url).then().statusCode(200).header("Cache-Control", is("no-cache")).contentType("image/jpeg");
             given().patch("/produtos/" + id + "/inativar").then().statusCode(204);
             given().get(endpoint).then().statusCode(200).contentType("image/jpeg");
             String chave = referencias.atual(id);

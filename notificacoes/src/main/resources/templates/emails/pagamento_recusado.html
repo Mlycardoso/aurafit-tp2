@@ -1,0 +1,10 @@
+{#include emails/base.html}
+{#rotulo}Pedido #{d.pedido.numero}{/rotulo}
+{#titulo}Pagamento não aprovado{/titulo}
+{#corpo}
+<p style="margin:0 0 12px;">Olá{#if nome}, {nome}{/if}. O pagamento do seu pedido por <b>{d.forma.formaPagamento}</b> não foi aprovado.{#if d.motivo} Motivo: {d.motivo}.{/if}</p>
+<p style="margin:0 0 12px;">Abra o pedido para ver o que fazer em seguida.</p>
+{#include emails/_pedido.html /}
+{#include emails/_botao.html url=d.pedido.urlPedido texto="Ver pedido" /}
+{/corpo}
+{/include}

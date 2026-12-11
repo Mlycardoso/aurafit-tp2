@@ -54,12 +54,26 @@ public class KeycloakClientImpl implements KeycloakClient {
                 "application/x-www-form-urlencoded", 204);
     }
 
+    /**
+     * Divide o nome completo da loja em primeiro nome e o resto (sobrenome, opcional no realm; null se o
+     * nome tiver uma palavra so). Espacos repetidos viram um so; acentos ficam como vieram.
+     * findUser e findUserByEmail juntam os dois de volta.
+     */
+    static String[] dividirNome(String nome) {
+        String limpo = nome == null ? "" : nome.strip().replaceAll("\\s+", " ");
+        int espaco = limpo.indexOf(' ');
+        return espaco < 0 ? new String[] { limpo, null }
+                : new String[] { limpo.substring(0, espaco), limpo.substring(espaco + 1) };
+    }
+
     @Override public UserAccount createUser(String name, String email, String password, boolean temporaryPassword) {
         Map<String, Object> credentials = Map.of("type", "password", "value", password, "temporary", temporaryPassword);
         Map<String, Object> account = new LinkedHashMap<>();
         account.put("username", email.toLowerCase(Locale.ROOT));
         account.put("email", email.toLowerCase(Locale.ROOT));
-        account.put("firstName", name);
+        String[] partes = dividirNome(name);
+        account.put("firstName", partes[0]);
+        if (partes[1] != null) account.put("lastName", partes[1]);
         account.put("enabled", true);
         account.put("emailVerified", true);
         account.put("credentials", List.of(credentials));
@@ -89,10 +103,30 @@ public class KeycloakClientImpl implements KeycloakClient {
     }
 
     @Override public void updateUser(String id, String name, String email, boolean enabled) {
-        String[] parts = name.strip().split("\\s+", 2);
+        String[] parts = dividirNome(name);
         Map<String, Object> user = Map.of("username", email.toLowerCase(Locale.ROOT), "email", email.toLowerCase(Locale.ROOT),
-                "firstName", parts[0], "lastName", parts.length == 2 ? parts[1] : "", "enabled", enabled);
+                "firstName", parts[0], "lastName", parts[1] == null ? "" : parts[1], "enabled", enabled);
         send("PUT", adminUrl() + "/users/" + segment(id), adminToken(), json(user), "application/json", 204);
+    }
+
+    @Override public void setPassword(String id, String password) {
+        Map<String, Object> credential = Map.of("type", "password", "value", password, "temporary", false);
+        send("PUT", adminUrl() + "/users/" + segment(id) + "/reset-password", adminToken(), json(credential), "application/json", 204);
+    }
+
+    @Override public void logoutSessions(String id) {
+        send("POST", adminUrl() + "/users/" + segment(id) + "/logout", adminToken(), null, null, 204);
+    }
+
+    @Override public void logoutOtherSessions(String id, String manter) {
+        if (manter == null || manter.isBlank()) { logoutSessions(id); return; }
+        String token = adminToken();
+        JsonNode sessoes = json(send("GET", adminUrl() + "/users/" + segment(id) + "/sessions", token, null, null, 200));
+        for (JsonNode sessao : sessoes) {
+            String sid = sessao.path("id").asText("");
+            if (!sid.isEmpty() && !sid.equals(manter))
+                send("DELETE", adminUrl() + "/sessions/" + segment(sid), token, null, null, 204, 404);
+        }
     }
 
     @Override public void disableUser(String id) {

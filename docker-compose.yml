@@ -1,6 +1,6 @@
 # AuraFit - VPS local de produção (Docker Compose).
 # Único serviço publicado no host: nginx (${HTTP_PORT:-80}).
-# Banco, Keycloak, RustFS e API ficam na rede privada "interna" (sem acesso externo).
+# Banco, Keycloak, RustFS, RabbitMQ, notificacoes, Mailpit e API ficam na rede privada "interna" (sem acesso externo).
 # Antes da primeira subida: bash deploy/scripts/setup-vps.sh   (gera o .env)
 # Guia completo: docs/DEPLOY_VPS_LOCAL.md
 name: aurafit
@@ -74,6 +74,7 @@ services:
       AURAFIT_ADMIN_PASSWORD: ${AURAFIT_ADMIN_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
     volumes:
       - ./deploy/keycloak/init.sh:/opt/aurafit/init.sh:ro
+      - ./deploy/keycloak/user-profile.json:/opt/aurafit/user-profile.json:ro
     depends_on:
       keycloak:
         condition: service_healthy
@@ -100,6 +101,102 @@ services:
     networks: [interna]
     logging: *logging
 
+  # Fila de e-mails (Fase 2.5). Topologia em deploy/rabbitmq/definitions.json, importada por
+  # iniciar.sh a cada boot. O administrador (RABBITMQ_USER) nasce no primeiro boot; os usuarios da API e
+  # do notificacoes, com permissoes minimas, sao criados/atualizados a cada boot a partir do .env.
+  # A API NAO depende dele para subir: o outbox guarda os e-mails enquanto ele estiver fora.
+  rabbitmq:
+    image: rabbitmq:4.2-management-alpine
+    restart: unless-stopped
+    # Nome fixo: o RabbitMQ guarda os dados numa pasta com o nome do no (rabbit@<hostname>).
+    hostname: rabbitmq
+    entrypoint: ["/bin/sh", "/opt/aurafit/iniciar.sh"]
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-aurafit}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      # Usuarios proprios da API (so publica) e do notificacoes (so consome), criados por iniciar.sh.
+      AURAFIT_API_USER: ${RABBITMQ_API_USER:-aurafit-api}
+      AURAFIT_API_PASSWORD: ${RABBITMQ_API_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      AURAFIT_NOTIFICACOES_USER: ${RABBITMQ_NOTIFICACOES_USER:-aurafit-notificacoes}
+      AURAFIT_NOTIFICACOES_PASSWORD: ${RABBITMQ_NOTIFICACOES_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./deploy/rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-aurafit.conf:ro
+      - ./deploy/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ./deploy/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
+      - ./deploy/rabbitmq/iniciar.sh:/opt/aurafit/iniciar.sh:ro
+    # 384 MB, com vm_memory_high_watermark.absolute = 256MiB em deploy/rabbitmq/rabbitmq.conf.
+    mem_limit: 384m
+    stop_grace_period: 30s
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /tmp/aurafit-topologia-ok && rabbitmq-diagnostics -q check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
+    networks: [interna]
+    logging: *logging
+
+  # Tarefa a cada subida (idempotente): banco e usuario "notificacoes" no mesmo PostgreSQL.
+  db-init:
+    image: postgres:18
+    restart: "no"
+    entrypoint: ["/bin/bash", "/opt/aurafit/db-init.sh"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aurafit}
+      POSTGRES_USER: ${POSTGRES_USER:-aurafit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      NOTIFICACOES_DB_PASSWORD: ${NOTIFICACOES_DB_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+    volumes:
+      - ./deploy/postgres/db-init.sh:/opt/aurafit/db-init.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [interna]
+    logging: *logging
+
+  # SMTP de teste: captura todos os e-mails (nada sai para a internet). Painel 8025 so pelo
+  # compose.dev.yaml, em 127.0.0.1. Guarda ate 500 mensagens; reiniciar o contêiner apaga a caixa.
+  mailpit:
+    image: axllent/mailpit:v1.28
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: "500"
+    mem_limit: 64m
+    security_opt: ["no-new-privileges:true"]
+    networks: [interna]
+    logging: *logging
+
+  # Servico de e-mails (Fase 2.5): consome aurafit.emails, envia pelo SMTP (Mailpit na VPS local) e
+  # descarta duplicatas pelo eventoId (banco notificacoes). Falha persistente vai para aurafit.emails.dlq.
+  notificacoes:
+    build:
+      context: ./notificacoes
+    image: aurafit/notificacoes:local
+    restart: unless-stopped
+    environment:
+      QUARKUS_PROFILE: prod
+      JAVA_OPTS: "-XX:MaxRAMPercentage=70"
+      DB_URL: jdbc:postgresql://db:5432/notificacoes
+      DB_USERNAME: notificacoes
+      DB_PASSWORD: ${NOTIFICACOES_DB_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_NOTIFICACOES_USER:-aurafit-notificacoes}
+      RABBITMQ_PASSWORD: ${RABBITMQ_NOTIFICACOES_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    mem_limit: 256m
+    security_opt: ["no-new-privileges:true"]
+    # So a rede interna: banco, RabbitMQ e SMTP. Com um SMTP real na nuvem, ver docs/DEPLOY_VPS_LOCAL.md.
+    networks: [interna]
+    logging: *logging
+
   api:
     build:
       context: ./back
@@ -122,6 +219,16 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Execute deploy/scripts/setup-vps.sh}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?Execute deploy/scripts/setup-vps.sh}
       S3_CREATE_BUCKET: "true"
+      OPENFOODFACTS_CONTATO: ${OPENFOODFACTS_CONTATO:-}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_API_USER:-aurafit-api}
+      RABBITMQ_PASSWORD: ${RABBITMQ_API_PASSWORD:?Execute deploy/scripts/setup-vps.sh}
+      PAGAMENTO_GATEWAY: ${PAGAMENTO_GATEWAY:-simulado}
+      PAGAMENTO_RESERVA_MINUTOS: ${PAGAMENTO_RESERVA_MINUTOS:-30}
+      PAGAMENTO_BOLETO_DIAS: ${PAGAMENTO_BOLETO_DIAS:-3}
+      PAGAMENTO_MAX_PARCELAS: ${PAGAMENTO_MAX_PARCELAS:-6}
+      MP_PUBLIC_KEY: ${MP_PUBLIC_KEY:-}
+      MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
     depends_on:
       db:
         condition: service_healthy
@@ -130,7 +237,8 @@ services:
       keycloak-init:
         condition: service_completed_successfully
     security_opt: ["no-new-privileges:true"]
-    # "interna" para banco/Keycloak/RustFS; "borda" para receber o Nginx e consultar o ViaCEP.
+    # Sem depends_on do rabbitmq (decisao da Fase 2.5): a API sobe e vende com ele fora do ar.
+    # "interna" para banco/Keycloak/RustFS/RabbitMQ; "borda" para receber o Nginx e consultar o ViaCEP.
     networks: [interna, borda]
     logging: *logging
 
@@ -162,3 +270,4 @@ networks:
 volumes:
   pgdata:
   uploads:
+  rabbitmq_data:

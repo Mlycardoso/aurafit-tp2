@@ -1,19 +1,67 @@
-<main class="auth-shell"><section class="auth-card wide" aria-labelledby="register-title">
+<main class="auth-shell split">
+  <aside class="auth-brand" aria-label="AuraFit">
+    <p class="cap">Só whey protein</p>
+    <h2>Seu próximo whey, do jeito que a sua rotina pede.</h2>
+    <ul><li>Compare tipo, sabor, peso e preço</li><li>Frete e prazo pelo CEP no checkout</li><li>Pix, cartão ou boleto, e pedidos na sua conta</li></ul>
+    <img src="/whey-pouch.png" alt="" loading="lazy" />
+  </aside><section class="auth-card wide" aria-labelledby="register-title">
   <a class="brand" routerLink="/loja"><img src="/logo-aurafit.png" alt="" /><span>AuraFit<small>WHEY, DO SEU JEITO.</small></span></a>
   <p class="eyebrow">Boas-vindas</p><h1 id="register-title">Crie sua conta.</h1><p class="intro">Cadastre seus dados e o endereço para acompanhar suas compras.</p>
-  @if (error()) { <div class="alert" role="alert">{{error()}}</div> }
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-    <div class="fields">
-      <div class="field full"><label for="nome">Nome completo</label><input id="nome" formControlName="nome" autocomplete="name" /></div>
-      <div class="field"><label for="email">E-mail</label><input id="email" type="email" formControlName="email" autocomplete="email" /></div>
-      <div class="field"><label for="senha">Senha (mínimo 15 caracteres)</label><input id="senha" type="password" formControlName="senha" autocomplete="new-password" /></div>
-      <div class="field"><label for="telefone">Telefone com DDD</label><input id="telefone" inputmode="numeric" formControlName="telefone" autocomplete="tel" /></div>
-      <div class="field"><label for="cep">CEP (somente números)</label><input id="cep" inputmode="numeric" formControlName="cep" autocomplete="postal-code" /></div>
-      <div class="field full"><label for="logradouro">Logradouro</label><input id="logradouro" formControlName="logradouro" autocomplete="street-address" /></div>
-      <div class="field"><label for="bairro">Bairro</label><input id="bairro" formControlName="bairro" /></div>
-      <div class="field"><label for="numero">Número</label><input id="numero" formControlName="numero" /></div>
-      <div class="field full"><label for="complemento">Complemento (opcional)</label><input id="complemento" formControlName="complemento" /></div>
-    </div>
+  <div #alertaRef class="alert" role="alert" aria-live="assertive" tabindex="-1" [hidden]="!error()">{{error()}}@if (podeTentarDeNovo()) { <button type="button" class="text-action" [disabled]="busy()" (click)="submit()">Tentar novamente</button> }</div>
+  <form #formRef [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <fieldset class="fields">
+      <legend>Seus dados</legend>
+      <div class="field full"><label for="nome">Nome completo</label>
+        <input id="nome" formControlName="nome" autocomplete="name" [attr.aria-invalid]="erro('nome') ? true : null" [attr.aria-describedby]="erro('nome') ? 'nome-erro' : null" />
+        @if (erro('nome')) { <small id="nome-erro" class="field-error">{{erro('nome')}}</small> }
+      </div>
+      <div class="field"><label for="email">E-mail</label>
+        <input id="email" type="email" formControlName="email" autocomplete="email" [attr.aria-invalid]="erro('email') ? true : null" [attr.aria-describedby]="erro('email') ? 'email-erro' : null" />
+        @if (erro('email')) { <small id="email-erro" class="field-error">{{erro('email')}}</small> }
+      </div>
+      <div class="field"><label for="telefone">Telefone com DDD</label>
+        <input id="telefone" inputmode="numeric" formControlName="telefone" autocomplete="tel" [attr.aria-invalid]="erro('telefone') ? true : null" [attr.aria-describedby]="erro('telefone') ? 'telefone-erro' : null" />
+        @if (erro('telefone')) { <small id="telefone-erro" class="field-error">{{erro('telefone')}}</small> }
+      </div>
+      <div class="field full"><label for="senha">Senha (mínimo {{senhaMinima}} caracteres)</label>
+        <div class="password"><input id="senha" [type]="showPassword() ? 'text' : 'password'" formControlName="senha" autocomplete="new-password" [attr.aria-invalid]="erro('senha') ? true : null" [attr.aria-describedby]="erro('senha') ? 'senha-erro senha-forca' : 'senha-forca'" /><button type="button" (click)="showPassword.set(!showPassword())" [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'" [attr.aria-pressed]="showPassword()">{{showPassword() ? 'Ocultar' : 'Mostrar'}}</button></div>
+        @if (erro('senha')) { <small id="senha-erro" class="field-error">{{erro('senha')}}</small> }
+        <div id="senha-forca" class="strength" [attr.data-nivel]="forca().nivel" aria-live="polite">
+          <span class="strength-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <small><strong>Força: {{forca().rotulo}}.</strong> {{forca().dica}}</small>
+        </div>
+      </div>
+      <div class="field full"><label for="confirmacaoSenha">Confirme a senha</label>
+        <input id="confirmacaoSenha" [type]="showPassword() ? 'text' : 'password'" formControlName="confirmacaoSenha" autocomplete="new-password" [attr.aria-invalid]="erro('confirmacaoSenha') ? true : null" [attr.aria-describedby]="erro('confirmacaoSenha') ? 'confirmacao-erro' : null" />
+        @if (erro('confirmacaoSenha')) { <small id="confirmacao-erro" class="field-error">{{erro('confirmacaoSenha')}}</small> }
+      </div>
+    </fieldset>
+    <fieldset class="fields">
+      <legend>Endereço de entrega</legend>
+      <div class="field"><label for="cep">CEP (somente números)</label>
+        <input id="cep" inputmode="numeric" maxlength="8" formControlName="cep" autocomplete="postal-code" [attr.aria-invalid]="erro('cep') || cepErro() ? true : null" aria-describedby="cep-status" />
+        <small id="cep-status" [class.field-error]="erro('cep') || cepErro()" [class.field-hint]="!erro('cep') && !cepErro()" aria-live="polite">
+          @if (erro('cep')) { {{erro('cep')}} }
+          @else if (cepErro()) { {{cepErro()}} @if (!consultandoCep()) { <button type="button" class="text-action" (click)="consultarCep()">Tentar de novo</button> } }
+          @else if (consultandoCep()) { Buscando o endereço... }
+          @else if (cidade()) { {{cidade()}} }
+          @else { Preenche logradouro, bairro e cidade. }
+        </small>
+      </div>
+      <div class="field"><label for="numero">Número</label>
+        <input id="numero" formControlName="numero" autocomplete="address-line2" [attr.aria-invalid]="erro('numero') ? true : null" [attr.aria-describedby]="erro('numero') ? 'numero-erro' : null" />
+        @if (erro('numero')) { <small id="numero-erro" class="field-error">{{erro('numero')}}</small> }
+      </div>
+      <div class="field full"><label for="logradouro">Logradouro</label>
+        <input id="logradouro" formControlName="logradouro" autocomplete="address-line1" [attr.aria-invalid]="erro('logradouro') ? true : null" [attr.aria-describedby]="erro('logradouro') ? 'logradouro-erro' : null" />
+        @if (erro('logradouro')) { <small id="logradouro-erro" class="field-error">{{erro('logradouro')}}</small> }
+      </div>
+      <div class="field"><label for="bairro">Bairro</label>
+        <input id="bairro" formControlName="bairro" [attr.aria-invalid]="erro('bairro') ? true : null" [attr.aria-describedby]="erro('bairro') ? 'bairro-erro' : null" />
+        @if (erro('bairro')) { <small id="bairro-erro" class="field-error">{{erro('bairro')}}</small> }
+      </div>
+      <div class="field"><label for="complemento">Complemento (opcional)</label><input id="complemento" formControlName="complemento" /></div>
+    </fieldset>
     <p class="payment-note">O pagamento é feito fora desta aplicação. Nenhuma cobrança é realizada no cadastro ou na loja.</p>
     <button class="primary" type="submit" [disabled]="busy()">{{busy() ? 'Criando conta...' : 'Criar conta'}}</button>
   </form>

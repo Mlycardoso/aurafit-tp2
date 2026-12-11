@@ -27,4 +27,41 @@ input:focus { outline: 2px solid #268567; outline-offset: 1px; }
 .field-error { color: #a21f4c; font-size: 12px; }
 .payment-note { padding: 12px 14px; border-left: 3px solid #a8cdbb; color: #56665b; background: #f3f7f4; font-size: 12px; line-height: 1.5; }
 .back { display: inline-flex; margin-top: 18px; text-decoration: none; }
+// Confirmações (recuperação de senha, senha redefinida).
+.notice { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #a8cdbb; border-radius: 5px; color: #235b45; background: #f0f7f3; font-size: 14px; line-height: 1.55; }
+.notice p { margin: 0; }
+.notice p + p { margin-top: 8px; }
+.secondary { width: 100%; min-height: 48px; border: 1px solid #bc2457; border-radius: 5px; padding: 12px 18px; background: #fff; color: #bc2457; font: inherit; font-weight: 700; cursor: pointer; }
+.button-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.forgot { margin: -6px 0 16px; text-align: right; font-size: 13px; }
+.forgot a { display: inline-block; padding: 12px 0; color: #bc2457; font-weight: 700; }
 @media (max-width: 560px) { .auth-card { padding: 25px 20px; } .fields { grid-template-columns: 1fr; } }
+// Medidor de força da senha (orientação; o bloqueio é o mínimo de caracteres).
+.strength { display: grid; gap: 6px; color: #5b665f; font-size: 12px; }
+.strength-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.strength-bar i { height: 5px; border-radius: 3px; background: #e3e8e5; }
+.strength[data-nivel="1"] .strength-bar i:nth-child(-n+1) { background: #a21f4c; }
+.strength[data-nivel="2"] .strength-bar i:nth-child(-n+2) { background: #b86a12; }
+.strength[data-nivel="3"] .strength-bar i:nth-child(-n+3) { background: #2f7d5b; }
+.strength[data-nivel="4"] .strength-bar i { background: #246047; }
+// Cadastro em dois blocos (dados e endereço).
+fieldset.fields { margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
+fieldset.fields legend { grid-column: 1 / -1; margin-bottom: 4px; padding: 0; color: #26302a; font-size: 14px; font-weight: 800; }
+.field-hint { color: #5b665f; font-size: 12px; }
+.text-action { padding: 0; border: 0; background: none; color: #bc2457; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+input[aria-invalid="true"] { border-color: #a21f4c; }
+// Fase 3.5: duas colunas com o painel rosa da marca (docs/design/proposta/login.html).
+.auth-shell.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); place-items: stretch; gap: 0; padding: 0; background: #fff; }
+.split .auth-card { align-self: center; justify-self: center; border: 0; box-shadow: none; margin: 32px 18px; animation: aurafit-surgir var(--motion-lento) var(--ease) both; }
+.auth-brand { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: clamp(28px, 5vw, 64px); background: var(--primaria, #bc2457); color: #fff; }
+.auth-brand .cap { margin: 0; color: var(--menta, #deeee7); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.auth-brand h2 { margin: 0; max-width: 16ch; font-size: clamp(26px, 3vw, 38px); line-height: 1.1; letter-spacing: -.03em; }
+.auth-brand ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-weight: 700; }
+.auth-brand img { background: #fff; padding: 12px; border-radius: 24px; width: min(240px, 50%); margin: 16px 0 0 auto; transform: rotate(8deg); filter: drop-shadow(0 24px 30px #0000003d); }
+@media (max-width: 860px) {
+  .auth-shell.split { grid-template-columns: 1fr; }
+  .auth-brand { padding: 24px 20px; }
+  .auth-brand h2 { font-size: 24px; }
+  .auth-brand ul, .auth-brand img { display: none; }
+  .split .auth-card { margin: 8px auto 28px; }
+}

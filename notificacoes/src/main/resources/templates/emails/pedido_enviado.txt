@@ -1,0 +1,11 @@
+{#include emails/base.txt}
+{#rotulo}Pedido #{d.pedido.numero}{/rotulo}
+{#titulo}Seu pedido está a caminho{/titulo}
+{#corpo}
+Olá{#if nome}, {nome}{/if}. Seu pedido foi enviado{#if d.pedido.dataEnvio} em {d.pedido.dataEnvio.dataHora}{/if}.
+
+{#include emails/_pedido.txt /}
+
+Acompanhar pedido: {d.pedido.urlPedido}
+{/corpo}
+{/include}

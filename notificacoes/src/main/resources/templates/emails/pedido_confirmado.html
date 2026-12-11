@@ -1,0 +1,9 @@
+{#include emails/base.html}
+{#rotulo}Pedido #{d.pedido.numero}{/rotulo}
+{#titulo}Recebemos seu pedido{/titulo}
+{#corpo}
+<p style="margin:0 0 12px;">Olá{#if nome}, {nome}{/if}. Seu pedido de {d.pedido.dataHora.dataHora} entrou na fila de preparação. Avisaremos por e-mail quando ele for enviado.</p>
+{#include emails/_pedido.html /}
+{#include emails/_botao.html url=d.pedido.urlPedido texto="Ver pedido" /}
+{/corpo}
+{/include}

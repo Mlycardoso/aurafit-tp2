@@ -33,7 +33,20 @@ public class Pedido extends DefaultEntity {
     @Column(nullable = false, length = 100) public String bairro;
     @Column(nullable = false, length = 100) public String municipio;
     @Column(nullable = false, length = 60) public String estado;
+    /** Soma dos itens (V10). total = subtotal - desconto + frete. */
+    @Column(nullable = false, precision = 12, scale = 2) public BigDecimal subtotal;
+    /** Desconto do cupom, so sobre os produtos (V10). */
+    @Column(nullable = false, precision = 12, scale = 2) public BigDecimal desconto = BigDecimal.ZERO;
+    @Column(name = "cupom_codigo", length = 40) public String cupomCodigo;
+    @Column(name = "peso_total_gramas") public Integer pesoTotalGramas;
+    /** Ate quando o estoque fica reservado esperando o pagamento (obrigatorio em AGUARDANDO_PAGAMENTO). */
+    @Column(name = "reserva_expira_em") public OffsetDateTime reservaExpiraEm;
+    @Column(name = "tentativas_pagamento", nullable = false) public int tentativasPagamento;
     @Column(nullable = false, precision = 12, scale = 2) public BigDecimal total;
+    /** Quando o admin marcou como enviado (V7); null nos pendentes e nos enviados antes da V7. */
+    @Column(name = "dataenvio") public OffsetDateTime dataEnvio;
+    // BatchSize: a lista paginada carrega os itens de varios pedidos numa consulta so (evita N+1).
     @OneToMany(mappedBy = "pedido", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @org.hibernate.annotations.BatchSize(size = 100)
     public List<ItemPedido> itens = new ArrayList<>();
 }

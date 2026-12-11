@@ -1,0 +1,85 @@
+<main class="page">
+  <a class="back" routerLink="/loja">← Voltar à loja</a>
+  <p class="eyebrow">SUA CONTA AURAFIT</p>
+  <h1>Minha conta</h1>
+  <nav class="atalhos" aria-label="Atalhos da conta"><a routerLink="/loja/meus-pedidos">Meus pedidos</a></nav>
+
+  @if (carregando()) {
+    <p aria-live="polite">Carregando seus dados...</p>
+  } @else if (erroCarga()) {
+    <div class="alert" role="alert">{{ erroCarga() }} <button type="button" class="text-action" (click)="carregar()">Tentar de novo</button></div>
+  } @else {
+    <div class="blocos">
+      <section class="bloco" aria-labelledby="dados-titulo">
+        <h2 id="dados-titulo">Dados e endereço de entrega</h2>
+        <p class="muted">E-mail: <strong>{{ cadastro()?.email }}</strong>. Para trocar o e-mail ou o CPF, fale com a loja.</p>
+        @if (dadosErro()) { <div class="alert" role="alert">{{ dadosErro() }}@if (podeTentarDeNovo()) { <button type="button" class="text-action" [disabled]="salvando()" (click)="salvarDados()">Tentar novamente</button> }</div> }
+        @if (dadosMsg()) { <div class="ok" role="status">{{ dadosMsg() }}</div> }
+        <form #dadosRef [formGroup]="dados" (ngSubmit)="salvarDados()" novalidate>
+          <div class="campos">
+            <div class="campo cheio"><label for="conta-nome">Nome completo</label>
+              <input id="conta-nome" formControlName="nome" autocomplete="name" [attr.aria-invalid]="erroDados('nome') ? true : null" [attr.aria-describedby]="erroDados('nome') ? 'conta-nome-erro' : null" />
+              @if (erroDados('nome')) { <small id="conta-nome-erro" class="erro">{{ erroDados('nome') }}</small> }
+            </div>
+            <div class="campo"><label for="conta-telefone">Telefone com DDD</label>
+              <input id="conta-telefone" inputmode="numeric" formControlName="telefone" autocomplete="tel" [attr.aria-invalid]="erroDados('telefone') ? true : null" [attr.aria-describedby]="erroDados('telefone') ? 'conta-telefone-erro' : null" />
+              @if (erroDados('telefone')) { <small id="conta-telefone-erro" class="erro">{{ erroDados('telefone') }}</small> }
+            </div>
+            <div class="campo"><label for="conta-cep">CEP (somente números)</label>
+              <input id="conta-cep" inputmode="numeric" maxlength="8" formControlName="cep" autocomplete="postal-code" [attr.aria-invalid]="erroDados('cep') || cepErro() ? true : null" aria-describedby="conta-cep-status" />
+              <small id="conta-cep-status" [class.erro]="erroDados('cep') || cepErro()" aria-live="polite">
+                @if (erroDados('cep')) { {{ erroDados('cep') }} }
+                @else if (cepErro()) { {{ cepErro() }} @if (!consultandoCep()) { <button type="button" class="text-action" (click)="consultarCep()">Tentar de novo</button> } }
+                @else if (consultandoCep()) { Buscando o endereço... }
+                @else { {{ cidade() }} }
+              </small>
+            </div>
+            <div class="campo cheio"><label for="conta-logradouro">Logradouro</label>
+              <input id="conta-logradouro" formControlName="logradouro" autocomplete="address-line1" [attr.aria-invalid]="erroDados('logradouro') ? true : null" [attr.aria-describedby]="erroDados('logradouro') ? 'conta-logradouro-erro' : null" />
+              @if (erroDados('logradouro')) { <small id="conta-logradouro-erro" class="erro">{{ erroDados('logradouro') }}</small> }
+            </div>
+            <div class="campo"><label for="conta-numero">Número</label>
+              <input id="conta-numero" formControlName="numero" [attr.aria-invalid]="erroDados('numero') ? true : null" [attr.aria-describedby]="erroDados('numero') ? 'conta-numero-erro' : null" />
+              @if (erroDados('numero')) { <small id="conta-numero-erro" class="erro">{{ erroDados('numero') }}</small> }
+            </div>
+            <div class="campo"><label for="conta-bairro">Bairro</label>
+              <input id="conta-bairro" formControlName="bairro" [attr.aria-invalid]="erroDados('bairro') ? true : null" [attr.aria-describedby]="erroDados('bairro') ? 'conta-bairro-erro' : null" />
+              @if (erroDados('bairro')) { <small id="conta-bairro-erro" class="erro">{{ erroDados('bairro') }}</small> }
+            </div>
+            <div class="campo cheio"><label for="conta-complemento">Complemento (opcional)</label><input id="conta-complemento" formControlName="complemento" /></div>
+          </div>
+          <p class="muted">Pedidos já feitos mantêm o endereço da compra.</p>
+          <button class="primary" type="submit" [disabled]="salvando()">{{ salvando() ? 'Salvando...' : 'Salvar dados' }}</button>
+        </form>
+      </section>
+
+      <section class="bloco" aria-labelledby="senha-titulo">
+        <h2 id="senha-titulo">Trocar senha</h2>
+        @if (senhaErro()) { <div class="alert" role="alert">{{ senhaErro() }}</div> }
+        @if (senhaMsg()) { <div class="ok" role="status">{{ senhaMsg() }}</div> }
+        <form #senhaRef [formGroup]="senha" (ngSubmit)="trocarSenha()" novalidate>
+          <div class="campos">
+            <div class="campo cheio"><label for="senha-atual">Senha atual</label>
+              <input id="senha-atual" [type]="mostrarSenha() ? 'text' : 'password'" formControlName="senhaAtual" autocomplete="current-password" [attr.aria-invalid]="erroSenha('senhaAtual') ? true : null" [attr.aria-describedby]="erroSenha('senhaAtual') ? 'senha-atual-erro' : null" />
+              @if (erroSenha('senhaAtual')) { <small id="senha-atual-erro" class="erro">{{ erroSenha('senhaAtual') }}</small> }
+            </div>
+            <div class="campo cheio"><label for="nova-senha">Nova senha (mínimo {{ senhaMinima }} caracteres)</label>
+              <input id="nova-senha" [type]="mostrarSenha() ? 'text' : 'password'" formControlName="novaSenha" autocomplete="new-password" [attr.aria-invalid]="erroSenha('novaSenha') ? true : null" [attr.aria-describedby]="erroSenha('novaSenha') ? 'nova-senha-erro nova-senha-forca' : 'nova-senha-forca'" />
+              @if (erroSenha('novaSenha')) { <small id="nova-senha-erro" class="erro">{{ erroSenha('novaSenha') }}</small> }
+              <div id="nova-senha-forca" class="strength" [attr.data-nivel]="forca().nivel" aria-live="polite">
+                <span class="strength-bar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <small><strong>Força: {{ forca().rotulo }}.</strong> {{ forca().dica }}</small>
+              </div>
+            </div>
+            <div class="campo cheio"><label for="confirmacao-senha">Confirme a nova senha</label>
+              <input id="confirmacao-senha" [type]="mostrarSenha() ? 'text' : 'password'" formControlName="confirmacao" autocomplete="new-password" [attr.aria-invalid]="erroSenha('confirmacao') ? true : null" [attr.aria-describedby]="erroSenha('confirmacao') ? 'confirmacao-senha-erro' : null" />
+              @if (erroSenha('confirmacao')) { <small id="confirmacao-senha-erro" class="erro">{{ erroSenha('confirmacao') }}</small> }
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" [checked]="mostrarSenha()" (change)="mostrarSenha.set(!mostrarSenha())" /> Mostrar senhas</label>
+          <button class="primary" type="submit" [disabled]="trocando()">{{ trocando() ? 'Alterando...' : 'Alterar senha' }}</button>
+        </form>
+      </section>
+    </div>
+  }
+</main>

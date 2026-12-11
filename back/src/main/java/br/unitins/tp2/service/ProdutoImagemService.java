@@ -32,10 +32,17 @@ public class ProdutoImagemService {
             limpo ? null : "Nova imagem salva. A remoção do arquivo anterior precisa ser concluída no armazenamento.");
     }
 
+    /** Imagem atual e a versao dela (ultimo trecho da chave, o mesmo usado em {@code ?v=} na imagemUrl). */
+    public record ImagemLida(ImagemStorage.Arquivo arquivo, String versao) {}
+
     public ImagemStorage.Arquivo ler(long id) {
+        return lerComVersao(id).arquivo();
+    }
+
+    public ImagemLida lerComVersao(long id) {
         String chave = referencias.atual(id);
         if (chave == null) throw new NotFoundException();
-        return storage.ler(chave);
+        return new ImagemLida(storage.ler(chave), chave.substring(chave.lastIndexOf('/') + 1));
     }
 
     public void excluir(long id) {

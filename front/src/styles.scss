@@ -1,7 +1,20 @@
 :root {
+  /* Tokens da Fase 3.5 (docs/design/proposta/README.md). */
+  --primaria: #bc2457; --primaria-hover: #982047; --menta: #deeee7; --menta-forte: #a8cdbb;
+  --texto: #292d2c; --suave: #52615a; --borda: #d4dad5; --borda-controle: #78847d;
+  --fundo: #f8f9f5; --papel: #fff; --sucesso: #235b45; --alerta: #704608; --erro: #a01d38;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --raio-1: 6px; --raio-2: 14px; --raio-3: 24px;
+  --sombra-1: 0 2px 8px #22332a0c; --sombra-2: 0 12px 36px #22332a1c;
+  --motion-rapido: 120ms; --motion-base: 200ms; --motion-lento: 320ms; --ease: cubic-bezier(0.2, 0, 0, 1);
   color: #20242d;
   font-family: Inter, "Segoe UI", Arial, sans-serif;
   font-synthesis: none;
+}
+
+/* Classes com display (ex.: .alert) nao podem anular o atributo hidden. */
+[hidden] {
+  display: none !important;
 }
 
 .profile-options {
@@ -272,6 +285,13 @@ tbody tr:hover {
 .badge.inactive {
   background: #eef0f3;
   color: #687181;
+}
+
+/* Produto ativo sem peso: fica fora da loja (o frete depende do peso). */
+.badge.warning {
+  background: #fff1d5;
+  color: #75551a;
+  margin-top: 6px;
 }
 
 .empty-state,
@@ -550,5 +570,59 @@ tbody tr:hover {
     min-width: 86px;
     padding-left: 10px;
     padding-right: 10px;
+  }
+}
+
+.toolbar-filter {
+  align-items: center;
+  color: #4b5563;
+  display: flex;
+  font-size: 14px;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.toolbar-filter select {
+  background: #fff;
+  border: 1px solid #d9dde4;
+  border-radius: 6px;
+  height: 42px;
+  padding: 0 12px;
+}
+
+/* Impressao (ex.: detalhe do pedido no admin): so o conteudo da pagina. */
+@media print {
+  .sidebar,
+  .topbar,
+  .backdrop,
+  .no-print {
+    display: none !important;
+  }
+
+  .app-shell,
+  .shell-content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid var(--sucesso);
+  outline-offset: 3px;
+}
+
+@keyframes aurafit-surgir {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Movimento leve desligado para quem pede menos animacao. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

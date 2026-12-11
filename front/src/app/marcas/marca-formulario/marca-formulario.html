@@ -30,6 +30,21 @@
           <textarea id="descricao" formControlName="descricao" maxlength="255" placeholder="Breve descrição da marca"></textarea>
           <small>{{ form.controls.descricao.value.length }}/255 caracteres</small>
         </div>
+        <fieldset class="full-field">
+          <legend>Tipos de whey da marca</legend>
+          <p>Os produtos desta marca só podem ser cadastrados nos tipos marcados.</p>
+          @for (categoria of categorias(); track categoria.id) {
+            <div class="checkbox-field">
+              <input #opcao type="checkbox" [id]="'categoria-' + categoria.id"
+                [checked]="form.controls.idsCategorias.value.includes(categoria.id)"
+                (change)="selecionarCategoria(categoria.id, opcao.checked)" />
+              <label [for]="'categoria-' + categoria.id">{{ categoria.nome }}{{ categoria.ativo ? '' : ' (inativa)' }}</label>
+            </div>
+          } @empty {
+            <p>Nenhuma categoria ativa.</p>
+            <a routerLink="/admin/categorias/novo">Cadastrar categoria</a>
+          }
+        </fieldset>
         <div class="checkbox-field">
           <input id="ativo" type="checkbox" formControlName="ativo" />
           <label for="ativo">Marca ativa no catálogo</label>

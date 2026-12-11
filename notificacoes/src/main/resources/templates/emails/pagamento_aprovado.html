@@ -1,0 +1,9 @@
+{#include emails/base.html}
+{#rotulo}Pedido #{d.pedido.numero}{/rotulo}
+{#titulo}Pagamento aprovado{/titulo}
+{#corpo}
+<p style="margin:0 0 12px;">Olá{#if nome}, {nome}{/if}. O pagamento do seu pedido por <b>{d.forma.formaPagamento}</b> foi aprovado. Agora ele segue para a preparação, e avisaremos por e-mail quando for enviado.</p>
+{#include emails/_pedido.html /}
+{#include emails/_botao.html url=d.pedido.urlPedido texto="Ver pedido" /}
+{/corpo}
+{/include}

@@ -1,0 +1,12 @@
+{#include emails/base.txt}
+{#rotulo}Recuperação de senha{/rotulo}
+{#titulo}Redefina sua senha{/titulo}
+{#corpo}
+Olá{#if nome}, {nome}{/if}. Recebemos um pedido para redefinir a senha da sua conta na AuraFit.
+O link abaixo vale até {d.expiraEm.dataHora} (horário de Brasília) e só pode ser usado uma vez.
+
+Criar nova senha: {d.link}
+
+Se você não pediu a troca, ignore este e-mail: sua senha atual continua valendo. Não encaminhe esta mensagem.
+{/corpo}
+{/include}

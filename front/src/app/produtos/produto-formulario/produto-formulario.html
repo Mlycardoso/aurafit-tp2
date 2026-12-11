@@ -6,6 +6,9 @@
     <h1>{{ id ? 'Editar produto' : 'Novo produto' }}</h1>
     <p class="page-description">Cadastre as informações comerciais e vincule o produto a uma categoria.</p>
   </div>
+  @if (id) {
+    <a class="btn btn-secondary" [routerLink]="['/loja/produto', id]"><img src="icons/store.svg" alt="" />Ver na loja</a>
+  }
 </section>
 
 @if (id && !loading() && !loadFailed()) {
@@ -39,32 +42,56 @@
         <div class="field"><label for="pesoGramas">Peso líquido (g)</label>
           <input id="pesoGramas" type="number" formControlName="pesoGramas" min="1" max="2147483647" step="1" placeholder="Ex.: 900" />
           @if (form.controls.pesoGramas.touched && form.controls.pesoGramas.invalid) { <small class="field-error">Informe um peso inteiro e positivo em gramas.</small> }
+          @else if (!form.controls.pesoGramas.value) { <small>Sem o peso, o produto não é vendido: o frete é calculado pelo peso.</small> }
         </div>
         <div class="field"><label for="sabor">Sabor</label>
           <input id="sabor" formControlName="sabor" maxlength="60" placeholder="Ex.: Chocolate ou Sem sabor" />
         </div>
+        <div class="field"><label for="gtin">Código de barras (GTIN/EAN, opcional)</label>
+          <input id="gtin" formControlName="gtin" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="Ex.: 13 dígitos do rótulo" />
+          <small>Só números: 8, 12, 13 ou 14 dígitos. Único por produto.</small>
+          @if (form.controls.gtin.touched && form.controls.gtin.hasError('gtinFormato')) {
+            <small class="field-error">Use 8, 12, 13 ou 14 dígitos, sem espaços ou pontuação.</small>
+          } @else if (form.controls.gtin.touched && form.controls.gtin.hasError('gtinVerificador')) {
+            <small class="field-error">O dígito verificador não confere. Confira o código no rótulo.</small>
+          }
+          <button type="button" class="btn btn-secondary off-busca" [disabled]="!gtinPronto()" (click)="buscarOpenFoodFacts()">Buscar no Open Food Facts</button>
+        </div>
+        @for (imp of importacoes(); track imp) {
+          <app-importacao-off-painel class="full-field" [gtin]="imp.gtin" [atual]="imp.atual"
+            (aplicar)="aplicarImportacao($event)" (descartar)="descartarImportacao()" />
+        }
+        @if (avisoImportacao()) { <div class="alert success" role="status">{{ avisoImportacao() }}</div> }
         <div class="field">
           <label for="categoria">Categoria</label>
           <select id="categoria" formControlName="idCategoria">
             <option [ngValue]="0" disabled>Selecione uma categoria</option>
             @for (categoria of categorias(); track categoria.id) {
-              <option [ngValue]="categoria.id">{{ categoria.nome }}{{ categoria.ativo ? '' : ' (inativa)' }}</option>
+              <option [ngValue]="categoria.id">{{ categoria.nome }}{{ categoria.ativo ? '' : ' (inativa, vínculo atual)' }}</option>
             }
           </select>
           @if (form.controls.idCategoria.touched && form.controls.idCategoria.invalid) {
             <small class="field-error">Selecione uma categoria.</small>
+          }
+          @if (categorias().length === 0) {
+            <small>Nenhuma categoria ativa. <a routerLink="/admin/categorias">Cadastre ou reative uma categoria</a>.</small>
           }
         </div>
         <div class="field">
           <label for="marca">Marca (opcional)</label>
           <select id="marca" formControlName="idMarca">
             <option [ngValue]="0">Sem marca informada</option>
-            @for (marca of marcas(); track marca.id) {
-              <option [ngValue]="marca.id">{{ marca.nome }}{{ marca.ativo ? '' : ' (inativa)' }}</option>
+            @for (marca of marcasDaCategoria(); track marca.id) {
+              <option [ngValue]="marca.id">{{ marca.nome }}{{ marca.ativo ? '' : ' (inativa, vínculo atual)' }}</option>
             }
           </select>
-          @if (marcas().length === 0) {
-            <small>Nenhuma marca cadastrada.</small>
+          @if (marcaSemVinculo(); as marca) {
+            <small class="field-error" role="alert">A marca {{ marca.nome }} não está vinculada a este tipo de whey.
+              <a [routerLink]="['/admin/marcas/editar', marca.id]">Vincular na tela da marca</a>.</small>
+          } @else if (!categoriaEscolhida()) {
+            <small>Escolha a categoria para ver as marcas vinculadas a ela.</small>
+          } @else if (marcasDaCategoria().length === 0) {
+            <small>Nenhuma marca ativa vinculada a este tipo. <a routerLink="/admin/marcas">Vincule em Marcas</a>.</small>
           }
         </div>
         <div class="field">
@@ -86,6 +113,79 @@
           <textarea id="descricao" formControlName="descricao" maxlength="255" placeholder="Breve descrição do produto"></textarea>
           <small>{{ form.controls.descricao.value.length }}/255 caracteres</small>
         </div>
+        <fieldset class="full-field nutrition-fieldset">
+          <legend>Tabela nutricional</legend>
+          <div class="checkbox-field">
+            <input id="temNutricao" type="checkbox" formControlName="temNutricao" />
+            <label for="temNutricao">Informar a tabela nutricional (valores por porção, como no rótulo)</label>
+          </div>
+          @if (removendoNutricao()) {
+            <small class="field-error" role="status">Ao salvar, a tabela nutricional deste produto será removida.</small>
+          }
+          @if (form.controls.temNutricao.value) {
+            <p class="nutrition-source">
+              @if (fonteNutricao() === 'OPEN_FOOD_FACTS') {
+                Fonte: Open Food Facts{{ importadoEm() ? ', importado em ' + (importadoEm() | date: 'dd/MM/yyyy') : '' }}. Confira com o rótulo ao editar.
+              } @else {
+                Fonte: cadastro manual a partir do rótulo.
+              }
+            </p>
+            <div class="form-grid two-columns" formGroupName="nutricao">
+              <div class="field"><label for="porcaoG">Porção (g)</label>
+                <input id="porcaoG" type="number" formControlName="porcaoG" min="0.01" max="500" step="0.01" placeholder="Ex.: 30" />
+                @if (campoInvalido('porcaoG')) { <small class="field-error">Informe a porção em gramas, maior que zero e até 500, com até duas casas.</small> }
+              </div>
+              <div class="field"><label for="medidaCaseira">Medida caseira (opcional)</label>
+                <input id="medidaCaseira" formControlName="medidaCaseira" maxlength="60" placeholder="Ex.: 1 dosador" />
+              </div>
+              @for (c of camposNutricao; track c.nome) {
+                <div class="field" [class.nutrient-sub]="c.recuo">
+                  <label [for]="c.nome">{{ c.rotulo }}{{ c.obrigatorio ? '' : ' (opcional)' }}</label>
+                  <input [id]="c.nome" type="number" [formControlName]="c.nome" min="0" step="0.01" />
+                  @if (campoInvalido(c.nome)) {
+                    <small class="field-error">{{ c.obrigatorio ? 'Obrigatório. ' : '' }}Use um valor maior ou igual a zero, com até duas casas.</small>
+                  }
+                </div>
+              }
+            </div>
+            @if (avisos().length) {
+              <div class="alert warning nutrition-warnings" role="status">
+                <img src="icons/triangle-alert.svg" alt="" />
+                <div>
+                  <strong>Confira a tabela (não impede salvar):</strong>
+                  <ul>@for (a of avisos(); track a) { <li>{{ a }}</li> }</ul>
+                </div>
+              </div>
+            }
+          }
+        </fieldset>
+        <fieldset class="full-field composition-fieldset">
+          <legend>Composição e alergênicos</legend>
+          <p class="nutrition-source">Preencha conforme o rótulo. "Não informado" é diferente de "Não": use-o quando o rótulo não declarar.</p>
+          <div class="form-grid three-columns">
+            @for (s of selos; track s.nome) {
+              <div class="field"><label [for]="s.nome">{{ s.rotulo }}</label>
+                <select [id]="s.nome" [formControlName]="s.nome">
+                  <option value="">Não informado</option><option value="sim">Sim</option><option value="nao">Não</option>
+                </select>
+              </div>
+            }
+          </div>
+          <div class="field"><label for="ingredientes">Ingredientes (opcional)</label>
+            <textarea id="ingredientes" formControlName="ingredientes" maxlength="4000" rows="3" placeholder="Como no rótulo, na mesma ordem"></textarea>
+            <small>{{ form.controls.ingredientes.value.length }}/4000 caracteres</small>
+          </div>
+          <div class="allergen-grid" formGroupName="alergenos" role="group" aria-labelledby="alergenos-titulo">
+            <p id="alergenos-titulo" class="allergen-title">Alergênicos declarados no rótulo</p>
+            @for (a of alergenosOpcoes; track a.valor) {
+              <div class="field"><label [for]="'alergeno-' + a.valor">{{ a.nome }}</label>
+                <select [id]="'alergeno-' + a.valor" [formControlName]="a.valor">
+                  <option value="">Não declarado</option><option value="CONTEM">Contém</option><option value="PODE_CONTER">Pode conter</option>
+                </select>
+              </div>
+            }
+          </div>
+        </fieldset>
         <fieldset class="full-field">
           <legend>Fornecedores</legend>
           @for (fornecedor of fornecedores(); track fornecedor.id) {

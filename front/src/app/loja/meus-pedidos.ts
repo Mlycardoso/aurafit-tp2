@@ -1,18 +1,40 @@
-import { DatePipe, CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { Pedido, PedidoService } from '../pedidos/pedido.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { EMPTY, catchError, map, switchMap, tap } from 'rxjs';
+import { Pedido, PedidoService, rotuloStatus } from '../pedidos/pedido.service';
 
+/** Lista paginada dos pedidos do cliente; a página fica na URL (?pagina=, começando em 1). */
 @Component({
-  standalone: true, imports: [DatePipe, CurrencyPipe, RouterLink], templateUrl: './meus-pedidos.html',
-  styles: [`:host{display:block;min-height:100vh;background:#fff;color:#292d2c}.page{max-width:1100px;margin:auto;padding:42px 24px}.eyebrow{color:#bc2457;font-size:11px;font-weight:800;letter-spacing:.12em}.orders{display:grid;gap:16px;margin:26px 0}.order{padding:20px;border:1px solid #dce7df;border-top:3px solid #a8cdbb;border-radius:5px}.order-head{display:flex;justify-content:space-between;gap:14px;align-items:start}.order h2{font-size:18px;margin:0 0 8px}.muted,small{color:#67736a}.items{border-top:1px solid #e4eae6;margin-top:14px;padding-top:10px}.total{display:flex;justify-content:space-between;margin-top:12px}.badge{padding:5px 9px;border-radius:14px;background:#deeee7;color:#315745;font-size:12px}@media(max-width:600px){.page{padding:28px 16px}.order-head{flex-direction:column}}`]
+  standalone: true, imports: [DatePipe, CurrencyPipe, RouterLink], templateUrl: './meus-pedidos.html', styleUrl: './pedidos-cliente.scss',
 })
 export class MeusPedidos {
+  protected readonly rotulo = rotuloStatus;
+  static readonly POR_PAGINA = 10;
   private readonly service = inject(PedidoService);
+  private readonly route = inject(ActivatedRoute);
   readonly pedidos = signal<Pedido[]>([]);
   readonly loading = signal(true);
   readonly error = signal('');
+  readonly pagina = signal(1);
+  readonly totalPaginas = signal(0);
+  readonly total = signal(0);
+
   constructor() {
-    this.service.meus().subscribe({ next: values => { this.pedidos.set(values); this.loading.set(false); }, error: () => { this.error.set('Não foi possível carregar seus pedidos.'); this.loading.set(false); } });
+    this.route.queryParamMap.pipe(
+      map((p) => Math.max(1, Number(p.get('pagina')) || 1)),
+      tap((pagina) => { this.pagina.set(pagina); this.loading.set(true); this.error.set(''); }),
+      switchMap((pagina) => this.service.meus(pagina - 1, MeusPedidos.POR_PAGINA).pipe(
+        catchError(() => { this.error.set('Não foi possível carregar seus pedidos.'); this.loading.set(false); return EMPTY; }),
+      )),
+      takeUntilDestroyed(),
+    ).subscribe((r) => {
+      this.pedidos.set(r.items); this.totalPaginas.set(r.totalPages); this.total.set(r.totalItems); this.loading.set(false);
+    });
+  }
+
+  quantidadeItens(pedido: Pedido): number {
+    return pedido.itens.reduce((soma, item) => soma + item.quantidade, 0);
   }
 }
