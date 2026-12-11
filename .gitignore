@@ -27,6 +27,7 @@ docs/design/AuraFit-proposta-v2.zip
 
 # Fotos do catalogo de demonstracao (marcas de terceiros): nunca versionar.
 deploy/seed-demo/imagens/
+deploy/seed-demo/novas-fotos/
 
 # Capturas com fotos de marcas do catalogo de demonstracao: nunca versionar.
 docs/design/catalogo/

@@ -20,3 +20,10 @@ node deploy/seed-demo/seed-demo.mjs http://localhost:8080   # modo dev
 - **Preço:** os sites oficiais das marcas não mostraram preço na consulta. Por isso, o preço é uma referência de varejo daquele dia, com a URL em `fontePreco`.
 - **Estoque:** fictício, porque é estoque da loja de demonstração.
 - **SKU:** código interno da AuraFit.
+
+## Fotos padronizadas
+
+- Originais em `deploy/seed-demo/novas-fotos/<n>` (n = ordem do `produtos.json`), fora do Git.
+- Padronizadas em `imagens/<GTIN>.png`: fundo removido, aparadas, 800x800 transparente, produto a ~80% da altura; o card mantem a cor de fundo com `mix-blend-mode: multiply`.
+- Para substituir as fotos ja enviadas: `node deploy/seed-demo/seed-demo.mjs --trocar-fotos`.
+- O Whey 100% Pure Morango (sem foto) foi trocado pelo Baunilha (GTIN 7896311709984, dados do Open Food Facts, foto e preco da Pague Menos); os campos que o Open Food Facts nao traz ficam vazios.

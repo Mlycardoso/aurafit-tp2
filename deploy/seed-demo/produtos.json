@@ -51,30 +51,29 @@
       "zeroLactose": null
     },
     {
-      "gtin": "7896311710010",
-      "sku": "IM-100PURE-MOR-900",
+      "gtin": "7896311709984",
+      "sku": "IM-100PURE-BAU-900",
       "nome": "Whey 100% Pure",
       "marca": "Integralmedica",
       "categoria": "Whey Concentrado",
-      "sabor": "Morango",
+      "sabor": "Baunilha",
       "pesoGramas": 900,
-      "preco": 190.13,
+      "preco": 159.99,
       "estoque": 12,
-      "fontePreco": "https://www.buscape.com.br/suplementos/whey-100-pure-907g-pouch-integralmedica",
+      "fontePreco": "https://www.paguemenos.com.br/whey-100porcento-pure-integral-baunilha-900g/p",
       "nutricao": {
         "porcaoG": 30,
-        "valorEnergeticoKcal": 121,
-        "carboidratosG": 5.1,
-        "acucaresTotaisG": 3.5,
-        "proteinasG": 21,
-        "gordurasTotaisG": 1.8,
-        "gordurasSaturadasG": 0.9,
-        "gordurasTransG": 0,
-        "fibraAlimentarG": 0,
-        "sodioMg": 57
+        "valorEnergeticoKcal": 110,
+        "carboidratosG": 4.59,
+        "acucaresTotaisG": null,
+        "proteinasG": 18.9,
+        "gordurasTotaisG": 1.5,
+        "gordurasSaturadasG": null,
+        "gordurasTransG": null,
+        "fibraAlimentarG": null,
+        "sodioMg": null
       },
-      "zeroLactose": null,
-      "skuAnterior": "IM-100PURE-MOR-907"
+      "zeroLactose": null
     },
     {
       "gtin": "7899941201811",
@@ -334,6 +333,7 @@
     }
   ],
   "skusRemovidos": [
-    "VIT-FORT3W-NEU-900"
+    "VIT-FORT3W-NEU-900",
+    "IM-100PURE-MOR-900"
   ]
 }

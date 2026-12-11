@@ -1,15 +1,17 @@
 // Catalogo de demonstracao: cadastra categorias, marcas e wheys pela API (admin), sem SQL e sem migration.
-// Uso (na raiz do projeto): node deploy/seed-demo/seed-demo.mjs [URL da API, padrao http://localhost/api]
+// Uso (na raiz do projeto): node deploy/seed-demo/seed-demo.mjs [URL da API, padrao http://localhost/api] [--trocar-fotos]
 // A senha do admin vem do .env (AURAFIT_ADMIN_EMAIL / AURAFIT_ADMIN_PASSWORD) e nunca e impressa.
 // Pode rodar de novo: categorias e marcas sao achadas pelo nome e produtos pelo SKU (atualiza, nao duplica).
-// Fotos opcionais em deploy/seed-demo/imagens/<GTIN>.jpg (pasta fora do Git); so envia se o produto nao tem foto.
+// Fotos opcionais em deploy/seed-demo/imagens/<GTIN>.png ou .jpg (pasta fora do Git); so envia se o produto nao tem foto,
+// ou sempre, com --trocar-fotos.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(AQUI, '..', '..');
-const API = process.argv[2] || 'http://localhost/api';
+const TROCAR_FOTOS = process.argv.includes('--trocar-fotos');
+const API = process.argv.slice(2).find((a) => !a.startsWith('--')) || 'http://localhost/api';
 const dados = JSON.parse(fs.readFileSync(path.join(AQUI, 'produtos.json'), 'utf8'));
 
 const env = fs.existsSync(path.join(RAIZ, '.env')) ? fs.readFileSync(path.join(RAIZ, '.env'), 'utf8') : '';
@@ -70,10 +72,12 @@ for (const p of dados.produtos) {
   const salvo = atual ? await api('PUT', `/produtos/${atual.id}`, { ...corpo, estoque: atual.estoque, idsFornecedores: (atual.fornecedores ?? []).map((f) => f.id) })
                       : await api('POST', '/produtos', corpo);
   atual ? atualizados++ : criados++;
-  const foto = path.join(AQUI, 'imagens', `${p.gtin}.jpg`);
-  if (!salvo.imagemUrl && fs.existsSync(foto)) {
+  // Prefere a foto padronizada (.png, 800x800 sem fundo); --trocar-fotos substitui a foto atual.
+  const foto = ['png', 'jpg'].map((ext) => path.join(AQUI, 'imagens', `${p.gtin}.${ext}`)).find((f) => fs.existsSync(f));
+  if (foto && (!salvo.imagemUrl || TROCAR_FOTOS)) {
+    const png = foto.endsWith('.png');
     const form = new FormData();
-    form.append('arquivo', new Blob([fs.readFileSync(foto)], { type: 'image/jpeg' }), `${p.gtin}.jpg`);
+    form.append('arquivo', new Blob([fs.readFileSync(foto)], { type: png ? 'image/png' : 'image/jpeg' }), path.basename(foto));
     const r = await fetch(`${API}/produtos/${salvo.id}/imagem`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form });
     if (r.ok) fotos++; else console.warn(`foto de ${p.sku}: ${r.status}`);
   }
