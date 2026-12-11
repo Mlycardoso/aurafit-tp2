@@ -18,13 +18,24 @@ h2 { margin: 0; font-size: 1.2rem; }
 .formas { border: 0; padding: 0; margin: 0; display: flex; gap: 8px; flex-wrap: wrap; }
 .formas legend { font-weight: 700; margin-bottom: 8px; }
 .formas label { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border: 1px solid #cfd5db; border-radius: 10px; cursor: pointer; }
-.formas label.selected { border-color: var(--rosa, #e83e72); box-shadow: 0 0 0 1px var(--rosa, #e83e72); }
+.formas label.selected { border-color: var(--primaria, #bc2457); box-shadow: 0 0 0 1px var(--primaria, #bc2457); background: #fdf3f6; }
 .cartao-demo { display: grid; gap: 10px; padding: 14px; border-radius: 10px; background: #f6f8f9; }
 .cartao-demo p { margin: 0; }
 .primary, .outline { justify-self: start; padding: 11px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; text-decoration: none; }
-.primary { border: 0; background: #e83e72; color: #fff; }
+.primary { border: 0; background: var(--acao, #1f2422); color: #fff; min-height: 46px; }
+.primary:hover:not(:disabled) { background: var(--acao-hover, #000); }
 .primary:disabled { opacity: .6; cursor: default; }
 .outline { border: 1px solid #cfd5db; background: #fff; color: inherit; }
 .text-action { justify-self: start; border: 0; background: none; color: #5f6b76; text-decoration: underline; cursor: pointer; padding: 0; }
 .erro-texto { margin: 0; color: #9b2447; }
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #f6a5bd; outline-offset: 2px; }
+
+h2 { font-family: var(--fonte-titulo, inherit); font-size: 22px; }
+.total strong { font-family: var(--fonte-titulo, inherit); font-size: 24px; }
+.pix { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; width: 100%; }
+.pix .qr { width: 220px; height: 220px; padding: 10px; background: #fff; box-shadow: 0 2px 8px #22332a14; }
+.pix-info { display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.pix-passos { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 15px; color: var(--texto, #292d2c); }
+.campo textarea { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.outline { min-height: 44px; }
+@media (max-width: 640px) { .pix { grid-template-columns: 1fr; justify-items: center; } }

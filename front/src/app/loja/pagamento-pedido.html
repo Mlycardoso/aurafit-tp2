@@ -26,13 +26,22 @@
             <p class="status-linha"><span class="badge">{{ rotulo[p.status] }}</span>
               @if (p.expiraEm) { <small>Vence em {{ p.expiraEm | date: 'dd/MM/yyyy HH:mm' }}</small> }</p>
             @if (p.forma === 'PIX') {
-              @if (qrImagem(); as q) { <img class="qr" [src]="'data:image/png;base64,' + q" alt="QR Code do Pix" width="200" height="200" /> }
-              @if (p.pixCopiaECola) {
-                <label class="campo">Pix copia e cola
-                  <textarea readonly rows="3" [value]="p.pixCopiaECola"></textarea></label>
-                <button type="button" class="outline" (click)="copiar(p.pixCopiaECola)">{{ copiado() ? 'Código copiado' : 'Copiar código' }}</button>
-              }
-              @if (s.demonstracao) { <p class="muted">Na demonstração, o Pix é aprovado sozinho em alguns segundos.</p> }
+              <div class="pix">
+                @if (qrImagem(); as q) { <img class="qr" [src]="'data:image/png;base64,' + q" alt="QR Code do Pix" width="200" height="200" /> }
+                <div class="pix-info">
+                  <ol class="pix-passos">
+                    <li>Abra o app do seu banco e escolha <strong>Pix</strong>.</li>
+                    <li>Leia o QR Code ou use o <strong>Pix copia e cola</strong>.</li>
+                    <li>Confirme o pagamento. A confirmação aparece aqui sozinha.</li>
+                  </ol>
+                  @if (p.pixCopiaECola) {
+                    <label class="campo">Pix copia e cola
+                      <textarea readonly rows="3" [value]="p.pixCopiaECola"></textarea></label>
+                    <button type="button" class="outline" (click)="copiar(p.pixCopiaECola)">{{ copiado() ? 'Código copiado' : 'Copiar código' }}</button>
+                  }
+                  @if (s.demonstracao) { <p class="muted">Na demonstração, o Pix é aprovado sozinho em alguns segundos.</p> }
+                </div>
+              </div>
             }
             @if (p.forma === 'BOLETO') {
               @if (p.boletoUrl) { <a class="primary" [href]="p.boletoUrl" target="_blank" rel="noopener">Abrir boleto</a> }

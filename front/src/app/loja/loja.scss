@@ -1344,3 +1344,17 @@ footer .footer-bottom { color: #b8c0bb; font-size: 13px; border-top-color: #3a40
 .frete-gratis p { margin: 0 0 6px; }
 .frete-barra { height: 8px; background: #fff; border-radius: 999px; overflow: hidden; }
 .frete-barra span { display: block; height: 100%; background: var(--sucesso); border-radius: 999px; transition: width var(--motion-base) var(--ease); }
+
+/* Checkout: campo de cupom alinhado, com botao visivel. */
+.cupom-form { display: flex; gap: 8px; max-width: 460px; margin: 8px 0 12px; }
+.cupom-form input { flex: 1; min-height: 46px; padding: 0 14px; border: 1px solid var(--borda-controle); border-radius: var(--raio-1); font: inherit; font-size: 15px; text-transform: uppercase; }
+.cupom-form input::placeholder { text-transform: none; color: #6b7570; }
+.cupom-form .outline { min-height: 46px; padding: 0 20px; border-color: var(--acao); color: var(--acao); font-weight: 700; }
+.cupom-form .outline:disabled { opacity: 0.55; cursor: not-allowed; }
+.cart-item h3, .cart-item .name, .checkout-item-name { font-family: var(--fonte-titulo); }
+
+/* Pedido registrado + pagamento com a mesma largura, sem caixa estreita no meio. */
+.order-confirm { max-width: none; margin: 16px 0; padding: 20px 24px; border: 0; border-left: 4px solid var(--sucesso); border-radius: var(--raio-2); background: var(--menta); }
+.order-confirm h2 { margin: 6px 0; font-family: var(--fonte-titulo); }
+.order-confirm p { margin: 0; color: var(--suave); }
+.detalhes-pedido { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 8px; font-weight: 700; color: var(--acao); text-decoration: underline; text-underline-offset: 3px; }

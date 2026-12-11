@@ -6,7 +6,7 @@
 3. No admin (`http://localhost/admin`):
    - **Fretes:** ligar o frete grátis a partir de **R$ 299,00** (entrega normal).
    - **Cupons:** criar **AURAFIT10**, 10%, mínimo R$ 100, limite 50, válido por 30 dias.
-4. Criar a conta de cliente **"Apro Demonstração"** em `http://localhost/loja/cadastro`
+4. Criar a conta de cliente **"Apro Demonstração"** em `http://localhost/registro`
    (o sandbox do Mercado Pago só aprova o Pix sozinho quando o primeiro nome é APRO).
 5. Deixar abertos em abas: a loja, o admin (Pedidos) e o Mailpit (`docker compose -f docker-compose.yml -f compose.dev.yaml up -d` publica o painel em `http://127.0.0.1:8025`).
 6. Sem internet: `PAGAMENTO_GATEWAY=simulado` no `.env` e `docker compose up -d api`. Aparece o selo "modo demonstração".

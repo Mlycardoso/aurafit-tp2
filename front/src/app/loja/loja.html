@@ -425,8 +425,8 @@
           ><img src="/icons/arrow-left.svg" alt="" />Continuar comprando</a
         >
         <div class="section-heading">
-          <h1>{{ view() === 'checkout' ? 'Revisar sua compra' : 'Seu carrinho' }}</h1>
-          <span>{{ state.count() }} itens</span>
+          <h1>{{ pedidoCriado() ? 'Pagamento do pedido #' + pedidoCriado()!.id : view() === 'checkout' ? 'Revisar sua compra' : 'Seu carrinho' }}</h1>
+          @if (!pedidoCriado()) { <span>{{ state.count() }} {{ state.count() === 1 ? 'item' : 'itens' }}</span> }
         </div>
         @if (pedidoCriado(); as pedido) {
           <section class="order-confirm" role="status">
@@ -435,7 +435,7 @@
             <p>{{pedido.dataHora | date:'dd/MM/yyyy HH:mm'}} · entrega {{pedido.tipoEntrega === 'RAPIDA' ? 'rápida' : 'normal'}} até {{pedido.prazoEntrega | date:'dd/MM/yyyy'}}</p>
           </section>
           <app-pagamento-pedido [pedidoId]="pedido.id" />
-          <a class="detalhes-pedido" [routerLink]="['/loja/meus-pedidos', pedido.id]">Acompanhar este pedido</a>
+          <a class="detalhes-pedido" [routerLink]="['/loja/meus-pedidos', pedido.id]">Acompanhar este pedido <span aria-hidden="true">→</span></a>
         } @else if (!rows().length) {
           <div class="status">
             <h2>Seu próximo scoop está na vitrine.</h2>
