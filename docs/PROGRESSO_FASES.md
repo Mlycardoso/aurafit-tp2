@@ -121,6 +121,8 @@ Não perguntar de novo.
   - e-mails de pagamento disparados; o resumo mostra o desconto do cupom. A criação do pedido não manda mais "Recebemos seu pedido";
   - o CPF do boleto vai só ao gateway: os testes confirmam que ele não aparece em log, outbox, banco nem resposta;
   - telas: rótulos dos novos status, desconto no detalhe e contador "A enviar" no admin.
+- Commit 6 (`MercadoPagoGateway`), em 11/12: Pix, cartão e boleto pela API Orders, testados com servidor HTTP simulado; credenciais `MP_PUBLIC_KEY` e `MP_ACCESS_TOKEN` no `.env` (o `setup-vps.sh` avisa). Webhook e reembolso pelo admin (commit 9) foram cortados por prazo.
+- **Pendência (corte do commit 9):** se o gateway aprovar um pagamento depois que o pedido expirou ou foi cancelado, a API só registra um aviso no log ("precisa de reembolso"). O reembolso é feito à mão no painel do Mercado Pago.
 - **Lacuna até o commit 7:** o checkout cria o pedido, mas ainda não tem a etapa de pagamento. O pedido feito pela loja fica aguardando pagamento e expira em 30 min, devolvendo o estoque. A confirmação já diz "Aguardando pagamento".
 - O checkout ainda mostra as faixas nacionais de `GET /pedidos/opcoes-entrega`. A cotação por CEP entra na tela no commit 7. Até lá, uma faixa de UF cadastrada no admin muda o valor cobrado sem aparecer antes no checkout.
 

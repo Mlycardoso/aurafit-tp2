@@ -69,6 +69,12 @@ else
   ok "Nenhum segredo novo precisou ser gerado"
 fi
 [ -n "$(env_value OPENFOODFACTS_CONTATO)" ] || info "OPENFOODFACTS_CONTATO vazio: preencha no .env um e-mail de contato para o User-Agent do Open Food Facts (opcional)."
+if [ "$(env_value PAGAMENTO_GATEWAY)" = "mercadopago" ]; then
+  { [ -n "$(env_value MP_PUBLIC_KEY)" ] && [ -n "$(env_value MP_ACCESS_TOKEN)" ]; } && ok "Credenciais do Mercado Pago preenchidas (use só as de TESTE)" \
+    || info "Aviso: PAGAMENTO_GATEWAY=mercadopago com MP_PUBLIC_KEY ou MP_ACCESS_TOKEN vazio; a API não sobe."
+elif [ -n "$(env_value MP_ACCESS_TOKEN)$(env_value MP_PUBLIC_KEY)" ]; then
+  info "Aviso: MP_PUBLIC_KEY/MP_ACCESS_TOKEN preenchidos, mas o gateway é simulado; nada é cobrado."
+fi
 info "Chaves criptográficas: a API não assina tokens (o Keycloak emite e assina os JWT"
 info "e guarda as próprias chaves no banco dele), então não há chave RSA para gerar."
 

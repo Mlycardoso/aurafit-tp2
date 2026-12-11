@@ -14,13 +14,17 @@ import jakarta.inject.Inject;
 public class GatewayPagamentoProducer {
     @Inject PagamentoConfig config;
     @Inject GatewaySimulado simulado;
+    @Inject MercadoPagoGateway mercadoPago;
 
     @Produces @ApplicationScoped
     GatewayPagamento gateway() {
         return switch (config.gateway()) {
             case "simulado" -> simulado;
-            case "mercadopago" -> throw new IllegalStateException(
-                    "PAGAMENTO_GATEWAY=mercadopago ainda não está disponível nesta versão; use simulado.");
+            case "mercadopago" -> {
+                if (!mercadoPago.configurado()) throw new IllegalStateException(
+                        "PAGAMENTO_GATEWAY=mercadopago exige MP_ACCESS_TOKEN e MP_PUBLIC_KEY no .env.");
+                yield mercadoPago;
+            }
             default -> throw new IllegalStateException(
                     "PAGAMENTO_GATEWAY inválido: use simulado ou mercadopago.");
         };

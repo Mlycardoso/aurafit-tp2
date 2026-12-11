@@ -19,12 +19,13 @@ import jakarta.ws.rs.core.MediaType;
 public class PagamentoResource {
     @Inject GatewayPagamento gateway;
     @Inject PagamentoConfig config;
+    @org.eclipse.microprofile.config.inject.ConfigProperty(name = "MP_PUBLIC_KEY", defaultValue = " ") String publicKey;
 
     /** Publico: o checkout precisa saber o gateway ativo (selo "modo demonstracao") antes do login. */
     @GET @Path("/config") @PermitAll
     public PagamentoDTOs.Config config() {
         boolean demonstracao = gateway.tipo() == TipoGateway.SIMULADO;
-        return new PagamentoDTOs.Config(gateway.tipo(), demonstracao, null, config.maxParcelas(),
+        return new PagamentoDTOs.Config(gateway.tipo(), demonstracao, demonstracao || publicKey.isBlank() ? null : publicKey.strip(), config.maxParcelas(),
                 (int) config.reserva().toMinutes(), (int) config.validadeBoleto().toDays(),
                 demonstracao ? GatewaySimulado.CARTOES_TESTE : List.of(),
                 demonstracao ? GatewaySimulado.TITULARES_TESTE : List.of());
