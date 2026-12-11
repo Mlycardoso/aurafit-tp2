@@ -575,6 +575,7 @@
     <div>
       <a class="footer-brand" routerLink="/loja">AuraFit<span>.</span></a>
       <p>Whey protein, do seu jeito.</p>
+      <button class="cookie-pref" type="button" (click)="cookies.reabrirPreferencias()">Preferências de cookies</button>
     </div>
     <div>
       <strong>Explore</strong><a routerLink="/loja">Todos os wheys</a
@@ -601,4 +602,5 @@
       {{ state.notice() }}<a routerLink="/loja/carrinho">Ver carrinho</a>
     </div>
   }
+  <app-cookie-banner />
 </div>

@@ -6,6 +6,7 @@ Leia tambem `../AGENTS.md`. Estas instrucoes se aplicam a `front/`.
 - A configuracao atual usa Angular 22.1, TypeScript 6.0, RxJS 7.8, SCSS, Vitest e jsdom. Confira `package.json` e o lockfile antes de atualizar versoes.
 - Use componentes standalone e os padroes locais de signals, injecao e formularios reativos. Preserve a organizacao por funcionalidade; nao mova tudo para pastas globais de components/models/services.
 - `app.routes.ts` separa `/admin`, `/loja`, `/login`, `/registro` e `/acesso-negado`; cada area tem suas rotas. `admin/admin-layout.*` concentra menu e layout administrativo.
+- `/admin` inicia em Visao geral; dashboard e relatorios sao rotas ADMIN. A loja usa `CookiesService` (decisao versionada no navegador) e `SeoService` para metadados e JSON-LD; comentarios ou dados do usuario nunca entram em `innerHTML`.
 - Preserve os redirecionamentos legados definidos no roteador, links de cancelar/voltar/editar e parametros de IDs. Nao suponha que todas as entidades tenham alias legado.
 - A raiz abre a loja. Nao exponha ferramentas administrativas na navegacao de clientes; atalhos para o painel so aparecem para quem tem a role `ADMIN`.
 

@@ -18,6 +18,7 @@ export function erroConsultaCep(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 400) return 'CEP não encontrado. Confira os números.';
     if (error.status === 503) return error.error?.detail ?? CEP_INDISPONIVEL;
+    if (error.status === 429) return CEP_INDISPONIVEL;
   }
   return 'Não foi possível consultar o CEP agora. Tente novamente.';
 }

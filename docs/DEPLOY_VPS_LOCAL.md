@@ -101,6 +101,20 @@ docker compose logs api | grep -i flyway
 
 Mudança no banco = **nova migration** em `back/src/main/resources/db/migration` (`V2__descricao.sql`, `V3__...`). Nunca edite uma migration já aplicada: o Flyway valida os checksums e a API não sobe. Em produção o Hibernate só valida (`validate`) o schema contra as entidades. O `notificacoes` tem migrations próprias, em `notificacoes/src/main/resources/db/migration`, no banco dele.
 
+## Problemas comuns
+
+### RustFS fica `unhealthy` depois de reiniciar
+
+Em algumas reinicializações com `docker compose restart`, o healthcheck do RustFS pode continuar como `unhealthy`. Recrie somente esse contêiner:
+
+```bash
+docker compose up -d --force-recreate rustfs
+```
+
+### Webhook do Mercado Pago
+
+O endpoint `/api/pagamentos/webhook` valida `x-signature` com o segredo `MP_WEBHOOK_SECRET`, exige `data.id` e `x-request-id` e aceita timestamp com tolerância de cinco minutos. Após validar, a API consulta a order diretamente no Mercado Pago; o job periódico de consulta continua como contingência. A VPS local não é alcançável pela internet, então um teste real exige um túnel temporário (por exemplo, ngrok), que não é versionado. Use credenciais e segredo de teste no `.env`.
+
 ## E-mails (RabbitMQ, notificacoes e Mailpit)
 
 Fluxo, garantias e contrato das mensagens: `docs/EMAILS.md`. Na VPS local, todo e-mail vai para o Mailpit, e nada sai para a internet.

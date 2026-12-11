@@ -132,7 +132,14 @@ public class MercadoPagoGateway implements GatewayPagamento {
 
     @Override
     public Resultado reembolsar(String id, UUID chave) {
-        throw new ConflitoException("Reembolso pela loja ainda não existe; faça pelo painel do Mercado Pago.");
+        HttpResponse<String> r = enviar(HttpRequest.newBuilder(URI.create(url + "/v1/orders/" + seguro(id) + "/refund"))
+                .header("X-Idempotency-Key", chave.toString()).POST(HttpRequest.BodyPublishers.noBody()));
+        if (r.statusCode() == 409) {
+            Resultado atual = consultar(id);
+            if (atual.status() == StatusPagamento.REEMBOLSADO) return atual;
+            throw new ConflitoException("O Mercado Pago não confirmou o reembolso.");
+        }
+        return resultado(exigirOk(r));
     }
 
     // ---------------------------------------------------------------- resposta

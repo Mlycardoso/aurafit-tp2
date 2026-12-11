@@ -1,15 +1,16 @@
   <div class="app-shell" [class.menu-open]="menuOpen()">
     <aside class="sidebar">
-      <a class="brand" routerLink="/admin/produtos" (click)="closeMenu()">
+      <a class="brand" routerLink="/admin/dashboard" (click)="closeMenu()">
         <img src="logo-aurafit.png" alt="Logo AuraFit" />
         <span>AuraFit <small>Administração</small></span>
       </a>
 
       <nav aria-label="Administração">
-        <span class="nav-label">Visão geral</span>
+        <a routerLink="/admin/dashboard" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()"><img src="icons/package.svg" alt="" />Visão geral</a>
         <a routerLink="/admin/pedidos" routerLinkActive="active" (click)="closeMenu()"><img src="icons/clipboard-list.svg" alt="" />Pedidos</a>
         <a routerLink="/admin/fretes" routerLinkActive="active" (click)="closeMenu()"><img src="icons/map-pin.svg" alt="" />Frete</a>
         <a routerLink="/admin/cupons" routerLinkActive="active" (click)="closeMenu()"><img src="icons/tags.svg" alt="" />Cupons</a>
+        <a routerLink="/admin/relatorios" routerLinkActive="active" (click)="closeMenu()"><img src="icons/chart-column.svg" alt="" />Relatórios</a>
         <span class="nav-label">Catálogo</span>
         <a routerLink="/admin/produtos" routerLinkActive="active" (click)="closeMenu()"><img src="icons/package.svg" alt="" />Produtos</a>
         <a routerLink="/admin/categorias" routerLinkActive="active" (click)="closeMenu()"><img src="icons/folder-tree.svg" alt="" />Categorias</a>

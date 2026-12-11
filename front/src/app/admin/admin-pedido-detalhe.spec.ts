@@ -6,6 +6,7 @@ import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { AdminPedidoDetalhe } from './admin-pedido-detalhe';
 import { Pedido, PedidoService } from '../pedidos/pedido.service';
+import { PagamentoService } from '../pedidos/pagamento.service';
 
 describe('AdminPedidoDetalhe', () => {
   const pedido = (extra: Partial<Pedido> = {}): Pedido => ({
@@ -16,6 +17,7 @@ describe('AdminPedidoDetalhe', () => {
     ...extra,
   });
   let service: Record<'buscar' | 'marcarEnviado', ReturnType<typeof vi.fn>>;
+  let pagamentos: Record<'situacao' | 'reembolsar', ReturnType<typeof vi.fn>>;
   let harness: RouterTestingHarness;
 
   beforeEach(async () => {
@@ -23,8 +25,15 @@ describe('AdminPedidoDetalhe', () => {
       buscar: vi.fn().mockReturnValue(of(pedido())),
       marcarEnviado: vi.fn().mockReturnValue(of(pedido({ status: 'ENVIADO', dataEnvio: '2026-01-11T09:30:00-03:00' }))),
     };
+    pagamentos = {
+      situacao: vi.fn().mockReturnValue(of({ pedidoId: 7, statusPedido: 'PAGO', total: 129.9, reservaExpiraEm: null,
+        tentativasRestantes: 0, demonstracao: true, pagamento: null })),
+      reembolsar: vi.fn().mockReturnValue(of({ pedidoId: 7, statusPedido: 'CANCELADO', total: 129.9, reservaExpiraEm: null,
+        tentativasRestantes: 0, demonstracao: true, pagamento: null })),
+    };
     TestBed.configureTestingModule({
-      providers: [provideRouter([{ path: 'admin/pedidos/:id', component: AdminPedidoDetalhe }]), { provide: PedidoService, useValue: service }],
+      providers: [provideRouter([{ path: 'admin/pedidos/:id', component: AdminPedidoDetalhe }]),
+        { provide: PedidoService, useValue: service }, { provide: PagamentoService, useValue: pagamentos }],
     });
     harness = await RouterTestingHarness.create();
   });
@@ -76,5 +85,17 @@ describe('AdminPedidoDetalhe', () => {
     service.buscar.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
     const el = await abrir('/admin/pedidos/999');
     expect(el.textContent).toContain('Pedido não encontrado');
+  });
+
+  it('pede confirmação antes de reembolsar pedido pago', async () => {
+    service.buscar.mockReturnValue(of(pedido({ status: 'PAGO' })));
+    const el = await abrir();
+    el.querySelector<HTMLButtonElement>('.header-actions button:last-child')!.click();
+    await estabilizar();
+    expect(pagamentos.reembolsar).not.toHaveBeenCalled();
+    [...el.querySelectorAll<HTMLButtonElement>('dialog button')].find((b) => b.textContent?.includes('Reembolsar'))!.click();
+    await estabilizar();
+    expect(pagamentos.reembolsar).toHaveBeenCalledWith(7);
+    expect(el.textContent).toContain('Reembolso confirmado pelo gateway');
   });
 });

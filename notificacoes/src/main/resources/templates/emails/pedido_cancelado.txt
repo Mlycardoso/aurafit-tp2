@@ -1,8 +1,8 @@
 {#include emails/base.txt}
 {#rotulo}Pedido #{d.pedido.numero}{/rotulo}
-{#titulo}{#if d.motivo == 'EXPIRADO'}Pedido expirado{#else}Pedido cancelado{/if}{/titulo}
+{#titulo}{#if d.motivo == 'EXPIRADO'}Pedido expirado{#else if d.motivo == 'REEMBOLSADO' || d.motivo == 'REEMBOLSO_AUTOMATICO'}Pedido reembolsado{#else}Pedido cancelado{/if}{/titulo}
 {#corpo}
-Olá{#if nome}, {nome}{/if}. {#if d.motivo == 'EXPIRADO'}O prazo de pagamento terminou e o pedido foi cancelado.{#else}Seu pedido foi cancelado.{/if}
+Olá{#if nome}, {nome}{/if}. {#if d.motivo == 'EXPIRADO'}O prazo de pagamento terminou e o pedido foi cancelado.{#else if d.motivo == 'REEMBOLSADO' || d.motivo == 'REEMBOLSO_AUTOMATICO'}O pagamento foi reembolsado e o pedido foi cancelado.{#else}Seu pedido foi cancelado.{/if}
 
 {#include emails/_pedido.txt /}
 

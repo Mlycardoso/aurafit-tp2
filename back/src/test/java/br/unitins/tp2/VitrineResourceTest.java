@@ -111,6 +111,20 @@ class VitrineResourceTest {
     }
 
     @Test
+    void sitemapListaSomenteProdutosAVendaErobotsProtegeAreasPrivadas() {
+        String sitemap = given().get("/sitemap.xml").then().statusCode(200)
+                .header("Cache-Control", containsString("max-age=300")).extract().asString();
+        assertEquals(true, sitemap.contains("/loja/produto/" + semMarca));
+        assertEquals(true, sitemap.contains("/loja/produto/" + esgotado));
+        assertEquals(false, sitemap.contains("/loja/produto/" + inativo));
+        assertEquals(false, sitemap.contains("/loja/produto/" + deCatInativa));
+        String robots = given().get("/robots.txt").then().statusCode(200).extract().asString();
+        org.junit.jupiter.api.Assertions.assertTrue(robots.contains("Sitemap: http://localhost:4200/sitemap.xml"));
+        org.junit.jupiter.api.Assertions.assertTrue(robots.contains("Disallow: /api/"));
+        org.junit.jupiter.api.Assertions.assertTrue(robots.contains("Disallow: /loja/checkout"));
+    }
+
+    @Test
     void paginaNoServidor() {
         given().queryParams(Map.of("q", tag, "page", 1, "pageSize", 1)).get("/vitrine/produtos").then().statusCode(200)
                 .body("items.nome", contains("Whey Açaí " + tag))

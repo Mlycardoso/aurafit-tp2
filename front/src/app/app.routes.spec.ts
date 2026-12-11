@@ -54,8 +54,8 @@ describe('Rotas administrativas', () => {
   }
 
   for (const [origem, destino] of [
-    ['/admin', '/admin/produtos'],
-    ['/admin/inexistente', '/admin/produtos'],
+    ['/admin', '/admin/dashboard'],
+    ['/admin/inexistente', '/admin/dashboard'],
     ['/', '/loja'],
     ['/inexistente', '/loja'],
   ]) {

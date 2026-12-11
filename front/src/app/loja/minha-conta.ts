@@ -161,8 +161,9 @@ export class MinhaConta {
         error: (e) => {
           const porCampo = errosPorCampo(e, { telefones: 'telefone' });
           this.dadosErrosApi.set(porCampo);
-          this.podeTentarDeNovo.set(e.status === 503);
-          this.dadosErro.set(e.status === 503 ? (e.error?.detail ?? CEP_INDISPONIVEL)
+          const cepIndisponivel = e.status === 503 || e.status === 429;
+          this.podeTentarDeNovo.set(cepIndisponivel);
+          this.dadosErro.set(cepIndisponivel ? (e.error?.detail ?? CEP_INDISPONIVEL)
             : Object.keys(porCampo).length ? 'Corrija os campos destacados.' : 'Não foi possível salvar agora. Tente novamente.');
           setTimeout(() => focarPrimeiroInvalido(this.dadosRef()?.nativeElement ?? null));
         },

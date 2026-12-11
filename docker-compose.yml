@@ -229,6 +229,7 @@ services:
       PAGAMENTO_MAX_PARCELAS: ${PAGAMENTO_MAX_PARCELAS:-6}
       MP_PUBLIC_KEY: ${MP_PUBLIC_KEY:-}
       MP_ACCESS_TOKEN: ${MP_ACCESS_TOKEN:-}
+      MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
       AURAFIT_ADMIN_EMAIL: ${AURAFIT_ADMIN_EMAIL:-admin@aurafit.local}
     depends_on:
       db:

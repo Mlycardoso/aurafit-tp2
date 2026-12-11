@@ -51,9 +51,9 @@ Os links (`urlLoja`, `urlPedido`, `link`, `urlRecuperar`) precisam começar pela
 | `PEDIDO_AGUARDANDO_PAGAMENTO` | Fase 2.6: Pix ou boleto gerado pelo gateway (cartão não manda) | `pedido`, `forma` (`PIX`, `BOLETO` ou `CARTAO`), `pixCopiaECola`, `boletoUrl`, `expiraEm` | Pedido #N aguardando pagamento |
 | `PAGAMENTO_APROVADO` | Fase 2.6: gateway aprova | `pedido`, `forma` | Pagamento aprovado: pedido #N |
 | `PAGAMENTO_RECUSADO` | Fase 2.6: gateway recusa | `pedido`, `forma`, `motivo` (texto curto e amigável) | Pagamento não aprovado: pedido #N |
-| `PEDIDO_CANCELADO` | Fase 2.6: prazo de pagamento vence ou pedido é cancelado | `pedido`, `motivo` (`EXPIRADO` ou `CANCELADO`) | Pedido #N expirado / cancelado |
+| `PEDIDO_CANCELADO` | Fase 2.6: prazo vence, pedido é cancelado ou pagamento é reembolsado | `pedido`, `motivo` (`EXPIRADO`, `CANCELADO`, `REEMBOLSADO` ou `REEMBOLSO_AUTOMATICO`) | Pedido #N expirado, cancelado ou reembolsado |
 
-Os quatro últimos são disparados pelo `PagamentoService` da API desde o commit 5 da Fase 2.6, sempre a partir do status devolvido pelo gateway configurado (hoje, o simulado). `PEDIDO_CANCELADO` sai quando o pedido expira (job) ou o cliente cancela; a recusa na última tentativa encerra o pedido só com o `PAGAMENTO_RECUSADO`.
+Os quatro últimos são disparados pelo `PagamentoService` da API, sempre a partir do status devolvido pelo gateway configurado. `PEDIDO_CANCELADO` sai quando o pedido expira, o cliente cancela, o admin confirma o reembolso total ou o gateway aprova um pagamento depois do encerramento; a recusa na última tentativa encerra o pedido só com o `PAGAMENTO_RECUSADO`.
 
 `pedido` é o resumo do snapshot do pedido, nunca o cadastro atual:
 

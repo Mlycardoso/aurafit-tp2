@@ -3,6 +3,8 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from '../auth/auth.service';
 import { LojaState } from './loja-state';
 import { SelecaoComparador } from './ferramentas';
+import { CookieBanner } from './cookie-banner';
+import { CookiesService } from './cookies.service';
 
 /**
  * Cabecalho e rodape da loja para as paginas que nao sao a vitrine (calculadora, comparador,
@@ -11,7 +13,7 @@ import { SelecaoComparador } from './ferramentas';
 @Component({
   selector: 'app-moldura-loja',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, CookieBanner],
   styleUrl: './loja.scss',
   template: `
     <div class="shop">
@@ -51,6 +53,7 @@ import { SelecaoComparador } from './ferramentas';
         <div>
           <a class="footer-brand" routerLink="/loja">AuraFit<span>.</span></a>
           <p>Whey protein, do seu jeito.</p>
+          <button class="cookie-pref" type="button" (click)="cookies.reabrirPreferencias()">Preferências de cookies</button>
         </div>
         <div>
           <strong>Explore</strong><a routerLink="/loja">Todos os wheys</a><a routerLink="/loja/favoritos">Seus favoritos</a><a routerLink="/loja/carrinho">Seu carrinho</a>
@@ -64,6 +67,7 @@ import { SelecaoComparador } from './ferramentas';
         </div>
         <small class="footer-bottom">AuraFit · Imagens de embalagens sem foto cadastrada são ilustrativas.</small>
       </footer>
+      <app-cookie-banner />
     </div>
   `,
 })
@@ -71,6 +75,7 @@ export class MolduraLoja {
   protected readonly auth = inject(AuthService);
   protected readonly state = inject(LojaState);
   protected readonly comparar = inject(SelecaoComparador);
+  protected readonly cookies = inject(CookiesService);
   private readonly router = inject(Router);
 
   protected buscar(texto: string): void {

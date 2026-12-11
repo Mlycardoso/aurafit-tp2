@@ -115,6 +115,11 @@ public class PedidoResource {
         return pagamentos.cancelar(id, context);
     }
 
+    @POST @Path("/{id}/reembolsar") @RolesAllowed("ADMIN")
+    public PagamentoDTOs.Situacao reembolsar(@PathParam("id") long id, @Context SecurityContext context) {
+        return pagamentos.reembolsar(id, context);
+    }
+
     /** So no modo demonstracao: o ADMIN aprova o boleto pendente. */
     @POST @Path("/{id}/pagamento/aprovar-boleto") @RolesAllowed("ADMIN")
     public PagamentoDTOs.Situacao aprovarBoleto(@PathParam("id") long id) {

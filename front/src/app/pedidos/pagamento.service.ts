@@ -17,6 +17,7 @@ export interface Pagamento {
   bandeira: string | null; ultimos4: string | null; pixCopiaECola: string | null; pixQrBase64: string | null;
   boletoUrl: string | null; boletoLinha: string | null; expiraEm: string | null; motivo: string | null;
   criadoEm: string; aprovadoEm: string | null;
+  reembolsadoEm: string | null; reembolsadoPor: string | null;
 }
 export interface SituacaoPagamento {
   pedidoId: number; statusPedido: StatusPedido; total: number; reservaExpiraEm: string | null;
@@ -40,4 +41,5 @@ export class PagamentoService {
   pagar(pedidoId: number, request: PagarRequest) { return this.http.post<SituacaoPagamento>(`${this.url}/${pedidoId}/pagamentos`, request); }
   verificar(pedidoId: number) { return this.http.post<SituacaoPagamento>(`${this.url}/${pedidoId}/pagamento/verificar`, {}); }
   cancelar(pedidoId: number) { return this.http.post<SituacaoPagamento>(`${this.url}/${pedidoId}/cancelar`, {}); }
+  reembolsar(pedidoId: number) { return this.http.post<SituacaoPagamento>(`${this.url}/${pedidoId}/reembolsar`, {}); }
 }
