@@ -193,7 +193,7 @@ public class VitrineService {
                 new Referencia(produto.getCategoria().getId(), produto.getCategoria().getNome()),
                 produto.getMarca() == null ? null : new Referencia(produto.getMarca().getId(), produto.getMarca().getNome()),
                 disponibilidade, vendavel, compravel ? limitePorItem : 0,
-                produto.getGtin(), paraVitrine(nutricao, produto.getPesoGramas()),
+                produto.getGtin(), detalhe ? paraVitrine(nutricao, produto.getPesoGramas()) : null,
                 produto.getZeroLactose(), produto.getVegano(), produto.getSemAcucar(),
                 detalhe ? produto.getIngredientes() : null,
                 detalhe ? AlergenoDTO.lista(produto.getAlergenos()) : null);

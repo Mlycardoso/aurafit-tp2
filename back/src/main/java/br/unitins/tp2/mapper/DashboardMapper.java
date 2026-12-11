@@ -2,6 +2,7 @@ package br.unitins.tp2.mapper;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import br.unitins.tp2.dto.DashboardDTOs;
@@ -16,7 +17,8 @@ public final class DashboardMapper {
     }
 
     public static DashboardDTOs.PedidoRecente pedido(Object[] row) {
-        return new DashboardDTOs.PedidoRecente(((Number) row[0]).longValue(), (OffsetDateTime) row[1],
+        OffsetDateTime data = row[1] instanceof OffsetDateTime d ? d : ((Instant) row[1]).atOffset(java.time.ZoneOffset.UTC);
+        return new DashboardDTOs.PedidoRecente(((Number) row[0]).longValue(), data,
                 (String) row[2], StatusPedido.valueOf((String) row[3]), (BigDecimal) row[4]);
     }
 

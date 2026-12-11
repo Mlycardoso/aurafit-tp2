@@ -70,6 +70,10 @@ A identidade visual combina rosa, verde-menta e superfícies claras, com foco na
 
 As imagens conceituais de whey são ilustrativas. Consulte o [guia de autenticação Keycloak](KEYCLOAK.md), os [detalhes da loja](INTEGRACOES-LOJA.md) e o [guia S3](TRABALHO-05-S3.md).
 
+## Admin, privacidade e SEO
+
+O painel ADMIN abre na Visão geral, com indicadores de vendas e pedidos; Relatórios oferece filtros, gráficos acessíveis e exportações CSV/PDF. No detalhe de pedido pago, o ADMIN pode solicitar reembolso integral pelo gateway; o checkout e o histórico mostram o estado informado pelo gateway. A loja tem preferências locais de cookies, sitemap e metadados estruturados de produto. O webhook do Mercado Pago precisa de `MP_WEBHOOK_SECRET` configurado no `.env`; consulte [operação do webhook](docs/DEPLOY_VPS_LOCAL.md#webhook-do-mercado-pago). Avaliações de compradores e os fluxos de exportação/exclusão LGPD ainda não estão disponíveis.
+
 ## Tecnologias
 
 | Camada | Tecnologias |

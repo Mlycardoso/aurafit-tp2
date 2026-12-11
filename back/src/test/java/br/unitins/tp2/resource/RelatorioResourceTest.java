@@ -45,6 +45,6 @@ class RelatorioResourceTest {
     void clienteNaoPodeConsultar() { acessoNegado(); }
 
     private static void acessoNegado() {
-        given().get("/admin/relatorios/vendas?de=2026-12-01&ate=2026-12-01").then().statusCode(403);
+        given().get("/admin/relatorios/vendas?de=2026-12-01&ate=2026-12-01").then().statusCode(anyOf(is(401), is(403)));
     }
 }

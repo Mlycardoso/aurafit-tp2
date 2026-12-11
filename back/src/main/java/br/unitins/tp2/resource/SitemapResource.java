@@ -8,6 +8,7 @@ import br.unitins.tp2.model.Produto;
 import br.unitins.tp2.repository.ProdutoRepository;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -21,6 +22,7 @@ public class SitemapResource {
     private static final String[] PAGINAS = { "/loja", "/loja/termos", "/loja/privacidade", "/loja/trocas",
             "/loja/faq", "/loja/calculadora", "/loja/comparar", "/loja/contato" };
     @Inject ProdutoRepository produtos;
+    @Inject EntityManager em;
     @ConfigProperty(name = "aurafit.public-url") String publicUrl;
 
     @GET
@@ -31,8 +33,9 @@ public class SitemapResource {
         StringBuilder xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
                 .append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
         Stream.of(PAGINAS).forEach(p -> entrada(xml, base + p));
-        produtos.find(ProdutoRepository.ORIGEM_A_VENDA + " where " + ProdutoRepository.CONDICAO_A_VENDA + " order by p.id")
-                .list().forEach(p -> entrada(xml, base + "/loja/produto/" + p.getId()));
+        em.createQuery("select p " + ProdutoRepository.ORIGEM_A_VENDA + " where "
+                + ProdutoRepository.CONDICAO_A_VENDA + " order by p.id", Produto.class)
+                .getResultList().forEach(p -> entrada(xml, base + "/loja/produto/" + p.getId()));
         xml.append("</urlset>\n");
         return Response.ok(xml.toString(), MediaType.APPLICATION_XML_TYPE)
                 .header("Cache-Control", "public, max-age=300").build();

@@ -422,6 +422,14 @@ Migrations novas, numeradas na ordem dos commits (o Flyway recusa versão menor 
 - Revisão de segurança (diff `8380fbd..HEAD`): endpoints novos com papel explícito (classe `@RolesAllowed("ADMIN")`; `/auth/me/*` com `CLIENTE` e dados pelo token; `GET /pedidos/{id}` devolve 404 para pedido de outro cliente); ordenações dinâmicas por lista branca; GTIN validado antes de montar a URL do Open Food Facts; sem `innerHTML`; logs sem dados pessoais (CEP e OFF registram só o motivo); `ContaClienteRequest` não aceita e-mail, situação ou papel; troca de senha confere a atual pelo Keycloak (conta no bloqueio por força bruta) e tem o limite do login no Nginx.
 - Observação (anterior à fase): a consulta pública de CEP não tem limite por IP; o cache de 24 h reduz chamadas ao ViaCEP. Fica como sugestão para a Fase 3 ou 5.
 
+## Entrega pós-fase (11/12/2026)
+
+- Implementados: reembolso integral no ADMIN com chave idempotente, retorno de estoque/cupom e outbox; dashboard ADMIN; relatórios com CSV/PDF; aviso de cookies; sitemap, robots e JSON-LD; limite separado para consultas públicas de CEP; webhook MP com consulta autoritativa da order e tolerância de cinco minutos.
+- O dashboard considera PAGO/ENVIADO como vendas e usa `pagamento.aprovado_em` quando existe; cancelados/expirados do mês usam `pedido.datahora`, pois não há timestamp de encerramento. O ranking por marca usa o vínculo atual do produto, pois o pedido não guarda snapshot da marca.
+- Avaliações de compradores e os fluxos LGPD de exportação/exclusão ainda não foram implementados nesta entrega.
+- Verificação final: suíte Angular 211/211; `npm run build` concluído; back 195/195 e `mvn package` concluídos com PostgreSQL/RustFS temporários e porta HTTP de teste 18081.
+- O teste end-to-end na VPS local não foi executado nesta entrega. Não remover/recriar dados da stack ativa; a rota webhook também exige um túnel externo para receber eventos reais.
+
 ## Observações do ambiente
 
 - Java 25 e Node 24 instalados; `front/node_modules` presente. Sem PostgreSQL local na porta 5432: os testes do back usam contêineres temporários (comandos da Fase 0, executados pelo PowerShell com `mvnw.cmd`, passando `-D%test.quarkus.datasource.jdbc.url=jdbc:postgresql://127.0.0.1:55432/topicos2db?currentSchema=aurafit_test` e as variáveis `DB_USERNAME`, `DB_PASSWORD`, `S3_ENDPOINT`, `S3_ACCESS_KEY` e `S3_SECRET_KEY`; gerar credenciais aleatórias e nunca exibi-las).

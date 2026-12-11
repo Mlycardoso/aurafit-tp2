@@ -33,8 +33,9 @@ public class RelatorioService {
         List<RelatorioDTOs.SerieDiaria> dias = em.createNativeQuery("select d.dia::date, coalesce(v.valor,0) from "
                 + "generate_series(cast(:de as date),cast(:ate as date),interval '1 day') d(dia) left join ("
                 + "select (coalesce(pg.aprovado_em,p.datahora) at time zone 'America/Sao_Paulo')::date dia, sum(p.total) valor "
-                + FROM + ") v on v.dia=d.dia::date order by d.dia")
-                .setParameter("de", de).setParameter("ate", ate).getResultList().stream().map(r -> {
+                + FROM + " group by (coalesce(pg.aprovado_em,p.datahora) at time zone 'America/Sao_Paulo')::date"
+                + ") v on v.dia=d.dia::date order by d.dia")
+                .setParameter("de", de).setParameter("ate", ate).setParameter("inicio", inicio).setParameter("fim", fim).getResultList().stream().map(r -> {
                     Object[] row = (Object[]) r;
                     return new RelatorioDTOs.SerieDiaria(RelatorioMapper.data(row[0]), RelatorioMapper.decimal(row[1]));
                 }).toList();
