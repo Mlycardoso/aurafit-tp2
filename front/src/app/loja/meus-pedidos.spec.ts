@@ -65,6 +65,18 @@ describe('Meus pedidos', () => {
     expect(t).toContain('SKU WT-1');
   });
 
+  it('mostra o status da Fase 2.6 e o desconto do cupom', async () => {
+    service.meus.mockReturnValue(of({ items: [{ ...pedido(4), status: 'AGUARDANDO_PAGAMENTO' }], page: 0, pageSize: 10, totalItems: 1, totalPages: 1 }));
+    await harness.navigateByUrl('/loja/meus-pedidos');
+    expect(texto()).toContain('Aguardando pagamento');
+    service.buscar.mockReturnValue(of({ ...pedido(4), status: 'EXPIRADO', subtotal: 200, desconto: 20, cupomCodigo: 'TESTE10', total: 194.9 }));
+    await harness.navigateByUrl('/loja/meus-pedidos/4');
+    const t = texto().replace(/\s+/g, ' ');
+    expect(t).toContain('Expirado');
+    expect(t).toMatch(/Desconto \(cupom TESTE10\)\s*−\s*R\$\s*20[.,]00/);
+    expect(t).toContain('Este pedido não será enviado.');
+  });
+
   it('pedido de outro cliente aparece como nao encontrado', async () => {
     service.buscar.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
     await harness.navigateByUrl('/loja/meus-pedidos/99');

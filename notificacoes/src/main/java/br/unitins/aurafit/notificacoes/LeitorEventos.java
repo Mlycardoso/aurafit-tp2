@@ -111,6 +111,8 @@ public class LeitorEventos {
                 throw new EventoInvalido("item do pedido invalido");
             }
         }
+        if (p.desconto() != null && p.desconto().signum() <= 0) throw new EventoInvalido("pedido.desconto invalido");
+        if (p.cupom() != null && !p.cupom().matches("[A-Z0-9_-]{3,40}")) throw new EventoInvalido("pedido.cupom invalido");
         linkDaLoja(p.urlPedido(), "pedido.urlPedido");
     }
 

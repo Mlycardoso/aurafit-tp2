@@ -20,7 +20,7 @@
               <h2><a [routerLink]="['/loja/meus-pedidos', pedido.id]">Pedido #{{ pedido.id }}</a></h2>
               <span class="muted">{{ pedido.dataHora | date: 'dd/MM/yyyy HH:mm' }} · {{ quantidadeItens(pedido) }} {{ quantidadeItens(pedido) === 1 ? 'item' : 'itens' }} · {{ pedido.total | currency: 'BRL' }}</span>
             </div>
-            <span class="badge" [class.enviado]="pedido.status === 'ENVIADO'">{{ pedido.status === 'PENDENTE' ? 'Pendente' : 'Enviado' }}</span>
+            <span class="badge" [class.enviado]="pedido.status === 'ENVIADO'">{{ rotulo(pedido.status) }}</span>
           </div>
           <p>Entrega {{ pedido.tipoEntrega === 'RAPIDA' ? 'rápida' : 'normal' }} até {{ pedido.prazoEntrega | date: 'dd/MM/yyyy' }}</p>
           <a class="detalhes" [routerLink]="['/loja/meus-pedidos', pedido.id]" [attr.aria-label]="'Ver detalhes do pedido ' + pedido.id">Ver detalhes</a>

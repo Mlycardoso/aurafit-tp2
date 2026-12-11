@@ -2,6 +2,9 @@
 - {item.nome}{#if item.sku} (SKU {item.sku}){/if}: {item.quantidade} × {item.precoUnitario.reais} = {item.subtotal.reais}
 {/for}
 Subtotal: {d.pedido.subtotal.reais}
+{#if d.pedido.desconto}
+Desconto{#if d.pedido.cupom} (cupom {d.pedido.cupom}){/if}: -{d.pedido.desconto.reais}
+{/if}
 Frete ({d.pedido.tipoEntrega.entrega}): {d.pedido.frete.reais}
 Total: {d.pedido.total.reais}
 {#if d.pedido.prazoEntrega}

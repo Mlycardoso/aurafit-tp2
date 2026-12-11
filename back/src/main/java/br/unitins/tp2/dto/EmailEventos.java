@@ -27,10 +27,13 @@ public final class EmailEventos {
 
     public record Item(String nome, String sku, int quantidade, BigDecimal precoUnitario, BigDecimal subtotal) {}
 
-    /** Resumo do pedido usado por todos os e-mails de pedido e pagamento. Endereco so com cidade e UF. */
+    /**
+     * Resumo do pedido usado por todos os e-mails de pedido e pagamento. Endereco so com cidade e UF.
+     * {@code desconto} e {@code cupom} sao opcionais (null sem cupom); acrescentados na Fase 2.6.
+     */
     public record Pedido(long numero, OffsetDateTime dataHora, String tipoEntrega, BigDecimal subtotal, BigDecimal frete,
             BigDecimal total, LocalDate prazoEntrega, String cidade, String uf, OffsetDateTime dataEnvio,
-            List<Item> itens, String urlPedido) {}
+            List<Item> itens, String urlPedido, BigDecimal desconto, String cupom) {}
 
     public record PedidoConfirmado(Pedido pedido) {}
 

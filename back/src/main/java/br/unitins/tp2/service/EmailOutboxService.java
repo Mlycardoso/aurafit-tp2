@@ -63,6 +63,8 @@ public class EmailOutboxService {
         BigDecimal subtotal = itens.stream().map(EmailEventos.Item::subtotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new EmailEventos.Pedido(pedido.getId(), pedido.dataHora, pedido.tipoEntrega.name(), subtotal, pedido.frete,
                 pedido.total, pedido.prazoEntrega, pedido.municipio, pedido.estado, pedido.dataEnvio, itens,
-                url("/loja/meus-pedidos/" + pedido.getId()));
+                url("/loja/meus-pedidos/" + pedido.getId()),
+                pedido.desconto != null && pedido.desconto.signum() > 0 ? pedido.desconto : null,
+                pedido.desconto != null && pedido.desconto.signum() > 0 ? pedido.cupomCodigo : null);
     }
 }

@@ -1,9 +1,9 @@
 <section class="page-header"><div><p class="eyebrow">ACOMPANHAMENTO DE VENDAS</p><h1>Produtos vendidos</h1><p class="page-description">Pedidos recebidos, entrega e situação de envio.</p></div></section>
 
 <section class="contadores" aria-label="Resumo dos pedidos">
-  <button type="button" class="contador" [class.ativo]="consulta().status === 'PENDENTE' && !consulta().atrasados"
-    (click)="aplicar({ status: 'PENDENTE', atrasados: false })">
-    <strong>{{ resumo()?.pendentes ?? '–' }}</strong><span>Pendentes</span></button>
+  <button type="button" class="contador" [class.ativo]="consulta().status === 'PAGO' && !consulta().atrasados"
+    (click)="aplicar({ status: 'PAGO', atrasados: false })">
+    <strong>{{ resumo()?.pendentes ?? '–' }}</strong><span>A enviar</span></button>
   <button type="button" class="contador alerta" [class.ativo]="consulta().atrasados"
     (click)="aplicar({ status: '', atrasados: true })">
     <strong>{{ resumo()?.atrasados ?? '–' }}</strong><span>Atrasados</span></button>
@@ -17,8 +17,7 @@
   <label>Status
     <select #status (change)="aplicar({ status: $any(status.value) })">
       <option value="" [selected]="!consulta().status">Todos</option>
-      <option value="PENDENTE" [selected]="consulta().status === 'PENDENTE'">Pendente</option>
-      <option value="ENVIADO" [selected]="consulta().status === 'ENVIADO'">Enviado</option>
+      @for (s of statusLista; track s) { <option [value]="s" [selected]="consulta().status === s">{{ rotulo(s) }}</option> }
     </select></label>
   <label>Entrega
     <select #tipo (change)="aplicar({ tipo: $any(tipo.value) })">
@@ -62,11 +61,11 @@
         <td data-label="Entrega">{{ p.tipoEntrega === 'RAPIDA' ? 'Rápida' : 'Normal' }}<br />
           <small class="nowrap">até {{ p.prazoEntrega | date: 'dd/MM/yyyy' }}</small>
           @if (atrasado(p)) { <span class="badge late">Atrasado</span> }</td>
-        <td data-label="Status"><span class="badge" [class.sent]="p.status === 'ENVIADO'">{{ p.status === 'PENDENTE' ? 'Pendente' : 'Enviado' }}</span>
+        <td data-label="Status"><span class="badge" [class.sent]="p.status === 'ENVIADO'" [class.inactive]="fechado(p.status)">{{ rotulo(p.status) }}</span>
           @if (p.dataEnvio) { <br /><small class="nowrap">{{ p.dataEnvio | date: 'dd/MM HH:mm' }}</small> }</td>
         <td data-label="Ações"><div class="actions">
           <a class="btn btn-secondary" [routerLink]="['/admin/pedidos', p.id]" [attr.aria-label]="'Ver pedido ' + p.id">Ver</a>
-          @if (p.status === 'PENDENTE') {
+          @if (enviavel(p.status)) {
             <button type="button" class="btn btn-primary" [disabled]="enviando()" (click)="pedirEnvio(p)"
               [attr.aria-label]="'Marcar o pedido ' + p.id + ' como enviado'">Marcar enviado</button>
           }

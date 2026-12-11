@@ -4,7 +4,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, catchError, map, switchMap, tap } from 'rxjs';
-import { Pedido, PedidoService, estaAtrasado } from '../pedidos/pedido.service';
+import { Pedido, PedidoService, estaAtrasado, podeSerEnviado, rotuloStatus, encerrado } from '../pedidos/pedido.service';
 import { getApiError } from '../shared/api-error';
 import { Confirmacao } from '../shared/confirmacao';
 
@@ -22,12 +22,12 @@ import { Confirmacao } from '../shared/confirmacao';
           <p class="eyebrow">PEDIDO</p>
           <h1>Pedido #{{ p.id }}</h1>
           <p class="page-description">Feito em {{ p.dataHora | date: 'dd/MM/yyyy HH:mm' }} ·
-            <span class="badge" [class.sent]="p.status === 'ENVIADO'">{{ p.status === 'PENDENTE' ? 'Pendente' : 'Enviado' }}</span>
+            <span class="badge" [class.sent]="p.status === 'ENVIADO'" [class.inactive]="fechado(p.status)">{{ rotulo(p.status) }}</span>
             @if (atrasado()) { <span class="badge late">Atrasado</span> }</p>
         </div>
         <div class="header-actions no-print">
           <button type="button" class="btn btn-secondary" (click)="imprimir()">Imprimir</button>
-          @if (p.status === 'PENDENTE') {
+          @if (enviavel(p.status)) {
             <button type="button" class="btn btn-primary" [disabled]="enviando()" (click)="confirmando.set(true)">Marcar como enviado</button>
           }
         </div>
@@ -50,6 +50,7 @@ import { Confirmacao } from '../shared/confirmacao';
           </table>
           <dl class="totais">
             <div><dt>Subtotal</dt><dd>{{ subtotal() | currency: 'BRL' }}</dd></div>
+            @if (p.desconto) { <div><dt>Desconto{{ p.cupomCodigo ? ' (cupom ' + p.cupomCodigo + ')' : '' }}</dt><dd>−{{ p.desconto | currency: 'BRL' }}</dd></div> }
             <div><dt>Frete ({{ p.tipoEntrega === 'RAPIDA' ? 'rápida' : 'normal' }})</dt><dd>{{ p.frete | currency: 'BRL' }}</dd></div>
             <div class="total"><dt>Total</dt><dd>{{ p.total | currency: 'BRL' }}</dd></div>
           </dl>
@@ -64,6 +65,8 @@ import { Confirmacao } from '../shared/confirmacao';
               @if (p.status === 'ENVIADO') {
                 <li class="feito"><strong>Enviado</strong>
                   <span>{{ p.dataEnvio ? (p.dataEnvio | date: 'dd/MM/yyyy HH:mm') : 'Data não registrada (envio anterior ao registro da data)' }}</span></li>
+              } @else if (!enviavel(p.status)) {
+                <li><strong>{{ rotulo(p.status) }}</strong><span>{{ p.status === 'AGUARDANDO_PAGAMENTO' ? 'Ainda não pode ser enviado.' : 'Não será enviado.' }}</span></li>
               } @else {
                 <li><strong>Aguardando envio</strong><span>Prazo até {{ p.prazoEntrega | date: 'dd/MM/yyyy' }}{{ atrasado() ? ' (vencido)' : '' }}</span></li>
               }
@@ -95,6 +98,7 @@ import { Confirmacao } from '../shared/confirmacao';
     .header-actions { display: flex; flex-wrap: wrap; gap: 10px; }
     .badge { padding: 5px 9px; border-radius: 20px; color: #75551a; background: #fff1d5; font-weight: 700; font-size: 12px; }
     .badge.sent { color: #315745; background: #deeee7; }
+    .badge.inactive { color: #687181; background: #eef0f3; }
     .badge.late { color: #9b2447; background: #fde8ed; }
     .alert.success { background: #eef8f2; border-color: #b8dfc7; color: #1f5e3a; }
     .grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -131,6 +135,9 @@ import { Confirmacao } from '../shared/confirmacao';
   `,
 })
 export class AdminPedidoDetalhe {
+  protected readonly rotulo = rotuloStatus;
+  protected readonly enviavel = podeSerEnviado;
+  protected readonly fechado = encerrado;
   private readonly service = inject(PedidoService);
   private readonly route = inject(ActivatedRoute);
   protected readonly pedido = signal<Pedido | null>(null);

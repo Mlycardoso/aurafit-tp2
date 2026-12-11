@@ -125,6 +125,27 @@ class EmailConsumidorTest {
     }
 
     @Test
+    void descontoDoCupomApareceNoResumoSoQuandoExiste() throws Exception {
+        String comCupom = Exemplos.pedido(",\"forma\":\"PIX\"")
+                .replace("\"total\":204.70", "\"total\":186.72,\"desconto\":17.98,\"cupom\":\"TESTE10\"");
+        assertTrue(esperar(publicar(Exemplos.envelope(UUID.randomUUID(), "PAGAMENTO_APROVADO", "com.cupom@example.com",
+                "Teste", comCupom))));
+        Mail mail = caixa.getMailsSentTo("com.cupom@example.com").get(0);
+        assertTrue(mail.getText().contains("Desconto (cupom TESTE10): -R$ 17,98"), mail.getText());
+        assertTrue(mail.getText().contains("Total: R$ 186,72"));
+        assertTrue(mail.getHtml().contains("Desconto (cupom TESTE10)"));
+
+        assertTrue(esperar(publicar(Exemplos.envelope(UUID.randomUUID(), "PAGAMENTO_APROVADO", "sem.cupom@example.com",
+                "Teste", Exemplos.dados(TipoEmail.PAGAMENTO_APROVADO)))));
+        assertFalse(caixa.getMailsSentTo("sem.cupom@example.com").get(0).getText().contains("Desconto"));
+
+        String negativo = comCupom.replace("\"desconto\":17.98", "\"desconto\":-1");
+        assertFalse(esperar(publicar(Exemplos.envelope(UUID.randomUUID(), "PAGAMENTO_APROVADO", "negativo@example.com",
+                "Teste", negativo))));
+        assertTrue(caixa.getMailsSentTo("negativo@example.com").isEmpty());
+    }
+
+    @Test
     void nomeComHtmlEhEscapado() throws Exception {
         assertTrue(esperar(publicar(Exemplos.envelope(UUID.randomUUID(), "BOAS_VINDAS", "xss.teste@example.com",
                 "<script>alert(1)</script>", Exemplos.dados(TipoEmail.BOAS_VINDAS)))));

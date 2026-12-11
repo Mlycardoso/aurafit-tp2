@@ -113,6 +113,15 @@ Não perguntar de novo.
   - decisão de implementação: percentual abaixo de 100% e valor fixo com compra mínima maior que o desconto, para o pedido nunca ficar com produtos de graça (o pagamento exige valor maior que zero);
   - V12 aplicada na VPS (backup `backups/20261210-221340`) e e2e pelo Nginx;
   - o cupom entra no pedido no commit 5, junto com o fluxo de pagamento.
+- Commit 5 (fluxo do pedido, jobs e e-mails com o simulado), em 10/12, sem migration:
+  - o pedido nasce AGUARDANDO_PAGAMENTO, com o estoque reservado por 30 min e o cupom RESERVADO;
+  - `POST /pedidos/{id}/pagamentos` (Pix, boleto com CPF, cartão tokenizado), `GET /pedidos/{id}/pagamento`, `POST .../pagamento/verificar`, `POST /pedidos/{id}/cancelar` e, só no simulado, `POST .../pagamento/aprovar-boleto` (ADMIN);
+  - até 3 tentativas; a recusa na última encerra o pedido como RECUSADO. Pix estende a reserva por 30 min; boleto, até o vencimento mais 3 dias de compensação;
+  - jobs: consulta das tentativas em aberto e expiração (cancela no gateway, devolve estoque, libera o cupom e manda o e-mail). Se o gateway já aprovou, vale a aprovação;
+  - e-mails de pagamento disparados; o resumo mostra o desconto do cupom. A criação do pedido não manda mais "Recebemos seu pedido";
+  - o CPF do boleto vai só ao gateway: os testes confirmam que ele não aparece em log, outbox, banco nem resposta;
+  - telas: rótulos dos novos status, desconto no detalhe e contador "A enviar" no admin.
+- **Lacuna até o commit 7:** o checkout cria o pedido, mas ainda não tem a etapa de pagamento. O pedido feito pela loja fica aguardando pagamento e expira em 30 min, devolvendo o estoque. A confirmação já diz "Aguardando pagamento".
 - O checkout ainda mostra as faixas nacionais de `GET /pedidos/opcoes-entrega`. A cotação por CEP entra na tela no commit 7. Até lá, uma faixa de UF cadastrada no admin muda o valor cobrado sem aparecer antes no checkout.
 
 **Pendências herdadas da 2.5:**

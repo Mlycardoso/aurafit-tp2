@@ -6,6 +6,9 @@
 </tr>
 {/for}
 <tr><td style="padding:10px 0;border-top:1px solid #d4dad5;color:#52615a;">Subtotal</td><td align="right" style="padding:10px 0;border-top:1px solid #d4dad5;">{d.pedido.subtotal.reais}</td></tr>
+{#if d.pedido.desconto}
+<tr><td style="padding:10px 0;border-top:1px solid #d4dad5;color:#52615a;">Desconto{#if d.pedido.cupom} (cupom {d.pedido.cupom}){/if}</td><td align="right" style="padding:10px 0;border-top:1px solid #d4dad5;">-{d.pedido.desconto.reais}</td></tr>
+{/if}
 <tr><td style="padding:10px 0;border-top:1px solid #d4dad5;color:#52615a;">Frete ({d.pedido.tipoEntrega.entrega})</td><td align="right" style="padding:10px 0;border-top:1px solid #d4dad5;">{d.pedido.frete.reais}</td></tr>
 <tr><td style="padding:10px 0;border-top:1px solid #d4dad5;font-weight:700;">Total</td><td align="right" style="padding:10px 0;border-top:1px solid #d4dad5;font-weight:700;">{d.pedido.total.reais}</td></tr>
 {#if d.pedido.prazoEntrega}

@@ -13,6 +13,9 @@ import java.util.Map;
 import br.unitins.tp2.dto.PageResponse;
 import br.unitins.tp2.dto.PedidoDTOs;
 import br.unitins.tp2.model.Cliente;
+import br.unitins.tp2.model.Cupom;
+import br.unitins.tp2.model.CupomUso;
+import br.unitins.tp2.model.StatusCupomUso;
 import br.unitins.tp2.model.ItemPedido;
 import br.unitins.tp2.model.Pedido;
 import br.unitins.tp2.model.Perfil;
@@ -44,6 +47,8 @@ public class PedidoService {
     @Inject EntityManager entityManager;
     @Inject EmailOutboxService emails;
     @Inject FreteService fretes;
+    @Inject CupomService cupons;
+    @Inject PagamentoConfig pagamentoConfig;
 
     /** Mesmo limite da vitrine e do carrinho (`aurafit.loja.limite-por-item`), somando linhas repetidas do mesmo produto. */
     @ConfigProperty(name = "aurafit.loja.limite-por-item", defaultValue = "10")
@@ -61,7 +66,9 @@ public class PedidoService {
         Pedido pedido = new Pedido();
         pedido.cliente = cliente;
         pedido.dataHora = OffsetDateTime.now();
-        pedido.status = StatusPedido.PENDENTE;
+        // Fase 2.6: o pedido nasce aguardando pagamento, com o estoque reservado ate reservaExpiraEm.
+        pedido.status = StatusPedido.AGUARDANDO_PAGAMENTO;
+        pedido.reservaExpiraEm = pedido.dataHora.plus(pagamentoConfig.reserva());
         pedido.tipoEntrega = request.tipoEntrega();
         pedido.nomeCliente = cliente.nome;
         pedido.cep = cliente.cep;
@@ -95,6 +102,14 @@ public class PedidoService {
         }
         pedido.subtotal = subtotal;
         pedido.desconto = BigDecimal.ZERO;
+        Cupom cupom = null;
+        if (request.cupom() != null && !request.cupom().isBlank()) {
+            // Lock no cupom: dois pedidos com o mesmo cupom contam as vagas um depois do outro.
+            cupom = cupons.travarPorCodigo(request.cupom());
+            pedido.desconto = cupons.desconto(cupom, subtotal, cliente.getId());
+            if (pedido.desconto.signum() <= 0) throw new UnprocessableException("Este cupom não dá desconto neste pedido.");
+            pedido.cupomCodigo = cupom.codigo;
+        }
         pedido.pesoTotalGramas = FreteService.pesoTotal(peso);
         // Frete e prazo da tabela (V11) pela UF do endereco do cliente; gravados no pedido como snapshot.
         var opcao = fretes.opcao(pedido.estado, pedido.pesoTotalGramas, subtotal.subtract(pedido.desconto), request.tipoEntrega());
@@ -102,8 +117,16 @@ public class PedidoService {
         pedido.prazoEntrega = opcao.prazoEstimado();
         pedido.total = subtotal.subtract(pedido.desconto).add(pedido.frete);
         pedidos.persistAndFlush(pedido);
-        emails.registrar(TipoEmail.PEDIDO_CONFIRMADO, cliente.email, cliente.nome,
-                new EmailEventos.PedidoConfirmado(emails.resumo(pedido)));
+        if (cupom != null) {
+            CupomUso uso = new CupomUso();
+            uso.cupom = cupom;
+            uso.pedido = pedido;
+            uso.cliente = cliente;
+            uso.status = StatusCupomUso.RESERVADO;
+            uso.desconto = pedido.desconto;
+            entityManager.persist(uso);
+        }
+        // Sem e-mail aqui: o cliente recebe "aguardando pagamento" (Pix/boleto) ou "pagamento aprovado".
         return response(pedido);
     }
 
@@ -213,6 +236,7 @@ public class PedidoService {
                 item.quantidade, item.precoUnitario)).toList();
         return new PedidoDTOs.Response(pedido.getId(), pedido.dataHora, pedido.status, pedido.dataEnvio, pedido.tipoEntrega,
                 pedido.frete, pedido.prazoEntrega, pedido.nomeCliente, pedido.cep, pedido.logradouro,
-                pedido.numero, pedido.complemento, pedido.bairro, pedido.municipio, pedido.estado, pedido.total, items);
+                pedido.numero, pedido.complemento, pedido.bairro, pedido.municipio, pedido.estado, pedido.total, items,
+                pedido.subtotal, pedido.desconto, pedido.cupomCodigo, pedido.reservaExpiraEm);
     }
 }

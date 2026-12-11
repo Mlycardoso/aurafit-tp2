@@ -397,9 +397,10 @@
         </div>
         @if (pedidoCriado(); as pedido) {
           <section class="order-confirm" role="status">
-            <span class="kicker">PEDIDO CONFIRMADO</span>
+            <span class="kicker">PEDIDO REGISTRADO</span>
             <h2>Seu pedido #{{pedido.id}} foi registrado.</h2>
             <p>{{pedido.dataHora | date:'dd/MM/yyyy HH:mm'}} · entrega {{pedido.tipoEntrega === 'RAPIDA' ? 'rápida' : 'normal'}} até {{pedido.prazoEntrega | date:'dd/MM/yyyy'}}</p>
+            @if (pedido.reservaExpiraEm) { <p>Aguardando pagamento. Os produtos ficam reservados até {{pedido.reservaExpiraEm | date:"dd/MM/yyyy HH:mm"}}.</p> }
             <p>Pagamento fora da aplicação. Nenhuma cobrança foi realizada.</p>
             <a class="primary" routerLink="/loja/meus-pedidos">Acompanhar meus pedidos</a>
           </section>

@@ -8,7 +8,7 @@
     <p class="eyebrow">SUA CONTA AURAFIT</p>
     <div class="order-head">
       <div><h1>Pedido #{{ p.id }}</h1><span class="muted">Feito em {{ p.dataHora | date: 'dd/MM/yyyy HH:mm' }}</span></div>
-      <span class="badge" [class.enviado]="p.status === 'ENVIADO'">{{ p.status === 'PENDENTE' ? 'Pendente' : 'Enviado' }}</span>
+      <span class="badge" [class.enviado]="p.status === 'ENVIADO'">{{ rotulo(p.status) }}</span>
     </div>
     <div class="grid">
       <section class="order" aria-labelledby="itens-titulo">
@@ -23,6 +23,7 @@
         </div>
         <div class="items">
           <div class="linha"><span>Subtotal</span><span>{{ subtotal() | currency: 'BRL' }}</span></div>
+          @if (p.desconto) { <div class="linha"><span>Desconto{{ p.cupomCodigo ? ' (cupom ' + p.cupomCodigo + ')' : '' }}</span><span>−{{ p.desconto | currency: 'BRL' }}</span></div> }
           <div class="linha"><span>Frete ({{ p.tipoEntrega === 'RAPIDA' ? 'rápida' : 'normal' }})</span><span>{{ p.frete | currency: 'BRL' }}</span></div>
           <div class="total"><strong>Total</strong><strong>{{ p.total | currency: 'BRL' }}</strong></div>
         </div>
@@ -30,7 +31,7 @@
       </section>
       <section class="order" aria-labelledby="entrega-titulo">
         <h2 id="entrega-titulo">Entrega</h2>
-        <p>{{ p.status === 'ENVIADO' ? 'Pedido enviado.' : 'Aguardando envio.' }} Previsão: até {{ p.prazoEntrega | date: 'dd/MM/yyyy' }}.</p>
+        <p>{{ situacaoEntrega(p.status) }} Previsão: até {{ p.prazoEntrega | date: 'dd/MM/yyyy' }}.</p>
         <address>
           {{ p.nomeCliente }}<br />
           {{ p.logradouro }}, {{ p.numero }}{{ p.complemento ? ", " + p.complemento : "" }}<br />

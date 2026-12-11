@@ -18,11 +18,14 @@ public class PagamentoConfig {
     /** Tentativas de pagamento por pedido enquanto a reserva vale. */
     @ConfigProperty(name = "aurafit.pagamento.max-tentativas", defaultValue = "3") int maxTentativas;
     @ConfigProperty(name = "aurafit.pagamento.simulado.pix-aprova-segundos", defaultValue = "10") int pixAprovaSegundos;
+    /** Folga depois do vencimento do boleto para a compensacao bancaria; so entao o pedido expira. */
+    @ConfigProperty(name = "aurafit.pagamento.boleto-compensacao-dias", defaultValue = "3") int boletoCompensacaoDias;
 
     public String gateway() { return gateway == null ? "" : gateway.strip().toLowerCase(java.util.Locale.ROOT); }
     public Duration reserva() { return Duration.ofMinutes(reservaMinutos); }
     public Duration validadePix() { return reserva(); }
     public Duration validadeBoleto() { return Duration.ofDays(boletoDias); }
+    public Duration compensacaoBoleto() { return Duration.ofDays(boletoCompensacaoDias); }
     public int maxParcelas() { return maxParcelas; }
     public int maxTentativas() { return maxTentativas; }
     public Duration pixAprovaSimulado() { return Duration.ofSeconds(pixAprovaSegundos); }

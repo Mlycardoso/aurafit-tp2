@@ -27,6 +27,7 @@ button.contador:focus-visible { outline:2px solid #e8336f; outline-offset:2px; }
 td small { color:#687181; }
 .badge { padding:5px 9px; border-radius:20px; color:#75551a; background:#fff1d5; font-weight:700; white-space:nowrap; }
 .badge.sent { color:#315745; background:#deeee7; }
+.badge.inactive { color:#687181; background:#eef0f3; }
 .badge.late { margin-left:6px; color:#9b2447; background:#fde8ed; }
 .sort-header { background:none; border:0; color:inherit; cursor:pointer; font:inherit; padding:0; text-align:left; text-transform:inherit; letter-spacing:inherit; }
 .sort-header:focus-visible { outline:2px solid #e8336f; outline-offset:2px; }

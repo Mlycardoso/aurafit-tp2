@@ -3,13 +3,14 @@ import { Component, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, catchError, map, switchMap, tap } from 'rxjs';
-import { Pedido, PedidoService } from '../pedidos/pedido.service';
+import { Pedido, PedidoService, rotuloStatus } from '../pedidos/pedido.service';
 
 /** Lista paginada dos pedidos do cliente; a página fica na URL (?pagina=, começando em 1). */
 @Component({
   standalone: true, imports: [DatePipe, CurrencyPipe, RouterLink], templateUrl: './meus-pedidos.html', styleUrl: './pedidos-cliente.scss',
 })
 export class MeusPedidos {
+  protected readonly rotulo = rotuloStatus;
   static readonly POR_PAGINA = 10;
   private readonly service = inject(PedidoService);
   private readonly route = inject(ActivatedRoute);

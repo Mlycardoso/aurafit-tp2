@@ -2,10 +2,12 @@ package br.unitins.tp2.resource;
 
 import br.unitins.tp2.dto.PageResponse;
 import br.unitins.tp2.dto.PedidoDTOs;
+import br.unitins.tp2.dto.PagamentoDTOs;
 import br.unitins.tp2.model.StatusPedido;
 import br.unitins.tp2.model.TipoEntrega;
 import java.time.LocalDate;
 import br.unitins.tp2.service.PedidoService;
+import br.unitins.tp2.service.PagamentoService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -33,6 +35,7 @@ import jakarta.ws.rs.core.SecurityContext;
 @Produces(MediaType.APPLICATION_JSON)
 public class PedidoResource {
     @Inject PedidoService service;
+    @Inject PagamentoService pagamentos;
 
     @POST @RolesAllowed("CLIENTE")
     public Response create(@NotNull @Valid PedidoDTOs.CreateRequest request, @Context SecurityContext context) {
@@ -86,4 +89,35 @@ public class PedidoResource {
 
     @PATCH @Path("/{id}/enviar") @RolesAllowed("ADMIN")
     public PedidoDTOs.Response markSent(@PathParam("id") long id) { return service.markSent(id); }
+
+    // ---- Pagamento (Fase 2.6). O valor e sempre o total gravado no pedido.
+
+    /** Nova tentativa de pagamento do proprio pedido (Pix, boleto ou cartao ja tokenizado no navegador). */
+    @POST @Path("/{id}/pagamentos") @RolesAllowed("CLIENTE")
+    public PagamentoDTOs.Situacao pagar(@PathParam("id") long id, @NotNull(message = "Escolha a forma de pagamento.") @Valid PagamentoDTOs.PagarRequest request,
+            @Context SecurityContext context) {
+        return pagamentos.pagar(id, request, context);
+    }
+
+    @GET @Path("/{id}/pagamento") @RolesAllowed({"ADMIN", "CLIENTE"})
+    public PagamentoDTOs.Situacao pagamento(@PathParam("id") long id, @Context SecurityContext context) {
+        return pagamentos.situacao(id, context);
+    }
+
+    /** Consulta o gateway de novo (botao "ja paguei" e acompanhamento do Pix). */
+    @POST @Path("/{id}/pagamento/verificar") @RolesAllowed("CLIENTE")
+    public PagamentoDTOs.Situacao verificar(@PathParam("id") long id, @Context SecurityContext context) {
+        return pagamentos.verificar(id, context);
+    }
+
+    @POST @Path("/{id}/cancelar") @RolesAllowed("CLIENTE")
+    public PagamentoDTOs.Situacao cancelar(@PathParam("id") long id, @Context SecurityContext context) {
+        return pagamentos.cancelar(id, context);
+    }
+
+    /** So no modo demonstracao: o ADMIN aprova o boleto pendente. */
+    @POST @Path("/{id}/pagamento/aprovar-boleto") @RolesAllowed("ADMIN")
+    public PagamentoDTOs.Situacao aprovarBoleto(@PathParam("id") long id) {
+        return pagamentos.aprovarBoletoSimulado(id);
+    }
 }

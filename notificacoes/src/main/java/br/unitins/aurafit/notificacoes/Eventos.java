@@ -29,7 +29,7 @@ public final class Eventos {
 
     public record Pedido(long numero, OffsetDateTime dataHora, String tipoEntrega, BigDecimal subtotal, BigDecimal frete,
             BigDecimal total, LocalDate prazoEntrega, String cidade, String uf, OffsetDateTime dataEnvio,
-            List<Item> itens, String urlPedido) {}
+            List<Item> itens, String urlPedido, BigDecimal desconto, String cupom) {}
 
     /** Dados dos e-mails que trazem um pedido. */
     public interface ComPedido {

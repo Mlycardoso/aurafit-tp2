@@ -3,7 +3,18 @@ import { Injectable, inject } from '@angular/core';
 import { PageResponse } from '../shared/page-response.model';
 import { API_BASE_URL } from '../auth/auth.service';
 
-export type StatusPedido = 'PENDENTE' | 'ENVIADO';
+/** Fase 2.6: o pedido nasce AGUARDANDO_PAGAMENTO; PENDENTE fica so para pedidos anteriores ao pagamento. */
+export type StatusPedido = 'PENDENTE' | 'AGUARDANDO_PAGAMENTO' | 'PAGO' | 'RECUSADO' | 'EXPIRADO' | 'CANCELADO' | 'ENVIADO';
+export const STATUS_PEDIDO: Readonly<Record<StatusPedido, string>> = {
+  PENDENTE: 'Pendente', AGUARDANDO_PAGAMENTO: 'Aguardando pagamento', PAGO: 'Pago', RECUSADO: 'Pagamento recusado',
+  EXPIRADO: 'Expirado', CANCELADO: 'Cancelado', ENVIADO: 'Enviado',
+};
+export const STATUS_PEDIDO_LISTA = Object.keys(STATUS_PEDIDO) as StatusPedido[];
+export function rotuloStatus(status: StatusPedido): string { return STATUS_PEDIDO[status] ?? status; }
+/** Mesma regra da API (StatusPedido.A_ENVIAR): pagos e pendentes antigos. */
+export function podeSerEnviado(status: StatusPedido): boolean { return status === 'PAGO' || status === 'PENDENTE'; }
+/** Pedido encerrado sem envio (recusado, expirado ou cancelado). */
+export function encerrado(status: StatusPedido): boolean { return status === 'RECUSADO' || status === 'EXPIRADO' || status === 'CANCELADO'; }
 export type TipoEntrega = 'NORMAL' | 'RAPIDA';
 export interface OpcaoEntrega { tipo: TipoEntrega; nome: string; frete: number; diasUteis: number; prazoEstimado: string; }
 export interface PedidoItem { produtoId: number | null; nomeProduto: string; sku: string | null; quantidade: number; precoUnitario: number; }
@@ -13,6 +24,8 @@ export interface Pedido {
   dataEnvio?: string | null; tipoEntrega: TipoEntrega; frete: number; prazoEntrega: string;
   nomeCliente: string; cep: string; logradouro: string; numero: string; complemento?: string; bairro: string;
   municipio: string; estado: string; total: number; itens: PedidoItem[];
+  /** Fase 2.6: soma dos itens, desconto do cupom (so sobre os produtos) e prazo da reserva do estoque. */
+  subtotal?: number; desconto?: number; cupomCodigo?: string | null; reservaExpiraEm?: string | null;
 }
 
 export type OrdemPedido = 'dataHora' | 'prazoEntrega' | 'total' | 'nomeCliente';
@@ -28,17 +41,17 @@ export function hojeNaLoja(agora = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(agora);
 }
 
-/** Pendente com prazo anterior a hoje (mesma regra do filtro "atrasados" da API). */
+/** A enviar (pago ou pendente antigo) com prazo anterior a hoje (mesma regra do filtro "atrasados" da API). */
 export function estaAtrasado(pedido: Pick<Pedido, 'status' | 'prazoEntrega'>, hoje = hojeNaLoja()): boolean {
-  return pedido.status === 'PENDENTE' && pedido.prazoEntrega < hoje;
+  return podeSerEnviado(pedido.status) && pedido.prazoEntrega < hoje;
 }
 
 @Injectable({ providedIn: 'root' })
 export class PedidoService {
   private readonly http = inject(HttpClient);
   private readonly url = `${API_BASE_URL}/pedidos`;
-  criar(tipoEntrega: TipoEntrega, itens: { produtoId: number; quantidade: number }[]) {
-    return this.http.post<Pedido>(this.url, { tipoEntrega, itens });
+  criar(tipoEntrega: TipoEntrega, itens: { produtoId: number; quantidade: number }[], cupom?: string) {
+    return this.http.post<Pedido>(this.url, cupom ? { tipoEntrega, itens, cupom } : { tipoEntrega, itens });
   }
   /** Pedidos do cliente autenticado, do mais recente para o mais antigo. */
   meus(page = 0, pageSize = 10) { return this.http.get<PageResponse<Pedido>>(this.url + '/meus', { params: { page, pageSize } }); }

@@ -48,7 +48,7 @@ describe('AdminPedidos', () => {
   });
 
   it('ignora valores fora da lista na URL', async () => {
-    await abrir('/admin/pedidos?status=PAGO&tipo=DRONE&de=10/01/2026&ordenar=senha&direcao=x&pagina=-1&tamanho=1000');
+    await abrir('/admin/pedidos?status=PAGO_PELA_METADE&tipo=DRONE&de=10/01/2026&ordenar=senha&direcao=x&pagina=-1&tamanho=1000');
     expect(service.listar).toHaveBeenLastCalledWith(expect.objectContaining({ status: '', tipoEntrega: '', de: '', sort: 'dataHora',
       dir: 'desc', page: 0, pageSize: 10 }));
   });
@@ -56,7 +56,7 @@ describe('AdminPedidos', () => {
   it('mostra contadores, subtotal por linha e selo de atrasado', async () => {
     const el = await abrir('/admin/pedidos');
     const texto = el.textContent ?? '';
-    expect(el.querySelector('.contadores')?.textContent).toMatch(/4\s*Pendentes.*1\s*Atrasados.*2\s*Enviados hoje/s);
+    expect(el.querySelector('.contadores')?.textContent).toMatch(/4\s*A enviar.*1\s*Atrasados.*2\s*Enviados hoje/s);
     expect(texto).toContain('Whey Teste + 1 produto(s)');
     expect(texto).toContain('3 unidade(s)');
     expect(el.querySelectorAll('.badge.late').length).toBe(1);
@@ -127,5 +127,9 @@ describe('regras de data dos pedidos', () => {
     expect(estaAtrasado({ status: 'PENDENTE', prazoEntrega: '2026-01-08' }, '2026-01-09')).toBe(true);
     expect(estaAtrasado({ status: 'PENDENTE', prazoEntrega: '2026-01-09' }, '2026-01-09')).toBe(false);
     expect(estaAtrasado({ status: 'ENVIADO', prazoEntrega: '2026-01-01' }, '2026-01-09')).toBe(false);
+    // Fase 2.6: pago conta como a enviar; aguardando pagamento e encerrados nao.
+    expect(estaAtrasado({ status: 'PAGO', prazoEntrega: '2026-01-08' }, '2026-01-09')).toBe(true);
+    expect(estaAtrasado({ status: 'AGUARDANDO_PAGAMENTO', prazoEntrega: '2026-01-08' }, '2026-01-09')).toBe(false);
+    expect(estaAtrasado({ status: 'EXPIRADO', prazoEntrega: '2026-01-08' }, '2026-01-09')).toBe(false);
   });
 });

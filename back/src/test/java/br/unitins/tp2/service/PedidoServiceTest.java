@@ -51,13 +51,21 @@ class PedidoServiceTest {
     void criaPedidoComSnapshotsBaixaEstoqueEAtualizaStatusSemDuplicar() {
         Fixture fixture = fixture(10);
         var created = service.create(new PedidoDTOs.CreateRequest(TipoEntrega.RAPIDA,
-                List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 2))), context(fixture.subject));
+                List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 2)), null), context(fixture.subject));
         assertEquals(new BigDecimal("29.90"), created.frete());
         assertEquals(new BigDecimal("229.90"), created.total());
         assertEquals(fixture.cliente.nome, created.nomeCliente());
         assertTrue(created.itens().getFirst().nomeProduto().startsWith("Chocolate snapshot"));
         assertEquals(8, fixture.produto.getEstoque());
         assertNull(created.dataEnvio());
+        // Fase 2.6: nasce aguardando pagamento, com a reserva do estoque; so pedido pago pode ser enviado.
+        assertEquals("AGUARDANDO_PAGAMENTO", created.status().name());
+        assertNotNull(created.reservaExpiraEm());
+        assertEquals(new BigDecimal("200.00"), created.subtotal());
+        assertEquals(0, BigDecimal.ZERO.compareTo(created.desconto()));
+        var naoPago = assertThrows(br.unitins.tp2.exception.ConflitoException.class, () -> service.markSent(created.id()));
+        assertEquals("Só pedidos pagos podem ser enviados.", naoPago.getMessage());
+        pago(created.id());
         var sent = service.markSent(created.id());
         assertEquals("ENVIADO", sent.status().name());
         assertNotNull(sent.dataEnvio());
@@ -118,7 +126,7 @@ class PedidoServiceTest {
 
     @Test @io.quarkus.test.security.TestSecurity(user = "admin", roles = {"ADMIN"})
     void reenvioPelaApiResponde409EmProblemJson() {
-        long id = io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().call(() -> comprar(fixture(2), 1).id());
+        long id = io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().call(() -> pago(comprar(fixture(2), 1).id()));
         io.restassured.RestAssured.given().contentType("application/json").body("{}").patch("/pedidos/" + id + "/enviar")
                 .then().statusCode(200).body("status", org.hamcrest.Matchers.is("ENVIADO"))
                 .body("dataEnvio", org.hamcrest.Matchers.notNullValue());
@@ -129,11 +137,19 @@ class PedidoServiceTest {
                 .body("status", org.hamcrest.Matchers.is("ENVIADO"));
     }
 
+    /** Simula a aprovacao do pagamento (o fluxo real esta em PagamentoServiceTest). */
+    private long pago(long id) {
+        em.find(Pedido.class, id).status = br.unitins.tp2.model.StatusPedido.PAGO;
+        em.flush();
+        return id;
+    }
+
     private Pedido ajustar(PedidoDTOs.Response criado, String nome, java.time.OffsetDateTime dataHora, LocalDate prazo) {
         Pedido pedido = em.find(Pedido.class, criado.id());
         pedido.nomeCliente = nome;
         pedido.dataHora = dataHora;
         pedido.prazoEntrega = prazo;
+        pedido.status = br.unitins.tp2.model.StatusPedido.PAGO;
         return pedido;
     }
 
@@ -150,7 +166,7 @@ class PedidoServiceTest {
         Fixture fixture = fixture(1);
         assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> service.create(
                 new PedidoDTOs.CreateRequest(TipoEntrega.NORMAL,
-                        List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 2))), context(fixture.subject)));
+                        List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 2)), null), context(fixture.subject)));
     }
 
     @Test @TestTransaction
@@ -164,24 +180,25 @@ class PedidoServiceTest {
     }
 
     @Test @TestTransaction
-    void pedidoEEnvioGravamEmailsNoOutboxNaMesmaTransacao() {
+    void envioGravaEmailNoOutboxNaMesmaTransacaoECriacaoNaoGrava() {
         Fixture fixture = fixture(5);
         String destinatario = fixture.cliente.email.toLowerCase();
         var pedido = comprar(fixture, 2);
+        // Fase 2.6: a criacao nao manda e-mail; vem "aguardando pagamento" ou "pagamento aprovado".
+        assertEquals(0, emailsPara(destinatario).size());
+        pago(pedido.id());
+        service.markSent(pedido.id());
         var emails = emailsPara(destinatario);
         assertEquals(1, emails.size());
-        var confirmado = emails.get(0);
-        assertEquals(br.unitins.tp2.model.TipoEmail.PEDIDO_CONFIRMADO, confirmado.tipo);
-        assertNull(confirmado.enviadoEm);
-        assertTrue(confirmado.payload.contains("\"numero\": " + pedido.id()) || confirmado.payload.contains("\"numero\":" + pedido.id()), confirmado.payload);
-        assertTrue(confirmado.payload.contains("/loja/meus-pedidos/" + pedido.id()), confirmado.payload);
-        assertFalse(confirmado.payload.contains(fixture.cliente.telefone), "telefone fica fora do e-mail");
-        service.markSent(pedido.id());
-        emails = emailsPara(destinatario);
-        assertEquals(2, emails.size());
-        assertEquals(br.unitins.tp2.model.TipoEmail.PEDIDO_ENVIADO, emails.get(1).tipo);
+        var enviado = emails.get(0);
+        assertEquals(br.unitins.tp2.model.TipoEmail.PEDIDO_ENVIADO, enviado.tipo);
+        assertNull(enviado.enviadoEm);
+        assertTrue(enviado.payload.contains("\"numero\": " + pedido.id()) || enviado.payload.contains("\"numero\":" + pedido.id()), enviado.payload);
+        assertTrue(enviado.payload.contains("/loja/meus-pedidos/" + pedido.id()), enviado.payload);
+        assertFalse(enviado.payload.contains(fixture.cliente.telefone), "telefone fica fora do e-mail");
+        assertFalse(enviado.payload.matches("(?s).*\"desconto\"\\s*:\\s*[0-9].*"), "sem cupom, sem desconto no resumo");
         assertThrows(br.unitins.tp2.exception.ConflitoException.class, () -> service.markSent(pedido.id()));
-        assertEquals(2, emailsPara(destinatario).size(), "reenvio recusado nao gera outro e-mail");
+        assertEquals(1, emailsPara(destinatario).size(), "reenvio recusado nao gera outro e-mail");
     }
 
     @Test @TestTransaction
@@ -204,7 +221,7 @@ class PedidoServiceTest {
         long id = fixture.produto.getId();
         assertThrows(br.unitins.tp2.exception.UnprocessableException.class, () -> service.create(
                 new PedidoDTOs.CreateRequest(TipoEntrega.NORMAL,
-                        List.of(new PedidoDTOs.ItemRequest(id, 6), new PedidoDTOs.ItemRequest(id, 5))), context(fixture.subject)));
+                        List.of(new PedidoDTOs.ItemRequest(id, 6), new PedidoDTOs.ItemRequest(id, 5)), null), context(fixture.subject)));
         assertEquals(30, fixture.produto.getEstoque());
         comprar(fixture, 10);
         assertEquals(20, fixture.produto.getEstoque());
@@ -292,7 +309,7 @@ class PedidoServiceTest {
         assertEquals(new BigDecimal("19.90"), duasUnidades.frete);
         // RAPIDA nao tem faixa em SP: vale a nacional.
         var rapida = service.create(new PedidoDTOs.CreateRequest(TipoEntrega.RAPIDA,
-                List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 1))), context(fixture.subject));
+                List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 1)), null), context(fixture.subject));
         assertEquals(new BigDecimal("29.90"), rapida.frete());
         // Frete gratis so para NORMAL, a partir de R$ 300,00 de produtos.
         var config = em.find(br.unitins.tp2.model.FreteConfig.class, br.unitins.tp2.model.FreteConfig.ID);
@@ -313,7 +330,7 @@ class PedidoServiceTest {
                 .setParameter("t", TipoEntrega.RAPIDA).executeUpdate();
         var erro = assertThrows(br.unitins.tp2.exception.UnprocessableException.class,
                 () -> service.create(new PedidoDTOs.CreateRequest(TipoEntrega.RAPIDA,
-                        List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 1))), context(fixture.subject)));
+                        List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 1)), null), context(fixture.subject)));
         assertTrue(((String) erro.getResponse().getEntity()).contains("não está disponível para o seu endereço"));
     }
 
@@ -343,7 +360,7 @@ class PedidoServiceTest {
 
     private PedidoDTOs.Response comprar(Fixture fixture, int quantidade) {
         return service.create(new PedidoDTOs.CreateRequest(TipoEntrega.NORMAL,
-                List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), quantidade))), context(fixture.subject));
+                List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), quantidade)), null), context(fixture.subject));
     }
 
     @Test
@@ -366,7 +383,7 @@ class PedidoServiceTest {
         start.await();
         try {
             service.create(new PedidoDTOs.CreateRequest(TipoEntrega.NORMAL,
-                    List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 1))), context(fixture.subject));
+                    List.of(new PedidoDTOs.ItemRequest(fixture.produto.getId(), 1)), null), context(fixture.subject));
             return true;
         } catch (br.unitins.tp2.exception.UnprocessableException exhausted) {
             return false;

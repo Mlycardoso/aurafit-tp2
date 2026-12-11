@@ -44,21 +44,22 @@ Os links (`urlLoja`, `urlPedido`, `link`, `urlRecuperar`) precisam começar pela
 | Tipo | Quando | `dados` | Assunto |
 |---|---|---|---|
 | `BOAS_VINDAS` | Cadastro do cliente | `urlLoja` | Boas-vindas à AuraFit |
-| `PEDIDO_CONFIRMADO` | Pedido criado (`POST /pedidos`) | `pedido` | Recebemos seu pedido #N |
+| `PEDIDO_CONFIRMADO` | Pedido criado, antes da Fase 2.6 (não é mais disparado: o pedido nasce aguardando pagamento) | `pedido` | Recebemos seu pedido #N |
 | `PEDIDO_ENVIADO` | ADMIN marca como enviado | `pedido` | Seu pedido #N está a caminho |
 | `RECUPERAR_SENHA` | `POST /auth/recuperar-senha` (conta CLIENTE ativa) | `link`, `expiraEm` | Redefinição de senha da AuraFit |
 | `SENHA_ALTERADA` | Redefinição pelo link ou troca em "Minha conta" | `alteradaEm`, `urlRecuperar` | Sua senha da AuraFit foi alterada |
-| `PEDIDO_AGUARDANDO_PAGAMENTO` | Fase 2.6: pedido criado com Pix ou boleto | `pedido`, `forma` (`PIX`, `BOLETO` ou `CARTAO`), `pixCopiaECola`, `boletoUrl`, `expiraEm` | Pedido #N aguardando pagamento |
+| `PEDIDO_AGUARDANDO_PAGAMENTO` | Fase 2.6: Pix ou boleto gerado pelo gateway (cartão não manda) | `pedido`, `forma` (`PIX`, `BOLETO` ou `CARTAO`), `pixCopiaECola`, `boletoUrl`, `expiraEm` | Pedido #N aguardando pagamento |
 | `PAGAMENTO_APROVADO` | Fase 2.6: gateway aprova | `pedido`, `forma` | Pagamento aprovado: pedido #N |
 | `PAGAMENTO_RECUSADO` | Fase 2.6: gateway recusa | `pedido`, `forma`, `motivo` (texto curto e amigável) | Pagamento não aprovado: pedido #N |
 | `PEDIDO_CANCELADO` | Fase 2.6: prazo de pagamento vence ou pedido é cancelado | `pedido`, `motivo` (`EXPIRADO` ou `CANCELADO`) | Pedido #N expirado / cancelado |
 
-Os quatro últimos já têm contrato, validação e templates, testados no `notificacoes`. A API só passa a dispará-los na Fase 2.6, quando o pagamento existir: até lá, nenhum status de pagamento é enviado.
+Os quatro últimos são disparados pelo `PagamentoService` da API desde o commit 5 da Fase 2.6, sempre a partir do status devolvido pelo gateway configurado (hoje, o simulado). `PEDIDO_CANCELADO` sai quando o pedido expira (job) ou o cliente cancela; a recusa na última tentativa encerra o pedido só com o `PAGAMENTO_RECUSADO`.
 
 `pedido` é o resumo do snapshot do pedido, nunca o cadastro atual:
 
 - `numero`, `dataHora`, `tipoEntrega`, `subtotal`, `frete`, `total`, `prazoEntrega`;
 - `cidade` e `uf`, `dataEnvio`, `urlPedido`;
+- `desconto` e `cupom` (Fase 2.6, opcionais): só vêm quando o pedido usou cupom, com `desconto` maior que zero. O e-mail mostra a linha "Desconto (cupom X)" entre o subtotal e o frete;
 - `itens`: lista com `nome`, `sku`, `quantidade`, `precoUnitario` e `subtotal`.
 
 ## Templates

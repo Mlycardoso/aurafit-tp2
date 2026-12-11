@@ -20,6 +20,11 @@ public class CupomUsoRepository implements PanacheRepository<CupomUso> {
         return count("cupom.id = ?1 and cliente.id = ?2 and status in ?3", cupomId, clienteId, StatusCupomUso.OCUPAM_VAGA);
     }
 
+    /** Uso do cupom pelo pedido (no maximo um). */
+    public java.util.Optional<CupomUso> doPedido(long pedidoId) {
+        return find("pedido.id", pedidoId).firstResultOptional();
+    }
+
     public boolean temUso(long cupomId) {
         return count("cupom.id", cupomId) > 0;
     }

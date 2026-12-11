@@ -4,13 +4,20 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, catchError, map, switchMap, tap } from 'rxjs';
-import { Pedido, PedidoService } from '../pedidos/pedido.service';
+import { Pedido, PedidoService, rotuloStatus } from '../pedidos/pedido.service';
 
 /** Detalhe de um pedido do cliente (GET /pedidos/{id}; pedido de outro cliente responde 404). */
 @Component({
   standalone: true, imports: [DatePipe, CurrencyPipe, RouterLink], templateUrl: './meu-pedido.html', styleUrl: './pedidos-cliente.scss',
 })
 export class MeuPedido {
+  protected readonly rotulo = rotuloStatus;
+  protected situacaoEntrega(status: Pedido['status']): string {
+    if (status === 'ENVIADO') return 'Pedido enviado.';
+    if (status === 'AGUARDANDO_PAGAMENTO') return 'Aguardando pagamento.';
+    if (status === 'PAGO' || status === 'PENDENTE') return 'Aguardando envio.';
+    return 'Este pedido não será enviado.';
+  }
   private readonly service = inject(PedidoService);
   private readonly route = inject(ActivatedRoute);
   readonly pedido = signal<Pedido | null>(null);

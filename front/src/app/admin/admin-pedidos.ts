@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import { EMPTY, Observable, Subject, catchError, debounceTime, distinctUntilChanged, map, switchMap } from 'rxjs';
 import {
-  OrdemPedido, Pedido, PedidoService, ResumoPedidos, StatusPedido, TipoEntrega, estaAtrasado, hojeNaLoja,
+  OrdemPedido, Pedido, PedidoService, ResumoPedidos, StatusPedido, TipoEntrega, estaAtrasado, hojeNaLoja, podeSerEnviado, rotuloStatus, encerrado, STATUS_PEDIDO_LISTA,
 } from '../pedidos/pedido.service';
 import { getApiError } from '../shared/api-error';
 import { Confirmacao } from '../shared/confirmacao';
@@ -24,6 +24,10 @@ export interface ConsultaPedidos {
   templateUrl: './admin-pedidos.html', styleUrl: './admin-pedidos.scss',
 })
 export class AdminPedidos {
+  protected readonly rotulo = rotuloStatus;
+  protected readonly enviavel = podeSerEnviado;
+  protected readonly fechado = encerrado;
+  protected readonly statusLista = STATUS_PEDIDO_LISTA;
   private readonly service = inject(PedidoService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -147,7 +151,7 @@ export function lerConsulta(params: ParamMap | null): ConsultaPedidos {
   const pagina = numero('pagina');
   const tamanho = numero('tamanho');
   return {
-    status: status === 'PENDENTE' || status === 'ENVIADO' ? status : '',
+    status: STATUS_PEDIDO_LISTA.includes(status as StatusPedido) ? status as StatusPedido : '',
     busca: texto('busca'), de: data('de'), ate: data('ate'),
     tipo: tipo === 'NORMAL' || tipo === 'RAPIDA' ? tipo : '',
     atrasados: texto('atrasados') === '1',
