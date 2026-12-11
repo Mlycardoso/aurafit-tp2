@@ -75,6 +75,7 @@ if [ "$(env_value PAGAMENTO_GATEWAY)" = "mercadopago" ]; then
 elif [ -n "$(env_value MP_ACCESS_TOKEN)$(env_value MP_PUBLIC_KEY)" ]; then
   info "Aviso: MP_PUBLIC_KEY/MP_ACCESS_TOKEN preenchidos, mas o gateway é simulado; nada é cobrado."
 fi
+[ -n "$(env_value MP_WEBHOOK_SECRET)" ] || info "MP_WEBHOOK_SECRET vazio: webhook do Mercado Pago desativado até configurar o segredo de teste."
 info "Chaves criptográficas: a API não assina tokens (o Keycloak emite e assina os JWT"
 info "e guarda as próprias chaves no banco dele), então não há chave RSA para gerar."
 

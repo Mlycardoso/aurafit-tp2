@@ -111,6 +111,10 @@ Em algumas reinicializações com `docker compose restart`, o healthcheck do Rus
 docker compose up -d --force-recreate rustfs
 ```
 
+### Webhook do Mercado Pago
+
+O endpoint `/api/pagamentos/webhook` valida `x-signature` com o segredo `MP_WEBHOOK_SECRET`, exige `data.id` e `x-request-id` e aceita timestamp com tolerância de cinco minutos. Após validar, a API consulta a order diretamente no Mercado Pago; o job periódico de consulta continua como contingência. A VPS local não é alcançável pela internet, então um teste real exige um túnel temporário (por exemplo, ngrok), que não é versionado. Use credenciais e segredo de teste no `.env`.
+
 ## E-mails (RabbitMQ, notificacoes e Mailpit)
 
 Fluxo, garantias e contrato das mensagens: `docs/EMAILS.md`. Na VPS local, todo e-mail vai para o Mailpit, e nada sai para a internet.

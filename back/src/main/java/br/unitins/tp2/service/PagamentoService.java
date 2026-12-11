@@ -363,6 +363,14 @@ public class PagamentoService {
         return true;
     }
 
+    /** Reconsulta a order no gateway para eventos autenticados; o corpo recebido nunca decide o estado. */
+    public void processarWebhook(String orderId) {
+        if (orderId == null || orderId.isBlank()) return;
+        Pagamento p = QuarkusTransaction.requiringNew().call(() -> pagamentos.find("gatewayOrderId", orderId).firstResult());
+        if (p == null || p.gateway != TipoGateway.MERCADO_PAGO) return;
+        atualizar(p.id, p.status, p.gatewayOrderId);
+    }
+
     /**
      * Mesma cobranca, com a mesma chave de idempotencia: o gateway devolve a order ja criada. O CPF do boleto
      * nao e gravado: vai o do cadastro (se houver). O token do cartao tambem nao: com a mesma chave, o gateway
