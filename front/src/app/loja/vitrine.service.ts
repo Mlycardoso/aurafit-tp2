@@ -9,6 +9,10 @@ import { PageResponse } from '../shared/page-response.model';
 export type Disponibilidade = 'DISPONIVEL' | 'ULTIMAS_UNIDADES' | 'ESGOTADO' | 'INDISPONIVEL';
 export type Ordem = 'nome' | 'menor-preco' | 'maior-preco';
 
+export interface OpcaoFreteCotada { tipo: 'NORMAL' | 'RAPIDA'; nome: string; frete: number; freteTabela: number; gratis: boolean; diasUteis: number; prazoEstimado: string; }
+export interface CotacaoFrete { cep: string; municipio: string; uf: string; pesoTotalGramas: number; subtotal: number; gratisAPartirDe: number | null; gratisTipoEntrega: string | null; opcoes: OpcaoFreteCotada[]; }
+export interface CupomValidado { codigo: string; descricao: string | null; tipo: string; valor: number; subtotal: number; desconto: number; subtotalComDesconto: number; }
+
 export interface Referencia {
   id: number;
   nome: string;
@@ -120,6 +124,16 @@ export class VitrineService {
   filtros(categoria?: number | null): Observable<FiltrosVitrine> {
     const params = categoria ? new HttpParams().set('categoria', categoria) : undefined;
     return this.http.get<FiltrosVitrine>(`${this.url}/filtros`, { params });
+  }
+
+  /** Frete e prazo pela UF do CEP (tabela da API); so cidade e UF voltam. */
+  cotarFrete(cep: string, itens: { produtoId: number; quantidade: number }[]): Observable<CotacaoFrete> {
+    return this.http.post<CotacaoFrete>(`${this.url}/frete`, { cep, itens });
+  }
+
+  /** Desconto do cupom sobre os produtos (CLIENTE); nada e gravado, o pedido valida de novo. */
+  validarCupom(codigo: string, itens: { produtoId: number; quantidade: number }[]): Observable<CupomValidado> {
+    return this.http.post<CupomValidado>(`${this.url}/cupons/validar`, { codigo, itens });
   }
 
   validarCarrinho(itens: { produtoId: number; quantidade: number }[]): Observable<CarrinhoValidado> {

@@ -1,5 +1,5 @@
-import { Component, computed, inject, signal, DestroyRef } from '@angular/core';
-import { CurrencyPipe, DatePipe, TitleCasePipe } from '@angular/common';
+import { Component, computed, effect, inject, signal, untracked, DestroyRef } from '@angular/core';
+import { CurrencyPipe, DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Params, Router, RouterLink } from '@angular/router';
@@ -8,7 +8,9 @@ import { Subject, catchError, debounceTime, distinctUntilChanged, EMPTY, finaliz
 import { flavor, LojaState, MAX_QUANTIDADE, podeComprar, ShopProduct, weight } from './loja-state';
 import { API_BASE_URL, AuthService } from '../auth/auth.service';
 import { OpcaoEntrega, Pedido, PedidoService, TipoEntrega } from '../pedidos/pedido.service';
-import { CarrinhoValidado, ConsultaVitrine, FiltrosVitrine, ItemValidado, Ordem, VitrineService } from './vitrine.service';
+import { CarrinhoValidado, ConsultaVitrine, CotacaoFrete, CupomValidado, FiltrosVitrine, ItemValidado, Ordem, VitrineService } from './vitrine.service';
+import { PagamentoPedido } from './pagamento-pedido';
+import { getApiError } from '../shared/api-error';
 import { AdminBarra } from './admin-barra';
 import { ProdutoSugestoes } from './produto-sugestoes';
 import { TabelaNutricional } from './tabela-nutricional';
@@ -32,7 +34,7 @@ function idPositivo(valor: string | null): number | null {
 
 @Component({
   selector: 'app-loja',
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, TitleCasePipe, AdminBarra, ProdutoSugestoes, TabelaNutricional, ComposicaoProduto],
+  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, DecimalPipe, TitleCasePipe, AdminBarra, ProdutoSugestoes, TabelaNutricional, ComposicaoProduto, PagamentoPedido],
   templateUrl: './loja.html',
   styleUrl: './loja.scss',
 })
@@ -93,7 +95,14 @@ export class Loja {
   readonly opcoesEntrega = signal<OpcaoEntrega[]>([]);
   readonly opcoesEntregaErro = signal('');
   readonly frete = computed(() => this.opcoesEntrega().find((o) => o.tipo === this.tipoEntrega())?.frete ?? 0);
-  readonly totalComFrete = computed(() => this.total() + this.frete());
+  /** Cotacao pelo CEP do cadastro (UF + peso): o valor mostrado e o mesmo que o pedido vai cobrar. */
+  readonly cotacao = signal<CotacaoFrete | null>(null);
+  readonly cupomTexto = signal('');
+  readonly cupom = signal<CupomValidado | null>(null);
+  readonly cupomErro = signal('');
+  readonly validandoCupom = signal(false);
+  readonly desconto = computed(() => this.cupom()?.desconto ?? 0);
+  readonly totalComFrete = computed(() => this.total() - this.desconto() + this.frete());
   readonly enderecoEntrega = computed(() => {
     const c = this.auth.usuario()?.cliente;
     return c ? `${c.logradouro}, ${c.numero}${c.complemento ? ' · ' + c.complemento : ''} · ${c.bairro} · ${c.municipio.nome}/${c.municipio.estado.sigla} · CEP ${c.cep}` : '';
@@ -157,6 +166,19 @@ export class Loja {
   );
 
   constructor() {
+    // No checkout, mudar o carrinho recalcula o frete (peso) e o cupom (subtotal).
+    let carrinhoAnterior = '';
+    effect(() => {
+      const chave = JSON.stringify(this.state.cart());
+      if (this.view() !== 'checkout' || this.pedidoCriado()) return;
+      untracked(() => {
+        if (carrinhoAnterior && carrinhoAnterior !== chave) {
+          this.carregarOpcoesEntrega();
+          if (this.cupom()) { this.cupomTexto.set(this.cupom()!.codigo); this.aplicarCupom(); }
+        }
+        carrinhoAnterior = chave;
+      });
+    });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => this.lerUrl(params));
     this.route.url.pipe(takeUntilDestroyed()).subscribe((segments) => {
       const path = segments.map((s) => s.path).join('/');
@@ -174,7 +196,7 @@ export class Loja {
       this.productId.set(Number(this.route.snapshot.paramMap.get('id')) || 0);
       this.quantity.set(1);
       if (!['catalog', 'favorites', 'detail'].includes(this.view())) this.loading.set(false);
-      if ((this.view() === 'checkout' || this.view() === 'detail') && !this.opcoesEntrega().length) this.carregarOpcoesEntrega();
+      if (this.view() === 'checkout' || (this.view() === 'detail' && !this.opcoesEntrega().length)) this.carregarOpcoesEntrega();
       window.scrollTo?.({ top: 0, behavior: 'instant' });
     });
 
@@ -311,22 +333,46 @@ export class Loja {
   protected finalizarPedido(): void {
     if (this.finalizando() || this.cartInvalid() || !this.opcoesEntrega().length) return;
     this.finalizando.set(true); this.pedidoError.set('');
-    this.pedidos.criar(this.tipoEntrega(), this.state.cart().map(item => ({ produtoId: item.id, quantidade: item.quantity })))
+    this.pedidos.criar(this.tipoEntrega(), this.itensCarrinho(), this.cupom()?.codigo)
       .pipe(finalize(() => this.finalizando.set(false)))
       .subscribe({
         next: order => { this.pedidoCriado.set(order); this.state.clearCart(); },
         error: error => {
-          this.pedidoError.set(error.status === 422 ? 'A disponibilidade mudou. Revise as quantidades do carrinho.' : 'Não foi possível finalizar o pedido. Tente novamente.');
+          this.pedidoError.set(error.status === 422 ? getApiError(error) : 'Não foi possível finalizar o pedido. Tente novamente.');
           if (error.status === 422) this.reload.update((n) => n + 1);
         },
       });
   }
+
+  private itensCarrinho() { return this.state.cart().map((item) => ({ produtoId: item.id, quantidade: item.quantity })); }
+
+  protected aplicarCupom(): void {
+    const codigo = this.cupomTexto().trim();
+    if (!codigo || this.validandoCupom()) return;
+    this.validandoCupom.set(true); this.cupomErro.set('');
+    this.vitrine.validarCupom(codigo, this.itensCarrinho()).pipe(finalize(() => this.validandoCupom.set(false)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (c) => this.cupom.set(c), error: (e) => { this.cupom.set(null); this.cupomErro.set(getApiError(e)); } });
+  }
+
+  protected removerCupom(): void { this.cupom.set(null); this.cupomTexto.set(''); this.cupomErro.set(''); }
 
   load(): void {
     this.reload.update((n) => n + 1);
   }
   carregarOpcoesEntrega(): void {
     this.opcoesEntregaErro.set('');
+    const cep = this.auth.usuario()?.cliente?.cep;
+    if (this.view() === 'checkout' && cep && this.state.cart().length) {
+      this.vitrine.cotarFrete(cep, this.itensCarrinho()).pipe(timeout(15000), takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (c) => {
+          this.cotacao.set(c);
+          this.opcoesEntrega.set(c.opcoes);
+          if (!c.opcoes.some((o) => o.tipo === this.tipoEntrega()) && c.opcoes.length) this.tipoEntrega.set(c.opcoes[0].tipo);
+        },
+        error: (e) => this.opcoesEntregaErro.set(e.status === 422 ? getApiError(e) : 'Não conseguimos calcular o frete agora. Tente novamente.'),
+      });
+      return;
+    }
     this.pedidos.opcoesEntrega().pipe(timeout(15000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (opcoes) => this.opcoesEntrega.set(opcoes),
       error: () => this.opcoesEntregaErro.set('Não conseguimos carregar as opções de entrega. Tente novamente.'),

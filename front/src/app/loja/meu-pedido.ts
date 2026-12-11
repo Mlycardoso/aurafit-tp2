@@ -5,10 +5,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EMPTY, catchError, map, switchMap, tap } from 'rxjs';
 import { Pedido, PedidoService, rotuloStatus } from '../pedidos/pedido.service';
+import { PagamentoPedido } from './pagamento-pedido';
 
 /** Detalhe de um pedido do cliente (GET /pedidos/{id}; pedido de outro cliente responde 404). */
 @Component({
-  standalone: true, imports: [DatePipe, CurrencyPipe, RouterLink], templateUrl: './meu-pedido.html', styleUrl: './pedidos-cliente.scss',
+  standalone: true, imports: [DatePipe, CurrencyPipe, RouterLink, PagamentoPedido], templateUrl: './meu-pedido.html', styleUrl: './pedidos-cliente.scss',
 })
 export class MeuPedido {
   protected readonly rotulo = rotuloStatus;
@@ -25,6 +26,11 @@ export class MeuPedido {
   readonly error = signal('');
   /** Soma dos itens pelo preço guardado no pedido (snapshot), sem o frete. */
   readonly subtotal = computed(() => (this.pedido()?.itens ?? []).reduce((s, i) => s + i.quantidade * i.precoUnitario, 0));
+
+  /** Recarrega o pedido depois que o pagamento muda de situacao. */
+  protected recarregar(id: number): void {
+    this.service.buscar(id).subscribe({ next: (p) => this.pedido.set(p), error: () => undefined });
+  }
 
   constructor() {
     this.route.paramMap.pipe(

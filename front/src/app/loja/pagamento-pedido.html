@@ -1,0 +1,100 @@
+<section class="pagamento" aria-labelledby="pagamento-titulo">
+  <header>
+    <h2 id="pagamento-titulo">Pagamento</h2>
+    @if (config()?.demonstracao) { <span class="selo-demo" title="Nenhuma cobrança real é feita">Modo demonstração</span> }
+  </header>
+
+  @if (situacao(); as s) {
+    <p class="total">Total a pagar <strong>{{ s.total | currency: 'BRL' }}</strong></p>
+    @if (s.statusPedido === 'PAGO' || s.statusPedido === 'ENVIADO') {
+      <div class="resultado ok" role="status"><strong>Pagamento aprovado.</strong>
+        @if (pagamento(); as p) { <span>{{ p.forma === 'CARTAO' ? 'Cartão final ' + p.ultimos4 + (p.parcelas && p.parcelas > 1 ? ' em ' + p.parcelas + 'x' : '') : (p.forma === 'PIX' ? 'Pix' : 'Boleto') }}</span> }
+        Vamos separar seu pedido.</div>
+    } @else if (!aguardando()) {
+      <div class="resultado fim" role="status"><strong>{{ s.statusPedido === 'EXPIRADO' ? 'O prazo de pagamento terminou.' : s.statusPedido === 'CANCELADO' ? 'Pedido cancelado.' : 'Pagamento não aprovado.' }}</strong>
+        Os produtos voltaram para o estoque. Você pode fazer um novo pedido.</div>
+    } @else {
+      @if (s.reservaExpiraEm) { <p class="muted">Produtos reservados até {{ s.reservaExpiraEm | date: 'dd/MM/yyyy HH:mm' }}.</p> }
+
+      @if (pagamento(); as p) {
+        @if (p.status === 'RECUSADO') {
+          <p class="resultado erro" role="alert"><strong>Pagamento não aprovado.</strong> {{ p.motivo }}
+            @if (s.tentativasRestantes > 0) { Você ainda tem {{ s.tentativasRestantes }} {{ s.tentativasRestantes === 1 ? 'tentativa' : 'tentativas' }}. }</p>
+        }
+        @if (emAberto()) {
+          <div class="aberto" aria-live="polite">
+            <p class="status-linha"><span class="badge">{{ rotulo[p.status] }}</span>
+              @if (p.expiraEm) { <small>Vence em {{ p.expiraEm | date: 'dd/MM/yyyy HH:mm' }}</small> }</p>
+            @if (p.forma === 'PIX') {
+              @if (qrImagem(); as q) { <img class="qr" [src]="'data:image/png;base64,' + q" alt="QR Code do Pix" width="200" height="200" /> }
+              @if (p.pixCopiaECola) {
+                <label class="campo">Pix copia e cola
+                  <textarea readonly rows="3" [value]="p.pixCopiaECola"></textarea></label>
+                <button type="button" class="outline" (click)="copiar(p.pixCopiaECola)">{{ copiado() ? 'Código copiado' : 'Copiar código' }}</button>
+              }
+              @if (s.demonstracao) { <p class="muted">Na demonstração, o Pix é aprovado sozinho em alguns segundos.</p> }
+            }
+            @if (p.forma === 'BOLETO') {
+              @if (p.boletoUrl) { <a class="primary" [href]="p.boletoUrl" target="_blank" rel="noopener">Abrir boleto</a> }
+              @if (p.boletoLinha) { <label class="campo">Linha digitável<input readonly [value]="p.boletoLinha" /></label>
+                <button type="button" class="outline" (click)="copiar(p.boletoLinha)">{{ copiado() ? 'Linha copiada' : 'Copiar linha' }}</button> }
+              <p class="muted">A confirmação do boleto leva até 3 dias úteis depois do pagamento.</p>
+            }
+            @if (p.forma === 'CARTAO') { <p>Pagamento em análise. Avisaremos por e-mail.</p> }
+            <button type="button" class="primary" (click)="verificar()">Já paguei, verificar</button>
+          </div>
+        }
+      }
+
+      @if (podePagar()) {
+        <fieldset class="formas">
+          <legend>Como você quer pagar?</legend>
+          @for (f of ['PIX', 'CARTAO', 'BOLETO']; track f) {
+            <label [class.selected]="forma() === f"><input type="radio" name="forma" [checked]="forma() === f" (change)="forma.set($any(f))" />
+              {{ f === 'PIX' ? 'Pix' : f === 'CARTAO' ? 'Cartão de crédito' : 'Boleto' }}</label>
+          }
+        </fieldset>
+
+        @if (forma() === 'PIX') {
+          <button type="button" class="primary" [disabled]="enviando()" (click)="pagar()">{{ enviando() ? 'Gerando Pix...' : 'Gerar Pix' }}</button>
+        }
+        @if (forma() === 'BOLETO') {
+          <label class="campo">CPF do pagador
+            <input inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Só números" [value]="cpf()" (input)="cpf.set($any($event.target).value)" /></label>
+          <small class="muted">Usamos o CPF só para emitir o boleto; ele não fica guardado na loja.</small>
+          <button type="button" class="primary" [disabled]="enviando()" (click)="pagar()">{{ enviando() ? 'Gerando boleto...' : 'Gerar boleto' }}</button>
+        }
+        @if (forma() === 'CARTAO') {
+          @if (config()?.demonstracao) {
+            <div class="cartao-demo">
+              <p><strong>No modo demonstração, use um cartão de teste.</strong> Nada é cobrado.</p>
+              <label class="campo">Cartão de teste
+                <select (change)="escolherCartao($any($event.target).value)">
+                  @for (c of config()!.cartoesTeste; track c.numero) { <option [value]="c.numero">{{ c.nome }} · {{ c.numero }} · CVV {{ c.cvv }} · {{ c.validade }}</option> }
+                </select></label>
+              <label class="campo">Nome do titular (define o resultado)
+                <select (change)="titular.set($any($event.target).value)">
+                  @for (t of config()!.titularesTeste; track t.nome) { <option [value]="t.nome">{{ t.nome }} · {{ t.resultado }}</option> }
+                </select></label>
+              <label class="campo">Parcelas
+                <select (change)="parcelas.set(+$any($event.target).value)">
+                  @for (n of listaParcelas(); track n) { <option [value]="n">{{ n }}x de {{ s.total / n | currency: 'BRL' }}</option> }
+                </select></label>
+              <button type="button" class="primary" [disabled]="enviando() || !cartaoTeste()" (click)="pagar()">{{ enviando() ? 'Processando...' : 'Pagar com cartão' }}</button>
+            </div>
+          } @else {
+            <div id="cardPaymentBrick" #brick></div>
+            @if (!brickPronto()) { <p class="muted">Carregando o formulário seguro do Mercado Pago...</p> }
+          }
+        }
+      }
+
+      @if (!emAberto()) {
+        <button type="button" class="text-action" [disabled]="enviando()" (click)="cancelar()">Cancelar pedido</button>
+      }
+    }
+  } @else if (!erro()) {
+    <p class="muted" aria-live="polite">Carregando pagamento...</p>
+  }
+  @if (erro()) { <p class="erro-texto" role="alert">{{ erro() }}</p> }
+</section>

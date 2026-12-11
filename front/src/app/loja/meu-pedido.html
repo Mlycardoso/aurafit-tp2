@@ -27,7 +27,7 @@
           <div class="linha"><span>Frete ({{ p.tipoEntrega === 'RAPIDA' ? 'rápida' : 'normal' }})</span><span>{{ p.frete | currency: 'BRL' }}</span></div>
           <div class="total"><strong>Total</strong><strong>{{ p.total | currency: 'BRL' }}</strong></div>
         </div>
-        <small>Pagamento fora da aplicação. Nenhuma cobrança foi processada.</small>
+        @if (p.status === 'AGUARDANDO_PAGAMENTO') { <app-pagamento-pedido [pedidoId]="p.id" (mudou)="recarregar(p.id)" /> }
       </section>
       <section class="order" aria-labelledby="entrega-titulo">
         <h2 id="entrega-titulo">Entrega</h2>

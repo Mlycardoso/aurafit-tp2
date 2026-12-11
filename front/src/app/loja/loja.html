@@ -400,10 +400,9 @@
             <span class="kicker">PEDIDO REGISTRADO</span>
             <h2>Seu pedido #{{pedido.id}} foi registrado.</h2>
             <p>{{pedido.dataHora | date:'dd/MM/yyyy HH:mm'}} · entrega {{pedido.tipoEntrega === 'RAPIDA' ? 'rápida' : 'normal'}} até {{pedido.prazoEntrega | date:'dd/MM/yyyy'}}</p>
-            @if (pedido.reservaExpiraEm) { <p>Aguardando pagamento. Os produtos ficam reservados até {{pedido.reservaExpiraEm | date:"dd/MM/yyyy HH:mm"}}.</p> }
-            <p>Pagamento fora da aplicação. Nenhuma cobrança foi realizada.</p>
-            <a class="primary" routerLink="/loja/meus-pedidos">Acompanhar meus pedidos</a>
           </section>
+          <app-pagamento-pedido [pedidoId]="pedido.id" />
+          <a class="detalhes-pedido" [routerLink]="['/loja/meus-pedidos', pedido.id]">Acompanhar este pedido</a>
         } @else if (!rows().length) {
           <div class="status">
             <h2>Seu próximo scoop está na vitrine.</h2>
@@ -476,9 +475,10 @@
                   @else { <p role="alert">Complete seu endereço no cadastro antes de finalizar.</p> }
                   <a routerLink="/loja/conta">Conferir dados da conta</a>
                   <h2>Escolha a entrega</h2>
+                  @if (cotacao(); as c) { <p class="muted">Frete para {{ c.municipio }}/{{ c.uf }}, {{ c.pesoTotalGramas / 1000 | number: '1.0-2' }} kg.</p> }
                   <div class="delivery-options">
                     @for (opcao of opcoesEntrega(); track opcao.tipo) {
-                      <label [class.selected]="tipoEntrega() === opcao.tipo"><input type="radio" name="delivery" [checked]="tipoEntrega() === opcao.tipo" (change)="tipoEntrega.set(opcao.tipo)" /><span><strong>{{ opcao.nome }}</strong><small>Até {{ opcao.diasUteis }} dias úteis · previsão {{ opcao.prazoEstimado | date: 'dd/MM' }}</small></span><b>{{ opcao.frete | currency: 'BRL' }}</b></label>
+                      <label [class.selected]="tipoEntrega() === opcao.tipo"><input type="radio" name="delivery" [checked]="tipoEntrega() === opcao.tipo" (change)="tipoEntrega.set(opcao.tipo)" /><span><strong>{{ opcao.nome }}</strong><small>Até {{ opcao.diasUteis }} dias úteis · previsão {{ opcao.prazoEstimado | date: 'dd/MM' }}</small></span>@if ($any(opcao).gratis) { <b>Grátis</b> } @else { <b>{{ opcao.frete | currency: 'BRL' }}</b> }</label>
                     } @empty {
                       @if (opcoesEntregaErro()) {
                         <p class="error-text" role="alert">{{ opcoesEntregaErro() }} <button type="button" class="text-action" (click)="carregarOpcoesEntrega()">Tentar novamente</button></p>
@@ -487,7 +487,18 @@
                       }
                     }
                   </div>
-                  <p class="payment-note">Pagamento fora da aplicação. Nenhuma cobrança será realizada nesta etapa.</p>
+                  <h2>Cupom de desconto</h2>
+                  @if (cupom(); as c) {
+                    <p class="cupom-ok">Cupom <strong>{{ c.codigo }}</strong> aplicado: −{{ c.desconto | currency: 'BRL' }} nos produtos. <button type="button" class="text-action" (click)="removerCupom()">Remover</button></p>
+                  } @else {
+                    <form class="cupom-form" (submit)="$event.preventDefault(); aplicarCupom()">
+                      <label for="cupom" class="sr-only">Código do cupom</label>
+                      <input id="cupom" autocomplete="off" maxlength="40" placeholder="Código do cupom" [value]="cupomTexto()" (input)="cupomTexto.set($any($event.target).value)" />
+                      <button type="submit" class="outline" [disabled]="validandoCupom() || !cupomTexto().trim()">{{ validandoCupom() ? 'Validando...' : 'Aplicar' }}</button>
+                    </form>
+                    @if (cupomErro()) { <p class="error-text" role="alert">{{ cupomErro() }}</p> }
+                  }
+                  <p class="payment-note">O pagamento (Pix, cartão ou boleto) é feito no próximo passo, com o total confirmado pela loja.</p>
                   @if (pedidoError()) { <p class="error-text" role="alert">{{pedidoError()}}</p> }
                 </div>
               }
@@ -497,6 +508,7 @@
               <div>
                 <span>Subtotal</span><strong>{{ total() | currency: 'BRL' }}</strong>
               </div>
+              @if (view() === 'checkout' && desconto()) { <div><span>Desconto</span><strong>−{{ desconto() | currency: 'BRL' }}</strong></div> }
               <div><span>Frete</span><strong>{{view() === 'checkout' ? (frete() | currency:'BRL') : 'Calculado no checkout'}}</strong></div>
               @if (view() === 'checkout') { <div><span>Total</span><strong>{{totalComFrete() | currency:'BRL'}}</strong></div> }
               @if (view() === 'cart') {
@@ -504,7 +516,7 @@
                   Revisar compra<img src="/icons/arrow-up-right.svg" alt="" />
                 </button>
               } @else {
-                <button class="primary" [disabled]="cartInvalid() || finalizando() || !enderecoEntrega() || !opcoesEntrega().length" (click)="finalizarPedido()">{{finalizando() ? 'Enviando pedido...' : 'Finalizar pedido'}}</button>
+                <button class="primary" [disabled]="cartInvalid() || finalizando() || !enderecoEntrega() || !opcoesEntrega().length" (click)="finalizarPedido()">{{finalizando() ? 'Enviando pedido...' : 'Ir para o pagamento'}}</button>
               }
               @if (carrinhoErro()) { <p class="error-text" role="alert">{{ carrinhoErro() }}</p> }
               <small>Carrinho salvo neste navegador. Disponibilidade sujeita à confirmação.</small>
