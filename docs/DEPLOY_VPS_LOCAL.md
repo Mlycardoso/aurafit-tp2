@@ -204,3 +204,7 @@ bash deploy/scripts/restore-db.sh backups/AAAAMMDD-HHMMSS        # pede confirma
 10. **Backups:** cron diário (`0 3 * * * cd /opt/aurafit && bash deploy/scripts/backup-db.sh`) e cópia para fora da VPS (outro provedor ou bucket). Teste a restauração periodicamente.
 11. **Atualizações:** seguir “Atualizar sem perder dados”, sempre com backup antes. Atualizar o SO com `unattended-upgrades`.
 12. **Monitoramento:** `docker compose logs`, alerta externo em `https://seu-dominio/api/q/health/ready` e alerta de espaço em disco.
+
+## CSP e Mercado Pago
+
+Os headers ficam em `deploy/nginx/snippets/security-headers.conf`. A `Content-Security-Policy` aplicada libera o necessario para o Card Payment Brick (`sdk.mercadopago.com`, `*.mercadopago.com`, `*.mercadolibre.com`, `*.mlstatic.com`) e `img-src data:` para o QR do Pix. Uma `Content-Security-Policy-Report-Only` mais estrita registra no console do navegador o que seria bloqueado; depois de uma compra com cartao no sandbox sem avisos, a regra aplicada pode ser apertada para ela.
