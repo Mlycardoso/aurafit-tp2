@@ -111,3 +111,10 @@ Execute a partir de `back/`, com JDK 25 e PostgreSQL disponiveis:
 - Cubra cadastro, edicao, consulta, filtros, paginacao, dados invalidos, vinculos, omissao/lista vazia, exclusao protegida, inativacao e autorizacao (401/403/404 por perfil) conforme o escopo.
 - Limpe apenas registros ficticios criados pelo teste no esquema isolado. Produtos inativos ainda existem: considere isso na limpeza e em restricoes relacionais.
 - Nao execute suites ou comandos destrutivos apenas para conferir documentacao. Relate quando testes nao forem executados.
+
+
+## Avaliacoes e LGPD (entrega 12/12/2026)
+- V15 adiciona `avaliacao`: uma por produto/usuario, nota 1-5, comentario ate 1000 caracteres, estado PENDENTE/APROVADA/OCULTA e origem num pedido enviado. Apenas as aprovadas entram em `GET /vitrine/produtos/{id}/avaliacoes`; autor publico e somente o primeiro nome, ou "Cliente" quando a conta foi anonimizada.
+- `AvaliacaoService` valida a propriedade do cliente sobre o pedido e o produto; a chave unica do banco reforca a regra. CLIENTE consulta `/vitrine/produtos/{id}/avaliacoes/elegibilidade` e cria avaliacao no mesmo caminho; ADMIN lista/modera em `/admin/avaliacoes`. Resumos agregados sao carregados em lote na vitrine, sem consulta por produto.
+- V16 registra `usuario.anonimizado_em` e `email_outbox.descartado_em`. `/auth/me/dados` exporta JSON do proprio CLIENTE; DELETE `/auth/me/cliente` confere senha atual, recusa pedidos AGUARDANDO_PAGAMENTO/PENDENTE/PAGO e anonimiza cadastro e snapshots mantendo pedidos, itens, valores, datas, cidade e estado. Outbox ainda nao enviado e descartado, recuperacoes sao encerradas, Keycloak e desativado e sessoes encerradas.
+- `Usuario.keycloakId` e preservado apenas para reconhecer uma repeticao idempotente da exclusao enquanto o token existente ainda for aceito; nao entra na exportacao. O realm nao habilita o listener `jboss-logging`, pois erros de login podem registrar o username; os logs da API mascaram o e-mail e nao gravam `error_description` do Keycloak.
