@@ -1,0 +1,7 @@
+.reviews-admin { max-width: 900px; margin: auto; padding: 24px; }
+.reviews-admin article { padding: 18px 0; border-bottom: 1px solid #ccc; }
+.reviews-admin header, .reviews-admin footer { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.reviews-admin p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reviews-admin button, .reviews-admin select { min-height: 44px; padding: 8px 14px; font: inherit; }
+.reviews-admin footer { justify-content: flex-start; margin-top: 12px; }
+:focus-visible { outline: 3px solid var(--primaria); outline-offset: 2px; }

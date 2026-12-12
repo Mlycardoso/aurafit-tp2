@@ -1,0 +1,23 @@
+<section class="reviews-admin">
+  <h1>Avaliações</h1>
+  <label>Filtrar por status
+    <select [value]="status()" (change)="status.set($any($event.target).value); carregar()">
+      <option value="">Todas</option><option>PENDENTE</option><option>APROVADA</option><option>OCULTA</option>
+    </select>
+  </label>
+  @if(error()){<p role="alert">{{error()}}</p>}
+  @for (r of rows(); track r.id) {
+    <article>
+      <header><strong>{{r.produto}} · {{r.nota}} de 5</strong><span>{{r.status}} · {{r.data | date:'dd/MM/yyyy'}}</span></header>
+      <p>{{r.comentario}}</p><small>Por {{r.autor}}</small>
+      <footer>
+        @if(r.status !== 'APROVADA'){<button type="button" (click)="moderar(r,'aprovar')">Aprovar</button>}
+        @if(r.status !== 'OCULTA'){
+          @if(confirmar()===r.id){<span>Ocultar esta avaliação?</span><button type="button" (click)="moderar(r,'ocultar')">Confirmar ocultação</button><button type="button" (click)="confirmar.set(null)">Cancelar</button>}
+          @else{<button type="button" (click)="confirmar.set(r.id)">Ocultar</button>}
+        }
+      </footer>
+    </article>
+  }
+  <nav aria-label="Paginação de avaliações"><button type="button" [disabled]="page()===0" (click)="page.update(x=>x-1); carregar()">Anterior</button><span>Página {{page()+1}} de {{totalPages()}}</span><button type="button" [disabled]="page()+1>=totalPages()" (click)="page.update(x=>x+1); carregar()">Próxima</button></nav>
+</section>

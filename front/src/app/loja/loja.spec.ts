@@ -7,6 +7,7 @@ import { Loja, PAGE_SIZE } from './loja';
 import { ProdutoVitrine, VitrineService } from './vitrine.service';
 import { LojaState } from './loja-state';
 import { PedidoService } from '../pedidos/pedido.service';
+import { AvaliacoesService } from './avaliacoes.service';
 
 const produto = (id: number, extra: Partial<ProdutoVitrine> = {}): ProdutoVitrine => ({
   id,
@@ -32,6 +33,7 @@ describe('Loja', () => {
     validarCarrinho: vi.fn(),
   };
   const pedidos = { opcoesEntrega: vi.fn(), criar: vi.fn() };
+  const reviews = { listar: vi.fn(), elegibilidade: vi.fn(), criar: vi.fn() };
   let harness: RouterTestingHarness;
 
   async function abrir(url: string): Promise<Loja> {
@@ -47,6 +49,9 @@ describe('Loja', () => {
     localStorage.clear();
     vi.clearAllMocks();
     pedidos.opcoesEntrega.mockReturnValue(of([]));
+    reviews.listar.mockReturnValue(of({ items: [], page: 0, pageSize: 10, totalItems: 0, totalPages: 0 }));
+    reviews.elegibilidade.mockReturnValue(of({ podeAvaliar: false, jaAvaliou: false, pedidoId: null }));
+    reviews.criar.mockReturnValue(of({ id: 1, autor: 'Cliente', nota: 5, comentario: 'Teste', data: '2026-12-12' }));
     vitrine.listar.mockReturnValue(of(pagina([produto(1), produto(2, { disponibilidade: 'ESGOTADO', limiteCompra: 0 })])));
     vitrine.filtros.mockReturnValue(of({
       categorias: [{ id: 1, nome: 'Concentrado' }], marcas: [{ id: 7, nome: 'Marca X' }],
@@ -64,6 +69,7 @@ describe('Loja', () => {
         provideHttpClient(),
         { provide: VitrineService, useValue: vitrine },
         { provide: PedidoService, useValue: pedidos },
+        { provide: AvaliacoesService, useValue: reviews },
       ],
     });
     harness = await RouterTestingHarness.create();
@@ -156,6 +162,18 @@ describe('Loja', () => {
     const botao = [...harness.routeNativeElement!.querySelectorAll('button')]
       .find((b) => b.textContent?.includes('Adicionar ao carrinho'));
     expect(botao?.disabled).toBe(true);
+  });
+
+  it('mostra e envia o formulario apenas para comprador elegivel', async () => {
+    vitrine.detalhar.mockReturnValue(of(produto(9, { mediaAvaliacoes: 4.5, quantidadeAvaliacoes: 2 })));
+    reviews.elegibilidade.mockReturnValue(of({ podeAvaliar: true, jaAvaliou: false, pedidoId: 33 }));
+    const loja = await abrir('/loja/produto/9');
+    expect(texto()).toContain('Conte como foi sua experiência');
+    expect(texto()).toContain('2');
+    loja.notaAvaliacao.set(5); loja.comentarioAvaliacao.set('Mistura fácil');
+    loja.enviarAvaliacao(9);
+    expect(reviews.criar).toHaveBeenCalledWith(9, 33, 5, 'Mistura fácil');
+    expect(loja.mensagemAvaliacao()).toContain('aparece após moderação');
   });
 
   it('produto inexistente mostra "nao encontrado"', async () => {
