@@ -18,6 +18,7 @@ export const lojaRoutes: Routes = [
     { path: 'calculadora', loadComponent: () => import('./calculadora').then(m => m.Calculadora) },
     { path: 'comparar', loadComponent: () => import('./comparador').then(m => m.Comparador) },
     { path: 'conta', title: 'AuraFit | Minha conta', canActivate: [authGuard, roleGuard], data: { roles: ['CLIENTE'] }, loadComponent: () => import('./minha-conta').then(m => m.MinhaConta) },
+    { path: 'conta-excluida', title: 'AuraFit | Conta excluída', loadComponent: () => import('./conta-excluida').then(m => m.ContaExcluida) },
     ],
   },
   { path: '**', redirectTo: '' },

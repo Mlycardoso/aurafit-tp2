@@ -80,6 +80,15 @@
           <button class="primary" type="submit" [disabled]="trocando()">{{ trocando() ? 'Alterando...' : 'Alterar senha' }}</button>
         </form>
       </section>
+
+      <section class="bloco" aria-labelledby="meus-dados-titulo">
+        <h2 id="meus-dados-titulo">Meus dados</h2>
+        <p>Baixe uma cópia dos dados da sua conta ou solicite a exclusão com anonimização dos dados pessoais associados aos pedidos.</p>
+        @if (dadosPessoaisMsg()) {<p role="status">{{dadosPessoaisMsg()}}</p>}
+        <button type="button" class="primary" [disabled]="exportando()" (click)="baixarDados()">{{exportando() ? 'Preparando arquivo...' : 'Baixar meus dados'}}</button>
+        <button type="button" class="danger-action" (click)="exclusaoAberta.set(true)">Excluir minha conta</button>
+        @if (exclusaoAberta()) {<div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="excluir-titulo"><h3 id="excluir-titulo">Confirmar exclusão da conta</h3><p>A conta será desativada e seus dados pessoais serão anonimizados. Pedidos aguardando pagamento ou envio impedem a exclusão.</p><label for="senha-exclusao">Senha atual</label><input id="senha-exclusao" type="password" autocomplete="current-password" [value]="exclusaoSenha()" (input)="exclusaoSenha.set($any($event.target).value)" />@if(exclusaoErro()){<p role="alert">{{exclusaoErro()}}</p>}<button type="button" class="danger-action" [disabled]="excluindo() || !exclusaoSenha()" (click)="excluirConta()">{{excluindo() ? 'Excluindo...' : 'Confirmar exclusão'}}</button><button type="button" class="text-action" [disabled]="excluindo()" (click)="exclusaoAberta.set(false)">Cancelar</button></div>}
+      </section>
     </div>
   }
 </main>

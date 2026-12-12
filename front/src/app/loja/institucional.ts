@@ -31,7 +31,7 @@ export const PAGINAS: Record<PaginaInstitucional, Conteudo> = {
       { titulo: 'Compartilhamento com o Mercado Pago', paragrafos: ['Para processar o pagamento, compartilhamos com o Mercado Pago os dados do pagamento (valor e forma escolhida), seu nome e e-mail e, no boleto, também o seu CPF e o seu endereço. Os dados do cartão são digitados em campos do próprio Mercado Pago: a AuraFit recebe só um código (token), a bandeira e os 4 últimos dígitos.', 'O Mercado Pago trata esses dados segundo a política de privacidade dele.'] },
       { titulo: 'Cookies e pagamento', paragrafos: ['A loja salva sua escolha de cookies essenciais ou não essenciais neste navegador. Não adicionamos rastreadores. O SDK do Mercado Pago é essencial para processar pagamentos com cartão e pode ser carregado quando esse meio de pagamento é usado.'] },
       { titulo: 'Senha e segurança', paragrafos: ['A senha é gerenciada pelo serviço de login da loja (Keycloak) e não fica guardada no banco de dados dos pedidos. Os e-mails nunca trazem senha, CPF, endereço completo ou dados de cartão.'] },
-      { titulo: 'Seus direitos', paragrafos: ['Você pode consultar e corrigir seus dados em "Minha conta". Para outras solicitações previstas na LGPD, use a página de contato.'] },
+      { titulo: 'Seus dados', paragrafos: ['Em Minha conta, você pode consultar e corrigir seus dados, baixar um arquivo JSON com cadastro, pedidos, avaliações e cupons usados, e solicitar a exclusão confirmando a senha atual. Pedidos aguardando pagamento ou envio impedem a exclusão. Quando concluída, a conta é desativada e os dados pessoais dos cadastros e snapshots de entrega são anonimizados; os registros dos pedidos são mantidos.'] },
     ],
   },
   trocas: {

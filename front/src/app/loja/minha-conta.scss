@@ -23,6 +23,9 @@ input[aria-invalid="true"] { border-color: #a21f4c; }
 .alert { margin: 12px 0; padding: 12px 14px; border: 1px solid #e8bdca; border-radius: 5px; color: #8f1d43; background: #fff5f7; font-size: 13px; }
 .ok { margin: 12px 0; padding: 12px 14px; border: 1px solid #a8cdbb; border-radius: 5px; color: #246047; background: #eef7f2; font-size: 13px; }
 .text-action { padding: 0; border: 0; background: none; color: #bc2457; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.danger-action { min-height: 44px; margin: 8px; padding: 10px 16px; color: #fff; background: #8f1d43; border: 0; border-radius: 5px; font: inherit; font-weight: 700; cursor: pointer; }
+.confirm-box { margin-top: 18px; padding: 18px; border: 2px solid #8f1d43; border-radius: 6px; }
+.confirm-box input { display:block; min-height:44px; margin:8px 0 12px; padding:8px; font:inherit; }
 .strength { display: grid; gap: 6px; color: #5b665f; font-size: 12px; }
 .strength-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .strength-bar i { height: 5px; border-radius: 3px; background: #e3e8e5; }

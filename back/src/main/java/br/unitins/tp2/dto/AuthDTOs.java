@@ -34,6 +34,7 @@ public final class AuthDTOs {
             @NotBlank(message = "Informe a senha atual.") String senhaAtual,
             @NotBlank(message = "Informe a nova senha.")
             @Size(min = 10, max = 128, message = "A senha deve ter entre 10 e 128 caracteres.") String novaSenha) {}
+    public record ExclusaoContaRequest(@NotBlank(message = "Informe a senha atual.") String senhaAtual) {}
     /** Pedido de link de redefinicao: a resposta e sempre 202, exista a conta ou nao. */
     public record RecuperarSenhaRequest(
             @NotBlank(message = "Informe o e-mail.") @Email(message = "Informe um e-mail válido.")

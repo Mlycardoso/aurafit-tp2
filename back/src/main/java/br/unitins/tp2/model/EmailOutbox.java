@@ -34,6 +34,8 @@ public class EmailOutbox {
     public OffsetDateTime criadoEm;
     @Column(name = "enviado_em")
     public OffsetDateTime enviadoEm;
+    @Column(name = "descartado_em")
+    public OffsetDateTime descartadoEm;
     @Column(nullable = false)
     public int tentativas;
     @Column(name = "proxima_tentativa", nullable = false)

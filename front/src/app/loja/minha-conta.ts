@@ -1,7 +1,7 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subscription, finalize } from 'rxjs';
 import { AuthService, MUITAS_TENTATIVAS } from '../auth/auth.service';
 import { SENHA_MAXIMA, SENHA_MINIMA, forcaSenha, senhasIguais } from '../auth/senha-forca';
@@ -27,6 +27,7 @@ const MENSAGENS: Record<string, string> = {
 export class MinhaConta {
   private readonly conta = inject(ContaService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
   private readonly dadosRef = viewChild<ElementRef<HTMLFormElement>>('dadosRef');
   private readonly senhaRef = viewChild<ElementRef<HTMLFormElement>>('senhaRef');
@@ -69,6 +70,35 @@ export class MinhaConta {
   readonly senhaErrosApi = signal<Record<string, string>>({});
   private readonly novaSenha = toSignal(this.senha.controls.novaSenha.valueChanges, { initialValue: '' });
   readonly forca = computed(() => forcaSenha(this.novaSenha()));
+  readonly exportando = signal(false);
+  readonly dadosPessoaisMsg = signal('');
+  readonly exclusaoAberta = signal(false);
+  readonly exclusaoSenha = signal('');
+  readonly excluindo = signal(false);
+  readonly exclusaoErro = signal('');
+
+  baixarDados(): void {
+    if (this.exportando()) return;
+    this.exportando.set(true); this.dadosPessoaisMsg.set('');
+    this.conta.exportar().pipe(finalize(() => this.exportando.set(false))).subscribe({
+      next: (response) => {
+        const blob = response.body ?? new Blob(); const url = URL.createObjectURL(blob);
+        const link = document.createElement('a'); link.href = url; link.download = 'aurafit-dados-pessoais.json'; link.click(); URL.revokeObjectURL(url);
+        this.dadosPessoaisMsg.set('Arquivo com seus dados baixado.');
+      }, error: () => this.dadosPessoaisMsg.set('Não foi possível baixar seus dados agora. Tente novamente.'),
+    });
+  }
+
+  excluirConta(): void {
+    if (!this.exclusaoSenha() || this.excluindo()) return;
+    this.excluindo.set(true); this.exclusaoErro.set('');
+    this.conta.excluir(this.exclusaoSenha()).pipe(finalize(() => this.excluindo.set(false))).subscribe({
+      next: () => { this.auth.limparSessao(); void this.router.navigate(['/loja/conta-excluida']); },
+      error: (e) => this.exclusaoErro.set(e.status === 409 ? (e.error?.detail ?? 'Há um pedido aguardando pagamento ou envio.')
+        : e.status === 400 && e.error?.errors?.some((x: {field?: string}) => x.field === 'senhaAtual') ? 'A senha atual está incorreta.'
+        : 'Não foi possível excluir a conta agora. Tente novamente mais tarde.'),
+    });
+  }
 
   constructor() {
     this.dados.controls.cep.valueChanges.pipe(takeUntilDestroyed()).subscribe((cep) => {

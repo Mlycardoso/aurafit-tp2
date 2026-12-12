@@ -30,6 +30,7 @@ class ContaClienteResourceTest {
     @Inject ClienteRepository clientes;
     @Inject KeycloakClientFake keycloakFake;
     private String email;
+    private Long usuarioId;
 
     /** Cadastra pela API com a conta do Keycloak (fake) no id do principal do @TestSecurity. */
     private void criarConta() {
@@ -39,19 +40,27 @@ class ContaClienteResourceTest {
                 "nome", "Cliente Conta", "email", email, "telefone", "63999999999", "cep", "01001000",
                 "logradouro", "Praça da Sé", "bairro", "Sé", "numero", "10", "telefones", List.of("63999999999"))))
                 .post("/auth/registro").then().statusCode(201);
+        usuarioId = usuarios.find("email", email).firstResult().getId();
     }
 
     @AfterEach
     void limpar() {
         if (email == null) return;
         QuarkusTransaction.requiringNew().run(() -> {
-            Usuario u = usuarios.find("email", email).firstResult();
+            Usuario u = usuarioId == null ? null : usuarios.findById(usuarioId);
+            if (u == null) u = usuarios.find("email", email).firstResult();
             if (u == null) return;
             var cliente = u.cliente;
+            if (cliente != null) {
+                em.createQuery("delete from RecuperacaoSenha r where r.usuario.id=:id").setParameter("id", u.getId()).executeUpdate();
+                em.createQuery("delete from ItemPedido i where i.pedido.cliente=:c").setParameter("c", cliente).executeUpdate();
+                em.createQuery("delete from Pedido p where p.cliente=:c").setParameter("c", cliente).executeUpdate();
+            }
             usuarios.delete(u);
             if (cliente != null) clientes.delete(cliente);
         });
         email = null;
+        usuarioId = null;
     }
 
     private Map<String, Object> dados() {
@@ -157,6 +166,84 @@ class ContaClienteResourceTest {
         given().contentType("application/json").body(dto).put("/auth/me/cliente").then().statusCode(400)
                 .body("errors.field", hasItems("cep", "nome"))
                 .body("errors.message", hasItem("Informe um CEP com 8 dígitos."));
+    }
+
+    @Test
+    @TestSecurity(user = PRINCIPAL, roles = {"CLIENTE"})
+    void exportaDadosSemIdentificadoresDoKeycloakOuSegredos() {
+        criarConta();
+        given().get("/auth/me/dados").then().statusCode(200).header("Content-Disposition", containsString("aurafit-dados-pessoais.json"))
+                .body("cadastro.email", is(email)).body("cadastro.endereco.cidade", notNullValue())
+                .body("$", not(hasKey("keycloakId"))).body("$", not(hasKey("senha"))).body("$", not(hasKey("token")));
+    }
+
+    @Test
+    @TestSecurity(user = PRINCIPAL, roles = {"CLIENTE"})
+    void excluiComSenhaAtualAnonimizaCadastroEOutboxEDesativaKeycloak() {
+        criarConta();
+        Long id=usuarioId;
+        String anon="anonimizado-"+id+"@aurafit.invalid";
+        QuarkusTransaction.requiringNew().run(() -> {
+            var recovery=new br.unitins.tp2.model.RecuperacaoSenha(); recovery.usuario=usuarios.findById(id);
+            recovery.tokenHash=UUID.randomUUID().toString().replace("-","").repeat(2); recovery.tokenHash=recovery.tokenHash.substring(0,64);
+            recovery.criadoEm=java.time.OffsetDateTime.now(); recovery.expiraEm=recovery.criadoEm.plusMinutes(30); em.persist(recovery);
+            var c=usuarios.findById(id).cliente;
+            var p=new br.unitins.tp2.model.Pedido(); p.cliente=c; p.status=br.unitins.tp2.model.StatusPedido.ENVIADO;
+            p.tipoEntrega=br.unitins.tp2.model.TipoEntrega.NORMAL; p.dataHora=java.time.OffsetDateTime.now(); p.frete=java.math.BigDecimal.ZERO;
+            p.prazoEntrega=java.time.LocalDate.now(); p.nomeCliente=c.nome; p.cep=c.cep; p.logradouro=c.logradouro; p.numero=c.numero;
+            p.bairro=c.bairro; p.municipio=c.municipio.nome; p.estado=c.municipio.estado.nome; p.subtotal=java.math.BigDecimal.TEN;
+            p.total=java.math.BigDecimal.TEN; p.tentativasPagamento=0; em.persist(p); em.flush();
+        });
+        given().contentType("application/json").body(Map.of("senhaAtual", SENHA)).delete("/auth/me/cliente").then().statusCode(204);
+        QuarkusTransaction.requiringNew().run(() -> {
+            Usuario u=usuarios.findById(id); assertFalse(u.ativo); assertNotNull(u.keycloakId); assertNotNull(u.anonimizadoEm);
+            assertEquals(anon,u.email); assertEquals("Cliente",u.cliente.nome); assertNull(u.cliente.cpf);
+            assertEquals("00000000",u.cliente.cep); assertEquals("00000000000",u.cliente.telefone);
+            assertFalse(u.cliente.ativo);
+            var pedido=em.createQuery("from Pedido p where p.cliente=:c",br.unitins.tp2.model.Pedido.class).setParameter("c",u.cliente).getSingleResult();
+            assertEquals("Cliente",pedido.nomeCliente); assertEquals("00000000",pedido.cep); assertEquals("Anonimizado",pedido.bairro);
+            assertEquals(u.cliente.municipio.nome,pedido.municipio); assertEquals(u.cliente.municipio.estado.nome,pedido.estado);
+            assertEquals(br.unitins.tp2.model.StatusPedido.ENVIADO,pedido.status); assertEquals(0,java.math.BigDecimal.TEN.compareTo(pedido.total));
+            var pendentes=em.createQuery("from EmailOutbox e where e.destinatario=:d",br.unitins.tp2.model.EmailOutbox.class).setParameter("d",anon).getResultList();
+            assertEquals(1,pendentes.size()); assertNull(pendentes.get(0).enviadoEm); assertNotNull(pendentes.get(0).descartadoEm); assertEquals("{}",pendentes.get(0).payload);
+            var recovery=em.createQuery("from RecuperacaoSenha r where r.usuario=:u",br.unitins.tp2.model.RecuperacaoSenha.class).setParameter("u",u).getSingleResult();
+            assertNotNull(recovery.encerradoEm);
+        });
+        assertFalse(keycloakFake.findUser(PRINCIPAL).enabled());
+        assertTrue(keycloakFake.sessoesEncerradas(PRINCIPAL));
+        given().contentType("application/json").body(Map.of("senhaAtual", "senha incorreta ignorada no retry idempotente"))
+                .delete("/auth/me/cliente").then().statusCode(204);
+    }
+
+    @Test
+    @TestSecurity(user = PRINCIPAL, roles = {"CLIENTE"})
+    void falhaDoKeycloakDesfazAnonimizacaoDoBanco() {
+        criarConta(); Long id=usuarioId; keycloakFake.falharProximoDisable();
+        given().contentType("application/json").body(Map.of("senhaAtual", SENHA)).delete("/auth/me/cliente").then().statusCode(503);
+        QuarkusTransaction.requiringNew().run(() -> {
+            Usuario u=usuarios.findById(id); assertTrue(u.ativo); assertEquals(email,u.email); assertNull(u.anonimizadoEm);
+            assertTrue(em.createQuery("select count(e) from EmailOutbox e where e.destinatario=:d and e.descartadoEm is null",Long.class).setParameter("d",email).getSingleResult()>0);
+        });
+        assertTrue(keycloakFake.findUser(PRINCIPAL).enabled());
+    }
+
+    @Test
+    @TestSecurity(user = PRINCIPAL, roles = {"CLIENTE"})
+    void senhaErradaNaoExcluiEPedidoPendenteBloqueiaExclusao() {
+        criarConta();
+        given().contentType("application/json").body(Map.of("senhaAtual", "wrong")).delete("/auth/me/cliente").then().statusCode(400)
+                .body("errors.field", hasItem("senhaAtual"));
+        QuarkusTransaction.requiringNew().run(() -> {
+            var c=usuarios.findById(usuarioId).cliente;
+            var pedido=new br.unitins.tp2.model.Pedido(); pedido.cliente=c; pedido.status=br.unitins.tp2.model.StatusPedido.AGUARDANDO_PAGAMENTO;
+            pedido.tipoEntrega=br.unitins.tp2.model.TipoEntrega.NORMAL; pedido.dataHora=java.time.OffsetDateTime.now(); pedido.frete=java.math.BigDecimal.ZERO;
+            pedido.prazoEntrega=java.time.LocalDate.now(); pedido.nomeCliente=c.nome; pedido.cep=c.cep; pedido.logradouro=c.logradouro; pedido.numero=c.numero;
+            pedido.bairro=c.bairro; pedido.municipio=c.municipio.nome; pedido.estado=c.municipio.estado.nome; pedido.subtotal=java.math.BigDecimal.TEN;
+            pedido.total=java.math.BigDecimal.TEN; pedido.tentativasPagamento=0; em.persist(pedido); em.flush();
+        });
+        given().contentType("application/json").body(Map.of("senhaAtual", SENHA)).delete("/auth/me/cliente").then().statusCode(409)
+                .contentType("application/problem+json").body("detail", containsString("pedido aguardando pagamento"));
+        assertTrue(usuarios.find("email",email).firstResult().ativo);
     }
 
     @Test

@@ -60,4 +60,7 @@ else
   "$KC" set-password "${CFG[@]}" -r "$REALM" --userid "$uid" --new-password "$AURAFIT_ADMIN_PASSWORD"
   echo "[keycloak-init] senha inicial de ${ADMIN_EMAIL} definida (AURAFIT_ADMIN_PASSWORD do .env)."
 fi
+# Eventos LOGIN_ERROR do listener jboss-logging incluem username; manter log de eventos desativado.
+"$KC" update events/config "${CFG[@]}" -r "$REALM" -s eventsEnabled=false -s 'eventsListeners=[]'
+echo "[keycloak-init] eventos do realm sem listener de log."
 echo "[keycloak-init] concluído."

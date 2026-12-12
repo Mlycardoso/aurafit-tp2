@@ -20,4 +20,6 @@ export class ContaService {
   dados() { return this.http.get<ContaCliente>(`${this.url}/cliente`); }
   atualizar(payload: ContaClientePayload) { return this.http.put<ContaCliente>(`${this.url}/cliente`, payload); }
   trocarSenha(senhaAtual: string, novaSenha: string) { return this.http.post<void>(`${this.url}/senha`, { senhaAtual, novaSenha }); }
+  exportar() { return this.http.get(`${this.url}/dados`, { responseType: 'blob', observe: 'response' }); }
+  excluir(senhaAtual: string) { return this.http.delete<void>(`${this.url}/cliente`, { body: { senhaAtual } }); }
 }

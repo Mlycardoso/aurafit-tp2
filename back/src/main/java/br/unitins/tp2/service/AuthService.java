@@ -19,6 +19,7 @@ import jakarta.ws.rs.core.SecurityContext;
 
 @ApplicationScoped
 public class AuthService {
+    private static final org.jboss.logging.Logger LOG = org.jboss.logging.Logger.getLogger(AuthService.class);
     @Inject KeycloakClient keycloak;
     @Inject UsuarioRepository usuarios;
     @Inject ClienteService clientes;
@@ -27,7 +28,9 @@ public class AuthService {
 
     @Transactional
     public AuthDTOs.TokenResponse login(String email, String password) {
-        var tokens = keycloak.login(email.strip().toLowerCase(Locale.ROOT), password);
+        br.unitins.tp2.service.KeycloakClient.Token tokens;
+        try { tokens = keycloak.login(email.strip().toLowerCase(Locale.ROOT), password); }
+        catch (KeycloakException e) { LOG.warnf("Login recusado para %s (HTTP %d).", EmailMasker.mascarar(email), e.getResponse().getStatus()); throw e; }
         var account = keycloak.findUserByEmail(email);
         if (account == null) throw new KeycloakException(401, "Credenciais inválidas.");
         List<String> roles = keycloak.listUserRoles(account.id());
