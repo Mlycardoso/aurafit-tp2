@@ -1,6 +1,8 @@
 {
   "realm": "aurafit",
   "enabled": true,
+  "eventsEnabled": false,
+  "eventsListeners": [],
   "bruteForceProtected": true,
   "permanentLockout": false,
   "failureFactor": 5,

@@ -250,6 +250,7 @@
                     >@if (p.disponibilidade === 'ULTIMAS_UNIDADES') {
                       <small class="muted"><strong>Últimas unidades</strong></small>
                     }<strong class="price">{{ p.preco | currency: 'BRL' }}</strong
+                    >@if ((p.quantidadeAvaliacoes ?? 0) > 0) {<span class="rating-summary" [attr.aria-label]="(p.mediaAvaliacoes ?? 0).toFixed(1) + ' de 5, ' + p.quantidadeAvaliacoes + ' avaliações'">★ {{ (p.mediaAvaliacoes ?? 0) | number:'1.1-1' }} ({{ p.quantidadeAvaliacoes }})</span>}
                     >@if (custoProteina(p); as c) {
                       <span class="custo-proteina" title="Preço dividido pela proteína total do pote, pela tabela nutricional"
                         ><b>{{ c | currency: 'BRL' : 'symbol' : '1.2-2' }}</b> por g de proteína</span
@@ -412,6 +413,14 @@
             </div>
           </div>
           <app-produto-sugestoes [produtos]="sugestoes()" [categoria]="p.categoria.nome" />
+          <section class="reviews" aria-labelledby="reviews-title">
+            <h2 id="reviews-title">Avaliações de compradores</h2>
+            @if ((p.quantidadeAvaliacoes ?? 0) > 0) {<p [attr.aria-label]="'Média ' + (p.mediaAvaliacoes ?? 0).toFixed(1) + ' de 5, baseada em ' + p.quantidadeAvaliacoes + ' avaliações'">★ {{ (p.mediaAvaliacoes ?? 0) | number:'1.1-1' }} de 5 · {{ p.quantidadeAvaliacoes }} avaliações</p>} @else {<p>Ainda não há avaliações aprovadas.</p>}
+            @for (a of avaliacoes()?.items ?? []; track a.id) {<article class="review"><h3>{{ a.autor }} · {{ a.nota }} de 5</h3><p>{{ a.comentario }}</p><time>{{ a.data | date:'dd/MM/yyyy' }}</time></article>}
+            @if ((avaliacoes()?.totalPages ?? 0) > 1) {<nav aria-label="Paginação de avaliações"><button type="button" [disabled]="(avaliacoes()?.page ?? 0) === 0" (click)="carregarAvaliacoes(p.id, (avaliacoes()?.page ?? 0) - 1)">Avaliações anteriores</button><span>Página {{(avaliacoes()?.page ?? 0) + 1}} de {{avaliacoes()?.totalPages}}</span><button type="button" [disabled]="(avaliacoes()?.page ?? 0) + 1 >= (avaliacoes()?.totalPages ?? 0)" (click)="carregarAvaliacoes(p.id, (avaliacoes()?.page ?? 0) + 1)">Mais avaliações</button></nav>}
+            @if (elegivelAvaliacao()) {<form (ngSubmit)="enviarAvaliacao(p.id)"><h3>Conte como foi sua experiência</h3><label>Nota de 1 a 5<select name="nota" [ngModel]="notaAvaliacao()" (ngModelChange)="notaAvaliacao.set(+$event)"><option [ngValue]="5">5 estrelas</option><option [ngValue]="4">4 estrelas</option><option [ngValue]="3">3 estrelas</option><option [ngValue]="2">2 estrelas</option><option [ngValue]="1">1 estrela</option></select></label><label>Comentário<textarea name="comentario" maxlength="1000" required [ngModel]="comentarioAvaliacao()" (ngModelChange)="comentarioAvaliacao.set($event)"></textarea></label><button class="primary" type="submit" [disabled]="enviandoAvaliacao()">{{ enviandoAvaliacao() ? 'Enviando...' : 'Enviar avaliação' }}</button></form>}
+            @if (mensagemAvaliacao()) {<p role="status">{{ mensagemAvaliacao() }}</p>}
+          </section>
         } @else {
           <div class="status">
             <h1>Produto não encontrado</h1>

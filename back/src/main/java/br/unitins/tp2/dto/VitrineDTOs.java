@@ -44,7 +44,9 @@ public final class VitrineDTOs {
             Boolean semAcucar,
             /** So no detalhe; nas listas e no carrinho ficam null. */
             String ingredientes,
-            List<AlergenoDTO> alergenos) {}
+            List<AlergenoDTO> alergenos,
+            double mediaAvaliacoes,
+            long quantidadeAvaliacoes) {}
 
     /**
      * Tabela nutricional publica, por porcao, com os calculos para a loja. Sem datas de importacao ou atualizacao.

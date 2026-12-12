@@ -115,6 +115,19 @@ class EmailOutboxPublicadorTest {
         assertNotNull(buscar(pendente));
     }
 
+    @Test
+    void descartaEventoAnonimizadoSemPublicarOuMarcarComoEnviado() {
+        UUID evento=registrar("descartado@outbox.test");
+        QuarkusTransaction.requiringNew().run(() -> {
+            EmailOutbox e=em.createQuery("from EmailOutbox where eventoId=:id",EmailOutbox.class).setParameter("id",evento).getSingleResult();
+            e.destinatario="anonimizado-1@aurafit.invalid"; e.payload="{}"; e.descartadoEm=OffsetDateTime.now();
+        });
+        int antes=fila.received().size();
+        publicador.publicarPendentes();
+        assertEquals(antes,fila.received().size());
+        EmailOutbox descartado=linha(evento); assertNotNull(descartado.descartadoEm); assertNull(descartado.enviadoEm);
+    }
+
     private UUID registrar(String email) {
         return QuarkusTransaction.requiringNew().call(() -> outbox.registrar(TipoEmail.BOAS_VINDAS, email, "Cliente Outbox",
                 new EmailEventos.BoasVindas("http://localhost/loja")));

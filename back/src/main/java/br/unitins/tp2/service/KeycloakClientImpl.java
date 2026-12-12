@@ -172,12 +172,11 @@ public class KeycloakClientImpl implements KeycloakClient {
         if (response.statusCode() != 200) {
             JsonNode error = json(response.body());
             String code = error.path("error").asText("unknown_error");
-            String description = error.path("error_description").asText("sem descrição");
             if ("invalid_client".equals(code)) {
-                LOG.warnf("Configuração do client Keycloak no back-end incorreta (%s): %s", userGrant ? "API" : "administração", description);
+                LOG.warnf("Invalid Keycloak client configuration (%s).", userGrant ? "API" : "administracao");
                 throw new KeycloakException(503, "Serviço de autenticação temporariamente indisponível.");
             }
-            LOG.warnf("Keycloak recusou solicitação de token: %s: %s", code, description);
+            LOG.warnf("Keycloak request failed (%s).", code);
             throw new KeycloakException(401, "Credenciais inválidas.");
         }
         JsonNode json = json(response.body());
@@ -191,12 +190,11 @@ public class KeycloakClientImpl implements KeycloakClient {
         if (response.statusCode() != 200) {
             JsonNode error = json(response.body());
             String code = error.path("error").asText("unknown_error");
-            String description = error.path("error_description").asText("sem descrição");
             if ("invalid_client".equals(code)) {
-                LOG.warnf("Configuração do client Keycloak no back-end incorreta (administração): %s", description);
+                LOG.warnf("Keycloak request failed (%s).", code);
                 throw new KeycloakException(503, "Serviço de autenticação temporariamente indisponível.");
             }
-            LOG.warnf("Keycloak recusou solicitação de token administrativo: %s: %s", code, description);
+            LOG.warnf("Keycloak admin token request failed (%s).", code);
             throw new KeycloakException(502, "Falha na comunicação com o provedor de identidade.");
         }
         return json(response.body()).path("access_token").asText();

@@ -42,6 +42,8 @@ export interface ProdutoVitrine {
   /** Só no detalhe. */
   ingredientes?: string | null;
   alergenos?: AlergenoDeclarado[] | null;
+  mediaAvaliacoes?: number;
+  quantidadeAvaliacoes?: number;
 }
 
 /** Tabela nutricional pública, por porção, com os cálculos feitos pela API. */

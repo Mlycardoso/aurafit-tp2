@@ -20,6 +20,7 @@ import { ComposicaoProduto } from './composicao-produto';
 import { CookieBanner } from './cookie-banner';
 import { CookiesService } from './cookies.service';
 import { SeoService } from '../seo/seo.service';
+import { AvaliacoesService, PaginaAvaliacoes } from './avaliacoes.service';
 
 export const PAGE_SIZE = 12;
 const ORDENS: Ordem[] = ['nome', 'menor-preco', 'maior-preco', 'custo-beneficio'];
@@ -48,6 +49,7 @@ export class Loja {
   readonly auth = inject(AuthService);
   readonly cookies = inject(CookiesService);
   private readonly seo = inject(SeoService);
+  private readonly reviews = inject(AvaliacoesService);
   private readonly pedidos = inject(PedidoService);
   private readonly vitrine = inject(VitrineService);
   private readonly http = inject(HttpClient);
@@ -70,6 +72,13 @@ export class Loja {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly imagensIndisponiveis = signal<number[]>([]);
+  readonly avaliacoes = signal<PaginaAvaliacoes | null>(null);
+  readonly elegivelAvaliacao = signal(false);
+  readonly pedidoElegivelAvaliacao = signal<number | null>(null);
+  readonly notaAvaliacao = signal(5);
+  readonly comentarioAvaliacao = signal('');
+  readonly enviandoAvaliacao = signal(false);
+  readonly mensagemAvaliacao = signal('');
 
   // Estado da vitrine, lido da URL (?busca=&categoria=&marca=&sabor=&peso=&precoMax=&ordenar=&pagina=)
   readonly query = signal('');
@@ -279,7 +288,7 @@ export class Loja {
         this.sugestoes.set([]);
         return this.vitrine.detalhar(id).pipe(
           timeout(20000),
-          tap((produto) => { this.selected.set(produto); this.loading.set(false); this.seo.produto(produto); }),
+          tap((produto) => { this.selected.set(produto); this.loading.set(false); this.seo.produto(produto); this.carregarAvaliacoes(produto.id); }),
           switchMap((produto) => forkJoin({
             variantes: this.vitrine.listar({ categoria: produto.categoria.id, marca: produto.marca?.id, pageSize: 100 }),
             categoria: this.vitrine.listar({ categoria: produto.categoria.id, ordenar: 'nome', pageSize: 12 }),
@@ -319,6 +328,27 @@ export class Loja {
       }),
       takeUntilDestroyed(),
     ).subscribe();
+  }
+
+  carregarAvaliacoes(id: number, page = 0): void {
+    this.reviews.listar(id, page, 10).subscribe({
+      next: (res) => this.avaliacoes.set(res), error: () => this.avaliacoes.set({ items: [], page: 0, pageSize: 10, totalItems: 0, totalPages: 0 }),
+    });
+    this.reviews.elegibilidade(id).subscribe({
+      next: (r) => { this.elegivelAvaliacao.set(r.podeAvaliar); this.pedidoElegivelAvaliacao.set(r.pedidoId); }, error: () => { this.elegivelAvaliacao.set(false); this.pedidoElegivelAvaliacao.set(null); },
+    });
+  }
+  enviarAvaliacao(id: number): void {
+    if (this.notaAvaliacao() < 1 || this.notaAvaliacao() > 5 || !this.comentarioAvaliacao().trim() || this.comentarioAvaliacao().length > 1000) {
+      this.mensagemAvaliacao.set('Escolha uma nota de 1 a 5 e escreva um comentário de até 1.000 caracteres.'); return;
+    }
+    this.enviandoAvaliacao.set(true); this.mensagemAvaliacao.set('');
+    const pedidoId = this.pedidoElegivelAvaliacao();
+    if (!pedidoId) { this.enviandoAvaliacao.set(false); this.mensagemAvaliacao.set('Não encontramos um pedido enviado deste produto.'); return; }
+    this.reviews.criar(id, pedidoId, this.notaAvaliacao(), this.comentarioAvaliacao().trim()).subscribe({
+          next: () => { this.enviandoAvaliacao.set(false); this.elegivelAvaliacao.set(false); this.mensagemAvaliacao.set('Sua avaliação foi enviada e aparece após moderação.'); },
+          error: () => { this.enviandoAvaliacao.set(false); this.mensagemAvaliacao.set('Não foi possível enviar a avaliação. Tente novamente.'); },
+        });
   }
 
   private lerUrl(params: ParamMap): void {

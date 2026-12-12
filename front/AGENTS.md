@@ -68,3 +68,9 @@ npm run build
 - Adicione testes de componentes, services e rotas conforme a mudanca. Use mocks HTTP e dados ficticios.
 - Valide criar/editar, selecoes persistidas, cancelamento, filtros, paginacao e erros nos fluxos afetados.
 - Em mudancas visuais, confira a interface no navegador em desktop e celular; build/testes nao substituem essa verificacao.
+
+
+## Avaliacoes e privacidade (12/12/2026)
+- A pagina de produto usa `AvaliacoesService`, apresenta resumo e pagina de avaliacoes aprovadas e so mostra formulario quando a API confirma compra elegivel. Comentarios ficam em interpolacao de texto; nao usar `innerHTML`.
+- A tela ADMIN `/admin/avaliacoes` filtra status e atualiza a avaliacao depois de aprovar ou confirmar ocultacao.
+- Em Minha conta, exportacao usa resposta Blob autenticada; exclusao exige senha e confirmacao, limpa sessao local e navega para a despedida. A API impede exclusao com pedido aguardando pagamento ou envio.

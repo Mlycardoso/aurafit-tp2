@@ -18,6 +18,8 @@ public class Usuario extends DefaultEntity {
     public String keycloakId;
     @Column(nullable = false)
     public boolean ativo;
+    @Column(name = "anonimizado_em")
+    public java.time.OffsetDateTime anonimizadoEm;
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "usuario_perfis", joinColumns = @JoinColumn(name = "usuario_id"))
     @Enumerated(EnumType.STRING)

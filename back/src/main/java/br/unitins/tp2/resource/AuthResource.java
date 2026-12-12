@@ -24,6 +24,7 @@ import jakarta.ws.rs.core.SecurityContext;
 public class AuthResource {
     @Inject AuthService service;
     @Inject RecuperacaoSenhaService recuperacao;
+    @Inject br.unitins.tp2.service.DadosPessoaisService dadosPessoais;
 
     @POST @Path("/login") @PermitAll
     public AuthDTOs.TokenResponse login(@NotNull @Valid AuthDTOs.LoginRequest request) {
@@ -78,6 +79,19 @@ public class AuthResource {
     public Response trocarSenha(@Context SecurityContext context,
             @NotNull(message = "Informe as senhas.") @Valid AuthDTOs.TrocaSenhaRequest request) {
         service.trocarSenha(context, request);
+        return Response.noContent().build();
+    }
+
+    @GET @Path("/me/dados") @RolesAllowed("CLIENTE") @Produces("application/json")
+    public Response exportarDados(@Context SecurityContext context) {
+        String nome = "aurafit-dados-pessoais.json";
+        return Response.ok(dadosPessoais.exportar(context)).header("Content-Disposition", "attachment; filename=\"" + nome + "\"").build();
+    }
+
+    @jakarta.ws.rs.DELETE @Path("/me/cliente") @RolesAllowed("CLIENTE")
+    public Response excluirConta(@Context SecurityContext context,
+            @NotNull(message = "Informe a senha atual.") @Valid AuthDTOs.ExclusaoContaRequest request) {
+        dadosPessoais.excluir(context, request.senhaAtual());
         return Response.noContent().build();
     }
 }

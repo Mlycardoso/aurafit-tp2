@@ -1356,6 +1356,14 @@ footer .footer-bottom { color: #b8c0bb; font-size: 13px; border-top-color: #3a40
 .cart-item h3, .cart-item .name, .checkout-item-name { font-family: var(--fonte-titulo); }
 
 /* Pedido registrado + pagamento com a mesma largura, sem caixa estreita no meio. */
+.rating-summary { display: block; color: var(--acao); font-size: 14px; margin: 4px 0; }
+.reviews { margin: 28px auto; max-width: 900px; }
+.review { border-bottom: 1px solid var(--borda); padding: 14px 0; }
+.review h3 { margin: 0 0 6px; }
+.review p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reviews label { display: grid; gap: 6px; margin: 12px 0; }
+.reviews select, .reviews textarea { min-height: 44px; padding: 10px; border: 1px solid var(--borda-controle); border-radius: var(--raio-1); font: inherit; }
+.reviews textarea { min-height: 110px; }
 .order-confirm { max-width: none; margin: 16px 0; padding: 20px 24px; border: 0; border-left: 4px solid var(--sucesso); border-radius: var(--raio-2); background: var(--menta); }
 .order-confirm h2 { margin: 6px 0; font-family: var(--fonte-titulo); }
 .order-confirm p { margin: 0; color: var(--suave); }

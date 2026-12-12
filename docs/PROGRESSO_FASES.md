@@ -435,3 +435,10 @@ Migrations novas, numeradas na ordem dos commits (o Flyway recusa versão menor 
 - Java 25 e Node 24 instalados; `front/node_modules` presente. Sem PostgreSQL local na porta 5432: os testes do back usam contêineres temporários (comandos da Fase 0, executados pelo PowerShell com `mvnw.cmd`, passando `-D%test.quarkus.datasource.jdbc.url=jdbc:postgresql://127.0.0.1:55432/topicos2db?currentSchema=aurafit_test` e as variáveis `DB_USERNAME`, `DB_PASSWORD`, `S3_ENDPOINT`, `S3_ACCESS_KEY` e `S3_SECRET_KEY`; gerar credenciais aleatórias e nunca exibi-las).
 - Baseline da Fase 0: front com 60 testes e back com 42, todos passando.
 - Stack da VPS: cerca de 0,9 GB de memória em uso; Docker com cerca de 3,6 GB.
+
+
+## Avalia??es de compradores e LGPD (12/12/2026)
+
+- Implementadas avalia??es verificadas por pedido ENVIADO, modera??o ADMIN, resumo p?blico em lote e exporta??o/exclus?o de dados de CLIENTE com anonimiza??o de snapshots, descarte do outbox pendente e desativa??o no Keycloak. Migrations novas: V15 e V16.
+- Verifica??es finais: su?te Angular 213/213; su?te completa do back executada com PostgreSQL/RustFS tempor?rios isolados; `npm run build` e `mvn package -DskipTests` conclu?ram.
+- VPS local: os servi?os foram encontrados healthy, mas a atualiza??o e o smoke test ficaram bloqueados porque `backup-db.sh` n?o conseguiu acessar o daemon Docker; migrations V15/V16 n?o foram aplicadas ? base ativa. Backup obrigat?rio antes da atualiza??o n?o foi produzido.

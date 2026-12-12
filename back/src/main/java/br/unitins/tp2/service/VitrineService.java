@@ -120,14 +120,15 @@ public class VitrineService {
         if (!itens.isEmpty())
             nutricoes.list("produtoId in ?1", itens.stream().map(Produto::getId).toList())
                     .forEach(n -> tabelas.put(n.getProdutoId(), n));
-        return PageResponse.of(itens, page, pageSize, total, p -> paraVitrine(p, tabelas.get(p.getId()), false));
+        Map<Long, Object[]> resumos = resumos(itens.stream().map(Produto::getId).toList());
+        return PageResponse.of(itens, page, pageSize, total, p -> paraVitrine(p, tabelas.get(p.getId()), false, resumos.get(p.getId())));
     }
 
     @Transactional
     public ProdutoVitrine detalhar(long id) {
         Produto produto = produtos.findByIdOptional(id)
                 .orElseThrow(() -> new NotFoundException("Produto não encontrado."));
-        return paraVitrine(produto, nutricoes.findById(produto.getId()), true);
+        return paraVitrine(produto, nutricoes.findById(produto.getId()), true, resumos(List.of(id)).get(id));
     }
 
     @Transactional
@@ -180,11 +181,11 @@ public class VitrineService {
     }
 
     public ProdutoVitrine paraVitrine(Produto produto) {
-        return paraVitrine(produto, null, false);
+        return paraVitrine(produto, null, false, null);
     }
 
     /** {@code detalhe}: inclui ingredientes e alergenos (colecao lazy, lida so no detalhe). */
-    private ProdutoVitrine paraVitrine(Produto produto, ProdutoNutricao nutricao, boolean detalhe) {
+    private ProdutoVitrine paraVitrine(Produto produto, ProdutoNutricao nutricao, boolean detalhe, Object[] resumo) {
         boolean vendavel = produto.estaAVenda() && produto.temPeso();
         Disponibilidade disponibilidade = disponibilidade(produto, vendavel);
         boolean compravel = disponibilidade == Disponibilidade.DISPONIVEL || disponibilidade == Disponibilidade.ULTIMAS_UNIDADES;
@@ -196,7 +197,16 @@ public class VitrineService {
                 produto.getGtin(), detalhe ? paraVitrine(nutricao, produto.getPesoGramas()) : null,
                 produto.getZeroLactose(), produto.getVegano(), produto.getSemAcucar(),
                 detalhe ? produto.getIngredientes() : null,
-                detalhe ? AlergenoDTO.lista(produto.getAlergenos()) : null);
+                detalhe ? AlergenoDTO.lista(produto.getAlergenos()) : null,
+                resumo == null ? 0d : ((Number) resumo[0]).doubleValue(),
+                resumo == null ? 0L : ((Number) resumo[1]).longValue());
+    }
+
+    private Map<Long, Object[]> resumos(List<Long> ids) {
+        if (ids.isEmpty()) return Map.of();
+        return entityManager.createQuery("select a.produto.id, avg(a.nota), count(a) from Avaliacao a where a.produto.id in :ids and a.status=:status group by a.produto.id", Object[].class)
+                .setParameter("ids", ids).setParameter("status", br.unitins.tp2.model.StatusAvaliacao.APROVADA)
+                .getResultList().stream().collect(java.util.stream.Collectors.toMap(r -> (Long) r[0], r -> new Object[]{r[1], r[2]}));
     }
 
     static VitrineDTOs.NutricaoVitrine paraVitrine(ProdutoNutricao n, Integer pesoGramas) {

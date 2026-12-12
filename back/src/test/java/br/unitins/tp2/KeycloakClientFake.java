@@ -63,14 +63,18 @@ class KeycloakClientFake implements KeycloakClient {
     }
     /** Ids cujas sessoes foram encerradas (para os testes conferirem). */
     private final java.util.Set<String> sessoesEncerradas = ConcurrentHashMap.newKeySet();
-    @Override public void logoutSessions(String id) { sessoesEncerradas.add(id); }
+    private volatile boolean falharProximoLogoutSessions;
+    private volatile boolean falharProximoDisable;
+    void falharProximoLogoutSessions() { falharProximoLogoutSessions = true; }
+    void falharProximoDisable() { falharProximoDisable = true; }
+    @Override public void logoutSessions(String id) { if(falharProximoLogoutSessions){falharProximoLogoutSessions=false;throw new KeycloakException(503,"falha simulada");} sessoesEncerradas.add(id); }
     boolean sessoesEncerradas(String id) { return sessoesEncerradas.contains(id); }
     String senha(String id) { return passwords.get(id); }
     /** Ultima chamada de logoutOtherSessions por usuario: valor = sessao mantida ("" quando null). */
     private final Map<String, String> sessaoMantida = new ConcurrentHashMap<>();
     @Override public void logoutOtherSessions(String id, String manter) { sessaoMantida.put(id, manter == null ? "" : manter); }
     String sessaoMantida(String id) { return sessaoMantida.get(id); }
-    @Override public void disableUser(String id) { updateUser(id, users.get(id).name(), users.get(id).email(), false); }
+    @Override public void disableUser(String id) { if(falharProximoDisable){falharProximoDisable=false;throw new KeycloakException(503,"falha simulada");} updateUser(id, users.get(id).name(), users.get(id).email(), false); }
     @Override public List<String> listRoles() { return List.of("ADMIN", "CLIENTE"); }
     @Override public List<String> listUserRoles(String id) { return roles.getOrDefault(id, List.of()); }
     @Override public void setRoles(String userId, List<String> value) { roles.put(userId, List.copyOf(value)); }

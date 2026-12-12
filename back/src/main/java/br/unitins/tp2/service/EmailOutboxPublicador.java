@@ -57,7 +57,7 @@ public class EmailOutboxPublicador {
         @SuppressWarnings("unchecked")
         List<EmailOutbox> pendentes = entityManager.createNativeQuery("""
                 select * from email_outbox
-                where enviado_em is null and proxima_tentativa <= ?1
+                where enviado_em is null and descartado_em is null and proxima_tentativa <= ?1
                 order by id
                 limit ?2
                 for update skip locked""", EmailOutbox.class)

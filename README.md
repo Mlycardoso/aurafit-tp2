@@ -63,7 +63,7 @@ A identidade visual combina rosa, verde-menta e superfícies claras, com foco na
 - Carrinho e favoritos armazenados no navegador.
 - Consulta de endereço por CEP, seleção de entrega e finalização do pedido.
 - Acompanhamento de pedidos pelo cliente e pela administração.
-- "Minha conta": dados do cliente e troca de senha. A troca encerra as outras sessões e avisa por e-mail.
+- "Minha conta": dados do cliente, troca de senha, exportacao dos dados pessoais em JSON e solicitacao de exclusao com confirmacao da senha atual; a exclusao anonimiza dados pessoais e preserva os pedidos.
 - Recuperação de senha por link de uso único enviado por e-mail.
 - E-mails transacionais pelo serviço `notificacoes`, via fila RabbitMQ (veja [docs/EMAILS.md](docs/EMAILS.md)).
 - Interface adaptada para computador e celular.
@@ -72,7 +72,7 @@ As imagens conceituais de whey são ilustrativas. Consulte o [guia de autentica�
 
 ## Admin, privacidade e SEO
 
-O painel ADMIN abre na Visão geral, com indicadores de vendas e pedidos; Relatórios oferece filtros, gráficos acessíveis e exportações CSV/PDF. No detalhe de pedido pago, o ADMIN pode solicitar reembolso integral pelo gateway; o checkout e o histórico mostram o estado informado pelo gateway. A loja tem preferências locais de cookies, sitemap e metadados estruturados de produto. O webhook do Mercado Pago precisa de `MP_WEBHOOK_SECRET` configurado no `.env`; consulte [operação do webhook](docs/DEPLOY_VPS_LOCAL.md#webhook-do-mercado-pago). Avaliações de compradores e os fluxos de exportação/exclusão LGPD ainda não estão disponíveis.
+O painel ADMIN abre na Visão geral, com indicadores de vendas e pedidos; Relatórios oferece filtros, gráficos acessíveis e exportações CSV/PDF. No detalhe de pedido pago, o ADMIN pode solicitar reembolso integral pelo gateway; o checkout e o histórico mostram o estado informado pelo gateway. A loja tem preferências locais de cookies, sitemap e metadados estruturados de produto. O webhook do Mercado Pago precisa de `MP_WEBHOOK_SECRET` configurado no `.env`; consulte [operação do webhook](docs/DEPLOY_VPS_LOCAL.md#webhook-do-mercado-pago).
 
 ## Tecnologias
 
@@ -147,3 +147,5 @@ Se o login de uma instalação antiga falhar ao salvar o perfil `ADMIN`, consult
 | Mailpit (opcional) | http://localhost:8025 |
 
 O Keycloak usa volume persistente em modo de desenvolvimento. A configuração não deve ser exposta publicamente como produção.
+
+Avaliações são permitidas uma vez por produto a clientes com pedido enviado e só aparecem na vitrine após aprovação do ADMIN. Em "Minha conta", o cliente pode exportar cadastro, pedidos, avaliações e cupons usados em JSON. A exclusão requer a senha atual, bloqueia pedidos aguardando pagamento ou envio e anonimiza os dados pessoais do cadastro e dos snapshots de entrega, preservando cidade, UF e os registros comerciais dos pedidos.

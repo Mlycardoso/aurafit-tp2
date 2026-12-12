@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 export const adminRoutes: Routes = [
   { path: 'dashboard', loadComponent: () => import('./admin-dashboard').then(m => m.AdminDashboard) },
   { path: 'relatorios', loadComponent: () => import('./admin-relatorios').then(m => m.AdminRelatorios) },
+  { path: 'avaliacoes', loadComponent: () => import('./admin-avaliacoes').then(m => m.AdminAvaliacoes) },
   { path: 'pedidos', loadComponent: () => import('./admin-pedidos').then(m => m.AdminPedidos) },
   { path: 'pedidos/:id', loadComponent: () => import('./admin-pedido-detalhe').then(m => m.AdminPedidoDetalhe) },
   { path: 'fretes', loadComponent: () => import('../fretes/frete-tabela').then(m => m.FreteTabela) },
